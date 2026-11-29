@@ -893,7 +893,7 @@ findbar checkbox .checkbox-check {
 	background-color: color-mix(in srgb, currentColor 28%, transparent) !important;
 	z-index: 1 !important; /* Keep above tab background */
 	opacity: 1 !important;
-	transition: opacity 50ms cubic-bezier(0.55, 0.55, 0, 1) !important;
+	transition: none !important;
 }
 
 /* 2. Keep the previous tab's separator hidden while the next tab is closing */
@@ -910,7 +910,7 @@ findbar checkbox .checkbox-check {
 	transition: none !important;
 }
 
-#tabbrowser-tabs:has(.tabbrowser-tab:not([pinned]):first-of-type:is([selected], [multiselected], :hover)) .tabbrowser-tab[pinned]:last-of-type::after {
+#tabbrowser-tabs:has(.tabbrowser-tab:not([pinned]):first-of-type:is([selected], [multiselected], :hover, :not([fadein]))) .tabbrowser-tab[pinned]:last-of-type::after {
 	opacity: 0 !important;
 	transition: none !important;
 }
@@ -1684,12 +1684,12 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 
 /* Close */
 #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:not([pinned]):not([fadein]) {
-	transition: min-width 80ms cubic-bezier(0.2, 0, 0, 1), max-width 80ms cubic-bezier(0.2, 0, 0, 1) !important;
+	transition: min-width 65ms cubic-bezier(0.2, 0, 0, 1), max-width 65ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
 
 /* Open */
 #tabbrowser-tabs[orient="horizontal"]:not([movingtab]) .tabbrowser-tab:not([pinned])[fadein]:not([style*="transition: none"]):not([tabdrop-samewindow]) {
-	transition: min-width 100ms cubic-bezier(0.2, 0, 0, 1), max-width 100ms cubic-bezier(0.2, 0, 0, 1) !important;
+	transition: min-width 85ms cubic-bezier(0.2, 0, 0, 1), max-width 85ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
 
 #tabbrowser-tabs .tabbrowser-tab:not([fadein]) .tab-close-button {
