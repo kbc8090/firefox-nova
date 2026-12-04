@@ -849,7 +849,7 @@ findbar checkbox .checkbox-check {
    ========================================================================== */
 
 .tabbrowser-tab[pinned] {
-	width: 42px !important; /* Default is ~36px-40px; increase to 44px-50px for more room */
+	width: 40px !important; /* Default is ~36px-40px; increase to 44px-50px for more room */
 }
 
 .tabbrowser-tab[pinned] .tab-label-container {

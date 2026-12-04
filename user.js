@@ -163,6 +163,8 @@ user_pref("browser.ml.linkPreview.enabled", false);
 user_pref("browser.urlbar.groupLabels.enabled", false);
 user_pref("browser.startup.blankWindow", false);
 user_pref("browser.startup.preXulSkeletonUI", false);
+user_pref("browser.ipProtection.enabled", false);
+
 
 /** OCSP & CERTS / HPKP ***/
 user_pref("security.OCSP.enabled", 0);
@@ -197,6 +199,7 @@ user_pref("browser.urlbar.suggest.engines", false);
 user_pref("browser.urlbar.suggest.openpage", false);
 user_pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);	
 user_pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
+user_pref("browser.urlbar.quicksuggest.enabled", false);
 user_pref("browser.urlbar.suggest.topsites", false);
 user_pref("browser.urlbar.oneOffSearches", false);
 user_pref("browser.urlbar.weather.featureGate", false);
