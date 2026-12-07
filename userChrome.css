@@ -379,7 +379,12 @@
 /* Better separator colors for the bookmark bar */
 #PlacesToolbarItems>toolbarseparator {
 	color: color-mix(in srgb, currentColor 28%, transparent) !important;
-	padding-block: 5px !important;
+	/* A fixed 16px line, centred, to match the tab separators and the 16px
+	   bookmark icons (5px padding on the bar's height came out at 17px) */
+	padding-block: 0 !important;
+	height: 16px !important;
+	align-self: center !important;
+	box-sizing: border-box !important;
 }
 
 /* Moves newtab button to the left by 1px
@@ -1914,24 +1919,11 @@ toolbarbutton[part="scrollbutton-down"] {
    Colours all come from Firefox's own theme variables, so every theme works:
    the selected tab and its flares use the nav bar's own colour
    (--toolbar-background-color), so they join it under any theme.
-   Optional: userChrome.ui-chrome-mode.tab-blend = true fades the theme's
-   "selected tab" colour into the nav bar instead.
+   Optional: userChrome.ui-chrome-mode.tab-blend = true gives the selected
+   tab some colour: Classic/add-on themes fade their "selected tab" colour
+   into the nav bar; Nova themes get a 1px outline in their own colours.
    ========================================================================== */
 @media -moz-pref("userChrome.ui-chrome-mode") {
-
-	/* TEST: selected-tab styling follows [selected], which Firefox sets the
-	   instant you press a tab, instead of its "looks selected" state
-	   ([visuallyselected], which waits until the new tab's page has painted).
-	   Like Chrome, the strip responds immediately, even if the page appears a
-	   moment later. Applies whatever ui.prefersReducedMotion is.
-	   During that gap Firefox's own rules still give the tab you just left its
-	   selected look; this switches that off so it drops back at once. */
-	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:not([selected], [multiselected]) > .tab-stack > .tab-background[selected] {
-		background: transparent !important;
-		outline-color: transparent !important;
-		box-shadow: none !important;
-	}
-
 
 	/* ── Tab strip height ──────────────────────────────────────── */
 	#navigator-toolbox > #TabsToolbar,
@@ -1978,7 +1970,7 @@ toolbarbutton[part="scrollbutton-down"] {
 
 	/* Selected tab paints over its neighbours, so its flares sit on top.
 	   Not !important, so Firefox's own drag z-index still wins mid-drag. */
-	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] {
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected] {
 		z-index: 1;
 	}
 
@@ -2054,7 +2046,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   (--tab-background-color-selected) that often doesn't match the bar; to
 	   fade from that color into the bar instead, also turn on
 	   userChrome.ui-chrome-mode.tab-blend (below). */
-	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background {
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
 		margin-bottom: 0 !important;
 		height: 33px !important;
 		min-height: 33px !important;
@@ -2066,53 +2058,73 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 
 	@media -moz-pref("userChrome.ui-chrome-mode.tab-blend") {
-		#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background {
+		:root:not([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
 			background: linear-gradient(var(--tab-background-color-selected), var(--toolbar-background-color)) !important;
 		}
 	}
 
-	/* Nova themes: the theme's own selected-tab border (violet→orange gradient
-	   on the default themes, the theme's line colour on Nova colour themes),
-	   1px along the top and down the sides, fading out before the nav bar. Same guard Firefox
-	   uses for its own gradient border (not in high contrast / native theme).
-	   Drawn as a 1px outline laid over the tab's edge (.tab-stack::after,
-	   which Firefox doesn't use), masked down to a ring, so it doesn't touch
-	   the tab's own background at all.
-	     --uc-tab-border-fade-start / -end: where the fade begins and where it's gone
-	     --uc-tab-border-strength: how strong the gradient is at the top */
-	@media not ((prefers-contrast) or (-moz-native-theme)) {
-		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected]:not([multiselected]) > .tab-stack {
-			position: relative !important;
-		}
-		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected]:not([multiselected]) > .tab-stack::after {
-			--uc-tab-border-fade-start: 0%;
-			--uc-tab-border-fade-end: 20%;
-			--uc-tab-border-strength: 0.8;
-			content: "" !important;
-			position: absolute !important;
-			inset: 5px 0 0 0 !important; /* same box as the selected tab background */
-			box-sizing: border-box !important;
-			padding: 1px 1px 0 !important;  /* ring thickness: top and sides, no bottom */
-			border-radius: 10px 10px 0 0 !important;
-			/* Nova colour themes (Tide etc.): the theme's own selected-tab line
-			   colour, the thin line Firefox normally draws around the tab */
-			background: var(--tab-border-color-selected) !important;
-			opacity: var(--uc-tab-border-strength) !important;
-			/* Mask layers combine bottom-up: full box, minus the middle (leaves a
-			   1px ring), then kept only where the downward fade is opaque */
-			mask:
-				linear-gradient(#000 var(--uc-tab-border-fade-start), transparent var(--uc-tab-border-fade-end)) border-box intersect,
-				linear-gradient(#000 0 0) content-box exclude,
-				linear-gradient(#000 0 0) border-box !important;
-			pointer-events: none !important;
-		}
-		/* Default dark / light / system themes: Firefox's violet→orange gradient
-		   (container tabs swap this for their container colour, same as Firefox) */
-		:root[theme-in-app] #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected]:not([multiselected]) > .tab-stack::after {
-			background: var(--tab-border-color-accent) !important;
+	/* Nova themes + userChrome.ui-chrome-mode.tab-blend: a 1px outline in the
+	   theme's own selected-tab colour around the selected tab (top, sides and
+	   both curves, ending flat against the nav bar), so the tab reads as
+	   raised even when the strip and the nav bar are close in colour.
+	     default dark / light / system: Firefox's violet -> orange
+	     Nova colour themes (Tide etc.): the theme's selected-tab line colour
+	       (themes without one get a soft neutral line)
+	   The tab outline is one block on .tab-stack::after cut by a mask of seven
+	   pieces: two curve arcs, two straight sides, two top-corner arcs and the
+	   top edge. (Sized for the 11.5px curves and 10px top corners.) It's
+	   brightest along the top and fades down the sides into the nav bar.
+	     --uc-tab-stroke-strength: how strong the line is
+	     --uc-tab-stroke-lift: how far Nova colour themes' line colour is lifted
+	       toward white (dark themes) or black (light themes)
+	     --uc-tab-stroke-hold: how far down it stays at full strength */
+	@media -moz-pref("userChrome.ui-chrome-mode.tab-blend") {
+		@media not ((prefers-contrast) or (-moz-native-theme)) {
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
+				--uc-tab-stroke-strength: 70%;
+				/* Nova colour themes: the theme's line colour, lifted toward white
+				   (black on light themes) so it shows even where the theme's own
+				   line colour is close to the toolbar */
+				--uc-tab-stroke-lift: 20%;
+				--uc-tab-stroke: color-mix(in srgb, color-mix(in srgb, var(--tab-border-color-selected), light-dark(black, white) var(--uc-tab-stroke-lift)) var(--uc-tab-stroke-strength), transparent);
+			}
+			:root[theme-in-app] #navigator-toolbox {
+				--uc-tab-stroke: linear-gradient(96deg,
+					color-mix(in srgb, var(--tab-border-color-selected-leading) var(--uc-tab-stroke-strength), transparent) 20%,
+					color-mix(in srgb, var(--tab-border-color-selected-trailing) var(--uc-tab-stroke-strength), transparent) 80%);
+			}
+
+			/* Outline around the selected tab */
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack {
+				position: relative !important;
+			}
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack::after {
+				content: "" !important;
+				position: absolute !important;
+				left: -12px !important;
+				right: -12px !important;
+				top: var(--tab-margin-block) !important; /* top of the selected tab */
+				bottom: 0 !important;
+				pointer-events: none !important;
+				background: var(--uc-tab-stroke) !important;
+				/* Full strength across the top (the first --uc-tab-stroke-hold),
+				   then fading steadily down the sides and curves to nothing at
+				   the nav bar. Mask layers combine bottom-up: the seven pieces
+				   are added together, then the top layer applies the fade. */
+				--uc-tab-stroke-hold: 22px;
+				mask:
+					linear-gradient(#000 var(--uc-tab-stroke-hold), transparent) intersect,
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 12' width='13' height='12'%3E%3Ccircle cx='0.5' cy='0.5' r='12' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") left 0 bottom 0 / 13px 12px no-repeat,
+					linear-gradient(#000, #000) left 12px top 10px / 1px calc(100% - 21px) no-repeat,
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='10' height='10'%3E%3Ccircle cx='10' cy='10' r='9.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") left 12px top 0 / 10px 10px no-repeat,
+					linear-gradient(#000, #000) left 22px top 0 / calc(100% - 44px) 1px no-repeat,
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='10' height='10'%3E%3Ccircle cx='0' cy='10' r='9.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") right 12px top 0 / 10px 10px no-repeat,
+					linear-gradient(#000, #000) right 12px top 10px / 1px calc(100% - 21px) no-repeat,
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 12' width='13' height='12'%3E%3Ccircle cx='12.5' cy='0.5' r='12' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") right 0 bottom 0 / 13px 12px no-repeat !important;
+			}
 		}
 	}
-	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected]:not([multiselected]) > .tab-stack > .tab-background {
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]:not([multiselected]) {
 		outline-color: transparent !important;
 	}
 
@@ -2120,8 +2132,8 @@ toolbarbutton[part="scrollbutton-down"] {
 	   nav-bar-coloured square cut to the curve by a tiny SVG mask. (An SVG
 	   edge is anti-aliased like text; the old radial-gradient cut-out had a
 	   sub-pixel blend that rendered as steps on high-contrast themes.) */
-	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background::before,
-	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background::after {
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
 		content: "" !important;
 		position: absolute !important;
 		bottom: 0 !important;
@@ -2130,11 +2142,11 @@ toolbarbutton[part="scrollbutton-down"] {
 		pointer-events: none !important;
 		background-color: var(--toolbar-background-color);
 	}
-	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background::before {
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before {
 		left: calc(-1 * var(--uc-tab-flare)) !important;
 		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M1 0V1H0A1 1 0 0 0 1 0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat !important;
 	}
-	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background::after {
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
 		right: calc(-1 * var(--uc-tab-flare)) !important;
 		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M0 0V1H1A1 1 0 0 1 0 0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat !important;
 	}
@@ -2144,7 +2156,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   the edge that joins the nav bar.
 	     --uc-burst-fade-start: full strength down to here
 	     --uc-burst-fade-end:   fully faded by here */
-	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background > .tab-loading-burst {
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] > .tab-loading-burst {
 		--uc-burst-fade-start: 0%;
 		--uc-burst-fade-end: 75%;
 		mask-image: linear-gradient(#000 var(--uc-burst-fade-start), transparent var(--uc-burst-fade-end)) !important;
@@ -2190,7 +2202,7 @@ toolbarbutton[part="scrollbutton-down"] {
 			--uc-tab-join-curve-delay: 60ms;
 			--uc-tab-join-ease: cubic-bezier(0.4, 0, 0.2, 1); /* Material standard; was ease-out */
 		}
-		#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background {
+		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
 			transition:
 				height var(--uc-tab-join-ms) var(--uc-tab-join-ease),
 				min-height var(--uc-tab-join-ms) var(--uc-tab-join-ease),
@@ -2198,15 +2210,15 @@ toolbarbutton[part="scrollbutton-down"] {
 				margin-bottom var(--uc-tab-join-ms) var(--uc-tab-join-ease),
 				border-radius var(--uc-tab-join-ms) var(--uc-tab-join-ease) !important;
 		}
-		#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background::before,
-		#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background::after {
+		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
+		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
 			animation: uc-tab-curve-grow var(--uc-tab-join-curve-ms) var(--uc-tab-join-ease) var(--uc-tab-join-curve-delay) backwards;
 		}
 		/* Each curve grows from the corner where it meets the tab and the bar */
-		#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background::before {
+		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before {
 			transform-origin: 100% 100% !important;
 		}
-		#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[selected] > .tab-stack > .tab-background::after {
+		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
 			transform-origin: 0 100% !important;
 		}
 	}
@@ -2217,8 +2229,8 @@ toolbarbutton[part="scrollbutton-down"] {
 
 	/* First tab selected (first pinned tab, or the first tab if nothing is
 	   pinned): square the nav bar's top-left corner under it */
-	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container > .tabbrowser-tab:first-of-type[selected]) > #nav-bar,
-	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container:empty ~ #tabbrowser-arrowscrollbox > .tabbrowser-tab:first-of-type[selected]) > #nav-bar {
+	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container > .tabbrowser-tab:first-of-type[visuallyselected]) > #nav-bar,
+	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container:empty ~ #tabbrowser-arrowscrollbox > .tabbrowser-tab:first-of-type[visuallyselected]) > #nav-bar {
 		border-start-start-radius: 0 !important;
 	}
 
@@ -2232,15 +2244,24 @@ toolbarbutton[part="scrollbutton-down"] {
 	   both when it isn't overflowing at all), so:
 	     back button disabled    = nothing hidden off the start
 	     forward button disabled = nothing hidden off the end
-	   The overflowing attribute itself isn't visible in here. Toggling one end
-	   moves the box and its padding together, so the tabs don't shift. */
+	   The overflowing attribute itself isn't visible in here.
+	   The box is stretched with negative margins and the room is padding on
+	   the slot inside it (which holds the tabs), not on the box. Firefox
+	   decides "overflowing" by comparing the slot's width with the box's
+	   usable width; padding on the box counted as space on one side only, so
+	   tabs up to 20px too wide weren't flagged and could end up scrolled over
+	   the pinned tabs. With it on the slot both sides grow equally. */
 	#scrollbutton-up[disabled] ~ scrollbox[part="scrollbox"][orient="horizontal"] {
-		padding-inline-start: 10px !important;
 		margin-inline-start: -10px !important;
 	}
+	#scrollbutton-up[disabled] ~ scrollbox[part="scrollbox"][orient="horizontal"] > slot[part="items-wrapper"] {
+		padding-inline-start: 10px !important;
+	}
 	scrollbox[part="scrollbox"][orient="horizontal"]:has(~ #scrollbutton-down[disabled]) {
-		padding-inline-end: 10px !important;
 		margin-inline-end: -10px !important;
+	}
+	scrollbox[part="scrollbox"][orient="horizontal"]:has(~ #scrollbutton-down[disabled]) > slot[part="items-wrapper"] {
+		padding-inline-end: 10px !important;
 	}
 	/* Keep the arrows above the extra room when it reaches under them */
 	#scrollbutton-up,
