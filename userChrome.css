@@ -76,6 +76,21 @@
 	}
 }
 
+/* Nova color themes (not the default): the urlbar's 1px border already uses the
+   see-through separator color, but Firefox paints the dark field fill underneath
+   the border too (background-clip: border-box), so it came out dark gray. Clip the
+   fill to inside the border so the border sits on the toolbar color and matches
+   the toolbar / web content separator exactly. Not while focused or open, where
+   Firefox swaps the border for the focus ring / dropdown, and not on hover, where
+   the hover tint should run under the border like it did before. */
+@media -moz-pref("browser.nova.enabled") {
+	@media not ((prefers-contrast) or (forced-colors)) {
+		:root[theme-effective-id^="nova-"] #urlbar:not([focused], [open], [popover-open], :hover) > .urlbar-background {
+			background-clip: padding-box !important;
+		}
+	}
+}
+
 /* Nova's own accent-based separator, only when Firefox's built-in theme
    and Nova are both active. Same guard as the menus and selected tab. */
 @media -moz-pref("browser.nova.enabled") {
@@ -324,9 +339,14 @@
 /* 1. Adjust the outer bookmark bar container padding */
 #PersonalToolbar {
     /* Shave padding off the top, add a bit extra to the bottom */
-	margin-top: 0px !important;
+	margin-top: 0px !important; /* a negative margin overlaps the nav-bar and darkens see-through Nova themes */
     padding-top: 0px !important;
-    padding-bottom: 4px !important; /*  Change to 1 for normal themes */
+    padding-bottom: 3px !important; /*  Change to 0 for normal themes */
+}
+
+/* Lift the bookmark items 1px without moving the bar's background */
+#PersonalToolbar > * {
+	translate: 0 -1px !important;
 }
 
 /* Proper spacing for the bookmark bar items */
@@ -1783,8 +1803,8 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 }
 
 /* Drag overshoot into the + button (only when the strip isn't overflowing) */
-#tabbrowser-arrowscrollbox:not([overflowing]) > #tabbrowser-arrowscrollbox-periphery { margin-inline: 25px -25px !important; }
-#tabbrowser-arrowscrollbox:not([overflowing]) > #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button { translate: -25px 0 !important; }
+#tabbrowser-arrowscrollbox:not([overflowing]) > #tabbrowser-arrowscrollbox-periphery { margin-inline: 27px -27px !important; }
+#tabbrowser-arrowscrollbox:not([overflowing]) > #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button { translate: -27px 0 !important; }
 
 /* Last tab can't be dragged right into the overshoot zone */
 #tabbrowser-arrowscrollbox:not([overflowing]):has(> .tabbrowser-tab[dragtarget]:last-of-type) > #tabbrowser-arrowscrollbox-periphery {
@@ -1910,8 +1930,8 @@ toolbarbutton[part="scrollbutton-down"] {
    layout_constants.cc):
      - tab strip 38px: 5px above the tabs, then a 33px tab (Chrome: 40/6/34,
        tightened to 5px gaps to suit Firefox's more compact chrome)
-     - hover pill 28px tall, 7px corners (about parallel to the selected tab's curve; exact would be 6.5px), 5px above and below it
-     - selected tab 33px tall, flat bottom, 11.5px curved flares into the toolbar
+     - hover pill 28px tall, 8px corners, 5px above and below it
+     - selected tab 33px tall, flat bottom, 10px curved flares into the toolbar
      - 5px between tab backgrounds (Chrome: 6px), 1x16px separator centred in the gap
      - tab slot 218px (213px background), pinned slot 45px (40px background)
      - new tab button: 28px, 16px icon, same corners as the hover pill
@@ -1941,7 +1961,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		/* Size of the curves at the selected tab's bottom corners. Chrome's code
 		   says 12px, or 11.5px when it also draws an outline round the active tab
 		   (it does that when the tab and the strip are close in colour) */
-		--uc-tab-flare: 11.5px;
+		--uc-tab-flare: 12px; /* Chrome: 11.5px */
 		height: 38px !important;
 		min-height: 38px !important;
 		max-height: 38px !important;
@@ -2028,12 +2048,11 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 
 	/* Hover pill (and every unselected tab): 28px, 5px down from the top.
-	   Corner ~ curve size minus the 5px gap (6.5px, rounded to 7): the pill's bottom corner then shares
-	   the selected tab curve's centre, so the gap between them is an even 5px */
+	   8px corners (5px would follow the selected tab's curve exactly: 10px minus the 5px gap) */
 	#tabbrowser-tabs[orient="horizontal"] .tab-background {
 		position: relative !important;
 		border: 0 !important;
-		border-radius: 7px !important;
+		border-radius: 8px !important;
 		margin-block: 5px !important;
 		height: 28px !important;
 		min-height: 28px !important;
@@ -2051,7 +2070,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		height: 33px !important;
 		min-height: 33px !important;
 		max-height: 33px !important;
-		border-radius: 10px 10px 0 0 !important;
+		border-radius: 8px 8px 0 0 !important;
 		/* Drops Nova's gradient border too, so it's one solid piece with the nav bar */
 		background: var(--toolbar-background-color) !important;
 		box-shadow: none !important;
@@ -2072,7 +2091,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	       (themes without one get a soft neutral line)
 	   The tab outline is one block on .tab-stack::after cut by a mask of seven
 	   pieces: two curve arcs, two straight sides, two top-corner arcs and the
-	   top edge. (Sized for the 11.5px curves and 10px top corners.) It's
+	   top edge. (Sized for the 10px curves and 8px top corners.) It's
 	   brightest along the top and fades down the sides into the nav bar.
 	     --uc-tab-stroke-strength: how strong the line is
 	     --uc-tab-stroke-lift: how far Nova colour themes' line colour is lifted
@@ -2111,16 +2130,16 @@ toolbarbutton[part="scrollbutton-down"] {
 				   then fading steadily down the sides and curves to nothing at
 				   the nav bar. Mask layers combine bottom-up: the seven pieces
 				   are added together, then the top layer applies the fade. */
-				--uc-tab-stroke-hold: 22px;
+				--uc-tab-stroke-hold: 18px;
 				mask:
 					linear-gradient(#000 var(--uc-tab-stroke-hold), transparent) intersect,
-					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 12' width='13' height='12'%3E%3Ccircle cx='0.5' cy='0.5' r='12' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") left 0 bottom 0 / 13px 12px no-repeat,
-					linear-gradient(#000, #000) left 12px top 10px / 1px calc(100% - 21px) no-repeat,
-					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='10' height='10'%3E%3Ccircle cx='10' cy='10' r='9.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") left 12px top 0 / 10px 10px no-repeat,
-					linear-gradient(#000, #000) left 22px top 0 / calc(100% - 44px) 1px no-repeat,
-					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='10' height='10'%3E%3Ccircle cx='0' cy='10' r='9.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") right 12px top 0 / 10px 10px no-repeat,
-					linear-gradient(#000, #000) right 12px top 10px / 1px calc(100% - 21px) no-repeat,
-					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 12' width='13' height='12'%3E%3Ccircle cx='12.5' cy='0.5' r='12' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") right 0 bottom 0 / 13px 12px no-repeat !important;
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 11' width='13' height='11'%3E%3Ccircle cx='2' cy='1' r='10.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") left 0 bottom 0 / 13px 11px no-repeat,
+					linear-gradient(#000, #000) left 12px top 8px / 1px calc(100% - 18px) no-repeat,
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8'%3E%3Ccircle cx='8' cy='8' r='7.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") left 12px top 0 / 8px 8px no-repeat,
+					linear-gradient(#000, #000) left 20px top 0 / calc(100% - 40px) 1px no-repeat,
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' width='8' height='8'%3E%3Ccircle cx='0' cy='8' r='7.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") right 12px top 0 / 8px 8px no-repeat,
+					linear-gradient(#000, #000) right 12px top 8px / 1px calc(100% - 18px) no-repeat,
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 11' width='13' height='11'%3E%3Ccircle cx='11' cy='1' r='10.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") right 0 bottom 0 / 13px 11px no-repeat !important;
 			}
 		}
 	}
@@ -2235,8 +2254,8 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 
 	/* The tab strips clip at their edges, which would cut the flares off on the
-	   first and last tab. Let them draw 10px past the edge (curve 11.5px minus
-	   the tab's 2px) without moving the tabs, by styling the scrollbox inside
+	   first and last tab. Let them draw 10px past the edge (enough for the
+	   curves plus the outline) without moving the tabs, by styling the scrollbox inside
 	   the strip, like MaterialFox does.
 	   Each end only gets the extra room when nothing is scrolled off that end,
 	   or scrolled tabs would show beside the scroll arrows. Firefox disables a
@@ -2302,7 +2321,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		width: 28px !important;
 		height: 28px !important;
 		padding: 6px !important;
-		border-radius: 7px !important;
+		border-radius: 8px !important;
 	}
 
 }
