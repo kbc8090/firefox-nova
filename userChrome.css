@@ -1068,51 +1068,102 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	border-radius: 8px !important;
 }
 
-/* Add looping animation like Chrome for tab loading */
-.tab-throbber,
-.tab-throbber[connecting],
-.tab-throbber[progress] {
-	opacity: 1 !important;
-}
+/* ── Tab loading spinner ─────────────────────────────────────────────
+   Pick a style in about:config (both apply live, no restart):
+     userChrome.ui-chrome-throbber = true  Chrome / Helium: an arc that grows
+                                           and shrinks as it turns, with the
+                                           favicon shown small inside it
+     userChrome.ui-edge-throbber   = true  Edge: five dots orbiting like the
+                                           Windows progress ring
+   Neither on: Firefox's own spinner. Both on: Edge wins.
+   Either style is drawn in the theme's focus colour. */
 
-.tab-throbber[busy]::before {
-	background-image: none !important;
-	content: "" !important;
-	display: block !important;
-	width: 12px !important;
-	height: 12px !important;
-	border-radius: 50% !important;
-
-  /* 1. Track: 30% opacity of a 50/50 blend of currentColor & focus color */
-	border: 2px solid color-mix(
-    in srgb, 
-    color-mix(in srgb, currentColor 70%, rgb(from var(--toolbar-field-border-color-focus, var(--focus-outline-color)) r g b / 1)) 30%, 
-    transparent
-  ) !important;
-
-	/* 2. Leading edge: Full-vibrancy theme focus color */
-	border-top-color: rgb(from var(--toolbar-field-border-color-focus, var(--focus-outline-color)) r g b / 1) !important;
-
-	animation: uc-spin 0.7s linear infinite !important;
-}
-
-@keyframes uc-spin {
-  to { transform: rotate(360deg); }
-}
-
-/* 1. Force icon to stay in layout during load so CSS transitions can track starting values */
+/* While loading, the favicon waits at 10px, cropped to a circle (Chrome's
+   loading size, 16px minus the 2px ring and a 1px gap each side). Hidden by
+   default; the Chrome style shows it. When loading ends it opens out to full
+   size (rule 2 below). */
 .tabbrowser-tab[busy] .tab-icon-image {
 	display: flex !important; /* Overrides Firefox's native display:none on busy icons */
 	opacity: 0 !important;
-	transform: scale(0.5) !important;
+	transform: scale(0.625) !important;
+	clip-path: circle(50%) !important;
 	transition: none !important;
 }
+
+/* Shared setup for both custom styles: ::before is cleared (Firefox slides
+   it left as a frame strip), ::after is a block in the focus colour that
+   each style cuts to shape with its own animated SVG mask */
+@media -moz-pref("userChrome.ui-chrome-throbber"), -moz-pref("userChrome.ui-edge-throbber") {
+	.tab-throbber,
+	.tab-throbber[connecting],
+	.tab-throbber[progress] {
+		opacity: 1 !important;
+	}
+	.tab-throbber[busy] {
+		position: relative !important;
+	}
+	.tab-throbber[busy]::before {
+		content: "" !important;
+		display: block !important;
+		animation: none !important;
+		position: absolute !important;
+		inset: 0 !important;
+		margin: auto !important;
+		background: none !important;
+		border: none !important;
+	}
+	.tab-throbber[busy]::after {
+		content: "" !important;
+		position: absolute !important;
+		inset: 0 !important;
+		width: 16px !important;
+		height: 16px !important;
+		margin: auto !important;
+		pointer-events: none !important;
+		background-color: rgb(from var(--toolbar-field-border-color-focus, var(--focus-outline-color)) r g b / 1) !important;
+	}
+}
+
+/* Chrome / Helium (ui/gfx/paint_throbber.cc, tab_icon.cc): the whole thing
+   turns at a steady 1568ms per turn while the arc grows to 270° and shrinks
+   back to 5° every 1333ms with Material's ease (cubic-bezier(0.4, 0, 0.2, 1)),
+   stepping 270° each cycle; that easing is the "weighted" feel. 2px stroke on
+   a 14px circle = 16px ring. The favicon shows inside it while loading (it can
+   briefly be the previous site's: Firefox keeps the old icon until the new
+   page names its own or finishes). */
+@media -moz-pref("userChrome.ui-chrome-throbber") {
+	.tab-throbber[busy]::after {
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3Eg{transform-origin:8px 8px;animation:r 1568ms linear infinite}circle{fill:none;stroke:black;stroke-width:2;stroke-linecap:round;animation:a 5333.33ms infinite}%40keyframes r{from{transform:rotate(270deg)}to{transform:rotate(630deg)}}%40keyframes a{0%25{stroke-dasharray:32.987 10.996;stroke-dashoffset:32.987;animation-timing-function:cubic-bezier(.4,0,.2,1)}12.5%25{stroke-dasharray:0.611 43.371;stroke-dashoffset:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}25%25{stroke-dasharray:32.987 10.996;stroke-dashoffset:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}37.5%25{stroke-dasharray:0.611 43.371;stroke-dashoffset:-32.987;animation-timing-function:cubic-bezier(.4,0,.2,1)}50%25{stroke-dasharray:32.987 10.996;stroke-dashoffset:-32.987;animation-timing-function:cubic-bezier(.4,0,.2,1)}62.5%25{stroke-dasharray:0.611 43.371;stroke-dashoffset:-65.973;animation-timing-function:cubic-bezier(.4,0,.2,1)}75%25{stroke-dasharray:32.987 10.996;stroke-dashoffset:-65.973;animation-timing-function:cubic-bezier(.4,0,.2,1)}87.5%25{stroke-dasharray:0.611 43.371;stroke-dashoffset:-98.960;animation-timing-function:cubic-bezier(.4,0,.2,1)}100%25{stroke-dasharray:32.987 10.996;stroke-dashoffset:-98.960}}%3C/style%3E%3Cg%3E%3Ccircle cx='8' cy='8' r='7'/%3E%3C/g%3E%3C/svg%3E") center / 16px 16px no-repeat !important;
+	}
+	.tabbrowser-tab[busy] .tab-icon-image {
+		opacity: 1 !important;
+	}
+}
+
+/* Edge: five dots on the Windows progress ring's timing. Each starts 0.167s
+   after the last, bunches up slowly at the top and sweeps fast round the
+   bottom, two laps, then all vanish and restart. Matched to two recordings of
+   Edge to within about 2° (a 4.32s loop); sizes measured from them (2.75px
+   dots on a 6.5px radius). Sped up here to a 3.8s loop, every timing scaled
+   by the same 3.8/4.32, so the motion keeps its shape. Like Edge, no favicon inside while loading.
+   Comes after the Chrome style, so it wins if both prefs are on. */
+@media -moz-pref("userChrome.ui-edge-throbber") {
+	.tab-throbber[busy]::after {
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3Ecircle{fill:black;transform-origin:8px 8px;animation:d 3.8s infinite backwards}%40keyframes d{0.0%25{transform:rotate(-176deg);opacity:1;animation-timing-function:cubic-bezier(.02,.33,.38,.77)}10.023%25{transform:rotate(-56deg);opacity:1;animation-timing-function:linear}27.778%25{transform:rotate(27deg);opacity:1;animation-timing-function:cubic-bezier(.57,.17,.95,.75)}37.431%25{transform:rotate(139deg);opacity:1;animation-timing-function:cubic-bezier(0,.19,.07,.72)}46.69%25{transform:rotate(291deg);opacity:1;animation-timing-function:linear}64.421%25{transform:rotate(373deg);opacity:1;animation-timing-function:cubic-bezier(0,0,.95,.37)}74.468%25{transform:rotate(519deg);opacity:1}74.478%25,100%25{transform:rotate(519deg);opacity:0}}%3C/style%3E%3Ccircle style='animation-delay:0.0s' cx='8' cy='1.5' r='1.375'/%3E%3Ccircle style='animation-delay:0.147s' cx='8' cy='1.5' r='1.375'/%3E%3Ccircle style='animation-delay:0.294s' cx='8' cy='1.5' r='1.375'/%3E%3Ccircle style='animation-delay:0.441s' cx='8' cy='1.5' r='1.375'/%3E%3Ccircle style='animation-delay:0.588s' cx='8' cy='1.5' r='1.375'/%3E%3C/svg%3E") center / 16px 16px no-repeat !important;
+	}
+	.tabbrowser-tab[busy] .tab-icon-image {
+		opacity: 0 !important;
+	}
+}
+
 
 /* 2. Pop-in transition when page finishes loading ([busy] attribute is removed) */
 .tabbrowser-tab:not([busy]) .tab-icon-image {
 	opacity: 1 !important;
 	transform: scale(1.0) !important;
-	transition: transform 0.45s cubic-bezier(0.34, 1.50, 0.64, 1), opacity 0.45s ease !important;
+	/* Circle crop opens out until the whole square icon shows (71% = corner), like Chrome */
+	clip-path: circle(71%) !important;
+	transition: transform 0.45s cubic-bezier(0.34, 1.50, 0.64, 1), opacity 0.45s ease, clip-path 0.3s ease-in !important;
 }
 
 /* 3. Freeze transitions while moving tabs so dragging never triggers a pop */
@@ -1843,3 +1894,313 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
     
   }
+
+/* ==========================================================================
+   CHROME MODE
+   Turn on in about:config: userChrome.ui-chrome-mode = true (applies live,
+   no restart). Everything for this look lives in this block, so turning the
+   pref off gives you the normal layout back.
+
+   Sizes are Chrome's own (chrome/browser/ui/tabs/tab_style.cc,
+   layout_constants.cc):
+     - tab strip 36px: 4px above the tabs, then a 32px tab (Chrome: 40/6/34,
+       tightened to 4px gaps to suit Firefox's more compact chrome)
+     - hover pill 28px tall, 8px corners (about parallel to the selected tab's curve; exact would be 7.5px), 4px above and below it
+     - selected tab 32px tall, flat bottom, 11.5px curved flares into the toolbar
+     - 4px between tab backgrounds (Chrome: 6px), 2x16px separator centred in the gap
+     - tab slot 236px (232px background), pinned slot 44px (40px background)
+     - new tab button: 28px, 16px icon, same corners as the hover pill
+     - toolbar top corners 8px
+   Colours all come from Firefox's own theme variables, so every theme works:
+   the selected tab and its flares use the nav bar's own colour
+   (--toolbar-background-color), so they join it under any theme.
+   Optional: userChrome.ui-chrome-mode.tab-blend = true fades the theme's
+   "selected tab" colour into the nav bar instead.
+   ========================================================================== */
+@media -moz-pref("userChrome.ui-chrome-mode") {
+
+	/* ── Tab strip height ──────────────────────────────────────── */
+	#navigator-toolbox > #TabsToolbar,
+	#navigator-toolbox > #TabsToolbar[movingtab] {
+		height: 36px !important;
+		min-height: 36px !important;
+		max-height: 36px !important;
+	}
+
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"],
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"][movingtab] {
+		--tab-min-height: 28px !important;   /* the hover pill */
+		--tab-margin-block: 4px !important;  /* space above (and below) the pill */
+		--tab-max-width: 218px !important;   /* 214px background + 4px gap (Chrome: 236) */
+		/* Size of the curves at the selected tab's bottom corners. Chrome's code
+		   says 12px, or 11.5px when it also draws an outline round the active tab
+		   (it does that when the tab and the strip are close in colour) */
+		--uc-tab-flare: 11.5px;
+		height: 36px !important;
+		min-height: 36px !important;
+		max-height: 36px !important;
+		/* Room for the first tab's left flare before the window edge */
+		margin-inline-start: 10px !important;
+	}
+
+	/* Nav bar joins the selected tab: no gap above it */
+	#navigator-toolbox > #nav-bar {
+		margin-top: 0 !important;
+		border-top: none !important;
+		border-radius: 8px 8px 0 0 !important;
+	}
+
+	/* ── Tabs ──────────────────────────────────────────────────── */
+	/* 2px each side = the 4px gap between tab backgrounds. Visible overflow
+	   lets the selected tab's flares reach into the neighbouring tabs;
+	   the content still clips on its own (below) while tabs open and close. */
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab {
+		margin-block: 0 !important;
+		padding: 0 2px !important;
+		overflow: visible !important;
+	}
+
+	/* Selected tab paints over its neighbours, so its flares sit on top.
+	   Not !important, so Firefox's own drag z-index still wins mid-drag. */
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected] {
+		z-index: 1;
+	}
+
+	#tabbrowser-tabs[orient="horizontal"] .tab-content {
+		overflow: clip !important;
+		overflow-clip-margin: 2px !important;
+	}
+
+	/* Favicon 1px further in from the left, close button 1px further in from the right */
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:not([pinned]) .tab-content {
+		padding-inline: 9px !important;
+	}
+
+	/* No 1px bottom padding here: in the 36px strip it left a 35px box, which
+	   put the favicon on a half pixel (9.5px down). Your pop-in animation draws
+	   it there, then Firefox snaps it to a whole pixel when the animation ends:
+	   the 1px jump after a page loads. 0 centres everything on the pill. */
+	#tabbrowser-tabs[orient="horizontal"] .tab-content {
+		padding-bottom: 0 !important;
+	}
+
+	/* Minimum tab width: your browser.tabs.tabMinWidth + 8px, since Chrome mode
+	   uses more of each tab (2px around it, 9px padding inside). Keeps
+	   Firefox's own extra room for tabs with a sound/mute icon.
+	   Only on [fadein] tabs, like Firefox's own rule: a closing or opening tab
+	   loses [fadein] and has to be free to shrink to nothing, or the close
+	   animation stalls. */
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[fadein]:not([pinned]) {
+		min-width: calc(var(--tab-min-width-pref, var(--tab-min-width)) + var(--tab-min-width-extra-icons, 0px) + var(--tab-min-width-uidensity, 0px) + 8px) !important;
+	}
+
+	/* Close button 1px tighter on every side: 18px with the same 12px icon
+	   (normally 20px with 4px padding) */
+	#tabbrowser-tabs[orient="horizontal"] .tab-close-button {
+		width: 18px !important;
+		height: 18px !important;
+		padding: 3px !important;
+	}
+
+	/* Audio (speaker) button matches the close button: 18px box, 12px icon,
+	   3px each side. 12px is the size Firefox's "-small" speaker icons are
+	   drawn at, so they stay crisp. */
+	#tabbrowser-tabs[orient="horizontal"] .tab-audio-button {
+		--button-size-icon-small: 18px !important;
+		--button-min-height-small: 18px !important;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tab-audio-button::part(button) {
+		background-size: 12px !important;
+	}
+
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[pinned] {
+		width: 44px !important;
+		min-width: 44px !important;
+		max-width: 44px !important;
+	}
+
+	/* Hover pill (and every unselected tab): 28px, 4px down from the top.
+	   Corner = curve size minus the 4px gap: the pill's bottom corner then shares
+	   the selected tab curve's centre, so the gap between them is an even 4px */
+	#tabbrowser-tabs[orient="horizontal"] .tab-background {
+		position: relative !important;
+		border: 0 !important;
+		border-radius: 8px !important;
+		margin-block: 4px !important;
+		height: 28px !important;
+		min-height: 28px !important;
+		max-height: 28px !important;
+	}
+
+	/* Selected tab: runs down to the nav bar with a flat bottom.
+	   Its color is the nav bar's own color (--toolbar-background-color), like
+	   Chrome. Classic and AMO themes have a separate "selected tab" color
+	   (--tab-background-color-selected) that often doesn't match the bar; to
+	   fade from that color into the bar instead, also turn on
+	   userChrome.ui-chrome-mode.tab-blend (below). */
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
+		margin-bottom: 0 !important;
+		height: 32px !important;
+		min-height: 32px !important;
+		max-height: 32px !important;
+		border-radius: 10px 10px 0 0 !important;
+		/* Drops Nova's gradient border too, so it's one solid piece with the nav bar */
+		background: var(--toolbar-background-color) !important;
+		box-shadow: none !important;
+	}
+
+	@media -moz-pref("userChrome.ui-chrome-mode.tab-blend") {
+		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
+			background: linear-gradient(var(--tab-background-color-selected), var(--toolbar-background-color)) !important;
+		}
+	}
+
+	/* Nova themes: the theme's own selected-tab border (violet→orange gradient
+	   on the default themes, the theme's line colour on Nova colour themes),
+	   1px along the top and down the sides, fading out before the nav bar. Same guard Firefox
+	   uses for its own gradient border (not in high contrast / native theme).
+	   Drawn as a 1px outline laid over the tab's edge (.tab-stack::after,
+	   which Firefox doesn't use), masked down to a ring, so it doesn't touch
+	   the tab's own background at all.
+	     --uc-tab-border-fade-start / -end: where the fade begins and where it's gone
+	     --uc-tab-border-strength: how strong the gradient is at the top */
+	@media not ((prefers-contrast) or (-moz-native-theme)) {
+		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack {
+			position: relative !important;
+		}
+		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack::after {
+			--uc-tab-border-fade-start: 0%;
+			--uc-tab-border-fade-end: 20%;
+			--uc-tab-border-strength: 0.8;
+			content: "" !important;
+			position: absolute !important;
+			inset: 4px 0 0 0 !important; /* same box as the selected tab background */
+			box-sizing: border-box !important;
+			padding: 1px 1px 0 !important;  /* ring thickness: top and sides, no bottom */
+			border-radius: 10px 10px 0 0 !important;
+			/* Nova colour themes (Tide etc.): the theme's own selected-tab line
+			   colour, the thin line Firefox normally draws around the tab */
+			background: var(--tab-border-color-selected) !important;
+			opacity: var(--uc-tab-border-strength) !important;
+			/* Mask layers combine bottom-up: full box, minus the middle (leaves a
+			   1px ring), then kept only where the downward fade is opaque */
+			mask:
+				linear-gradient(#000 var(--uc-tab-border-fade-start), transparent var(--uc-tab-border-fade-end)) border-box intersect,
+				linear-gradient(#000 0 0) content-box exclude,
+				linear-gradient(#000 0 0) border-box !important;
+			pointer-events: none !important;
+		}
+		/* Default dark / light / system themes: Firefox's violet→orange gradient
+		   (container tabs swap this for their container colour, same as Firefox) */
+		:root[theme-in-app] #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack::after {
+			background: var(--tab-border-color-accent) !important;
+		}
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]:not([multiselected]) {
+		outline-color: transparent !important;
+	}
+
+	/* The curved flares at the bottom corners of the selected tab: a solid
+	   nav-bar-coloured square cut to the curve by a mask */
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
+		content: "" !important;
+		position: absolute !important;
+		bottom: 0 !important;
+		width: var(--uc-tab-flare) !important;
+		height: var(--uc-tab-flare) !important;
+		pointer-events: none !important;
+		background-color: var(--toolbar-background-color);
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before {
+		left: calc(-1 * var(--uc-tab-flare)) !important;
+		mask: radial-gradient(circle var(--uc-tab-flare) at 0 0, transparent calc(var(--uc-tab-flare) - 0.6px), #000 var(--uc-tab-flare)) !important;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
+		right: calc(-1 * var(--uc-tab-flare)) !important;
+		mask: radial-gradient(circle var(--uc-tab-flare) at 100% 0, transparent calc(var(--uc-tab-flare) - 0.6px), #000 var(--uc-tab-flare)) !important;
+	}
+
+	/* Loading flash ("burst") on the selected tab: covers the whole tab but
+	   fades from top to bottom, so it's brightest at the top and gone before
+	   the edge that joins the nav bar.
+	     --uc-burst-fade-start: full strength down to here
+	     --uc-burst-fade-end:   fully faded by here */
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] > .tab-loading-burst {
+		--uc-burst-fade-start: 0%;
+		--uc-burst-fade-end: 75%;
+		mask-image: linear-gradient(#000 var(--uc-burst-fade-start), transparent var(--uc-burst-fade-end)) !important;
+	}
+
+	/* Firefox's flash circle grows to 40x and is invisible by the time it
+	   reaches the far end of the tab. Grow it to 70x on the same timing and
+	   strength, so it sweeps the whole tab while it can still be seen. Applies
+	   to background tabs' lighter flash too. */
+	@media (prefers-reduced-motion: no-preference) {
+		#tabbrowser-tabs[orient="horizontal"] .tab-loading-burst[bursting]::before {
+			animation-name: uc-tab-burst !important;
+		}
+		#tabbrowser-tabs[orient="horizontal"] .tab-loading-burst[bursting][notselectedsinceload]::before {
+			animation-name: uc-tab-burst-light !important;
+		}
+	}
+	@keyframes uc-tab-burst {
+		0%   { opacity: 0.4; transform: scale(1); }
+		100% { opacity: 0;   transform: scale(70); }
+	}
+	@keyframes uc-tab-burst-light {
+		0%   { opacity: 0.2; transform: scale(1); }
+		100% { opacity: 0;   transform: scale(70); }
+	}
+
+	/* First tab selected (first pinned tab, or the first tab if nothing is
+	   pinned): square the nav bar's top-left corner under it */
+	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container > .tabbrowser-tab:first-of-type[visuallyselected]) > #nav-bar,
+	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container:empty ~ #tabbrowser-arrowscrollbox > .tabbrowser-tab:first-of-type[visuallyselected]) > #nav-bar {
+		border-start-start-radius: 0 !important;
+	}
+
+	/* The tab strips clip at their edges, which would cut the flares off on the
+	   first and last tab. Let them draw 10px past the edge (curve 11.5px minus the tab's 2px) without moving the
+	   tabs (styles the scrollbox inside the strip, like MaterialFox does). */
+	scrollbox[part="scrollbox"][orient="horizontal"] {
+		padding-inline: 10px !important;
+		margin-inline: -10px !important;
+	}
+	#scrollbutton-up,
+	#scrollbutton-down {
+		z-index: 2 !important;
+	}
+
+	/* ── Separators: 2px x 16px, centred in the gap between tabs ── */
+	/* Only the size and position change: when they show and hide (hover,
+	   selected, closing, dragging) is still handled by your rules above. */
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::after,
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::before {
+		width: 2px !important;
+		height: 16px !important;
+		top: 10px !important; /* centred on the 28px pill (4px + 6px) */
+		border-radius: 1px !important;
+	}
+	/* Right edge of the tab, on the boundary (the drag ::before keeps left: -1px,
+	   which lands on the same two pixels) */
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::after {
+		right: -1px !important;
+	}
+
+	/* ── Buttons ───────────────────────────────────────────────── */
+	/* New tab button: 28px square, 16px icon, 4px after the last tab, like the gaps between tabs.
+	   Same corners as the tabs' hover pill, so it reads as one more
+	   pill in the row. (The tab close button keeps its normal 6px corners.) */
+	#TabsToolbar :is(#tabs-newtab-button, #new-tab-button) {
+		padding: 0 !important;
+		margin-inline-start: 2px !important; /* + the last tab's 2px = 4px */
+	}
+	#TabsToolbar :is(#tabs-newtab-button, #new-tab-button) > .toolbarbutton-icon {
+		width: 28px !important;
+		height: 28px !important;
+		padding: 6px !important;
+		border-radius: 8px !important;
+	}
+
+}

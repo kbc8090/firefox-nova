@@ -369,6 +369,12 @@ user_pref("userChrome.ui-rounded-corners-flush-scrollbar", true);
 user_pref("userChrome.ui-system-font", true);
 */
 
+/** USERCHROME.CSS OPTIONS ***/
+// user_pref("userChrome.ui-chrome-mode", true);            // Chrome-style tab strip
+// user_pref("userChrome.ui-chrome-mode.tab-blend", true);  // selected tab fades from the theme's tab colour into the nav bar (needs chrome-mode)
+// user_pref("userChrome.ui-chrome-throbber", true);        // Chrome/Helium loading spinner, favicon inside
+// user_pref("userChrome.ui-edge-throbber", true);          // Edge loading dots (wins if both spinners are on)
+
 /** COOKIE BANNER HANDLING ***/
 user_pref("cookiebanners.service.mode", 1);
 user_pref("cookiebanners.service.mode.privateBrowsing", 1);
