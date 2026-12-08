@@ -2100,7 +2100,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	@media -moz-pref("userChrome.ui-chrome-mode.tab-blend") {
 		@media not ((prefers-contrast) or (-moz-native-theme)) {
 			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
-				--uc-tab-stroke-strength: 70%;
+				--uc-tab-stroke-strength: 0%;
 				/* Nova colour themes: the theme's line colour, lifted toward white
 				   (black on light themes) so it shows even where the theme's own
 				   line colour is close to the toolbar */
@@ -2111,6 +2111,96 @@ toolbarbutton[part="scrollbutton-down"] {
 				--uc-tab-stroke: linear-gradient(96deg,
 					color-mix(in srgb, var(--tab-border-color-selected-leading) var(--uc-tab-stroke-strength), transparent) 20%,
 					color-mix(in srgb, var(--tab-border-color-selected-trailing) var(--uc-tab-stroke-strength), transparent) 80%);
+			}
+
+			/* The selected tab itself fades from the tab strip's colour at the
+			   top (see-through, so the strip shows) into the nav bar colour at
+			   the bottom, so it melts into the bar under the outline.
+			     --uc-tab-fade-from: the colour at the top. transparent = the
+			       strip; var(--tab-background-color-selected) = the theme's own
+			       selected-tab colour instead
+			     --uc-tab-fade-start / -end: where the fade begins and where it
+			       reaches the full nav bar colour (0% = top, 100% = bottom) */
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
+				--uc-tab-fade-from: var(--tab-background-color-selected);
+				--uc-tab-fade-start: 5%;
+				--uc-tab-fade-end: 100%;
+				background: linear-gradient(var(--uc-tab-fade-from) var(--uc-tab-fade-start), var(--toolbar-background-color) var(--uc-tab-fade-end)) !important;
+			}
+
+			/* Glow behind the selected tab: a soft accent-coloured halo around
+			   the tab (curves included), so it stands out from the strip even
+			   on the bright left end of the Nova colour themes' gradient.
+			   Nova colour themes: one accent colour all round. Default Nova
+			   theme: Firefox's own purple on the tab's left fading to orange on
+			   its right (the same two colours as its selected-tab line).
+			   How: .tab-stack::before holds a solid copy of the tab's shape,
+			   coloured left to right, blurred, and then the tab's own shape is
+			   cut out of it (clip-path applies after the blur), so only the
+			   glow outside the tab is left. (A shadow on the tab itself comes
+			   out faint, since Nova's toolbar colour is see-through, and can
+			   only be one colour.)
+			     --uc-tab-glow-strength: how strong the glow is
+			     --uc-tab-glow-blur: how far it spreads
+			     --uc-tab-glow-y: negative pushes it up toward the top edge
+			     --uc-tab-glow-white: how far the accent is whitened (0% = pure accent)
+			     --uc-tab-glow-dark: how far it's darkened (0% = full glow, 100% = black)
+			     --uc-tab-glow-left-dark: extra darkening on the left side
+			     --uc-tab-glow-right-light: extra whitening on the right side
+			       (both 0% = one even colour all round; not used by the
+			       default theme's purple to orange) */
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack::before {
+				--uc-tab-glow-strength: 72%;
+				--uc-tab-glow-blur: 5px;
+				--uc-tab-glow-y: -1px;
+				--uc-tab-glow-white: 0%;
+				--uc-tab-glow-dark: 10%;
+				--uc-tab-glow-left-dark: 0%;
+				--uc-tab-glow-right-light: 0%;
+				--_glow: color-mix(in srgb, color-mix(in srgb, var(--focus-outline-color), white var(--uc-tab-glow-white)), black var(--uc-tab-glow-dark));
+				--_gl: color-mix(in srgb, var(--_glow), black var(--uc-tab-glow-left-dark));
+				--_gr: color-mix(in srgb, var(--_glow), white var(--uc-tab-glow-right-light));
+				--_t: calc(var(--tab-margin-block) + 4px); /* tab top, inside this box */
+				--_ty: calc(var(--_t) + var(--uc-tab-glow-y)); /* top of the glowing copy */
+				--_f: var(--uc-tab-flare);
+				content: "" !important;
+				position: absolute !important;
+				left: -16px !important;
+				right: -16px !important;
+				top: -4px !important;
+				bottom: 0 !important;
+				pointer-events: none !important;
+				/* Solid tab shape, coloured left to right: two rounded top
+				   corners, the top edge, the body, and the two curves */
+				background:
+					radial-gradient(circle 8px at 100% 100%, var(--_gl) 8px, transparent 8px) left 16px top var(--_ty) / 8px 8px no-repeat,
+					radial-gradient(circle 8px at 0 100%, var(--_gr) 8px, transparent 8px) right 16px top var(--_ty) / 8px 8px no-repeat,
+					linear-gradient(to right, var(--_gl), var(--_gr)) left 24px top var(--_ty) / calc(100% - 48px) 8px no-repeat,
+					linear-gradient(to right, var(--_gl), var(--_gr)) left 16px top calc(var(--_ty) + 8px) / calc(100% - 32px) 100% no-repeat,
+					radial-gradient(circle var(--_f) at 0 0, transparent var(--_f), var(--_gl) var(--_f)) left calc(16px - var(--_f)) bottom 0 / var(--_f) var(--_f) no-repeat,
+					radial-gradient(circle var(--_f) at 100% 0, transparent var(--_f), var(--_gr) var(--_f)) right calc(16px - var(--_f)) bottom 0 / var(--_f) var(--_f) no-repeat !important;
+				/* blur() takes half the spread a drop-shadow's blur does */
+				filter: blur(calc(var(--uc-tab-glow-blur) / 2)) !important;
+				opacity: var(--uc-tab-glow-strength) !important;
+				/* Keep the box, minus the tab's shape (evenodd = the second
+				   outline punches a hole in the first) */
+				clip-path: shape(evenodd from 0 0,
+					hline to 100%, vline to 100%, hline to 0, close,
+					move to calc(16px - var(--_f)) 100%,
+					arc to 16px calc(100% - var(--_f)) of var(--_f) ccw,
+					vline to calc(var(--_t) + 8px),
+					arc to 24px var(--_t) of 8px cw,
+					hline to calc(100% - 24px),
+					arc to calc(100% - 16px) calc(var(--_t) + 8px) of 8px cw,
+					vline to calc(100% - var(--_f)),
+					arc to calc(100% - 16px + var(--_f)) 100% of var(--_f) ccw,
+					close) !important;
+			}
+
+			/* Default Nova theme only: purple (left) to orange (right) glow */
+			:root[theme-in-app]:not([theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack::before {
+				--_gl: color-mix(in srgb, color-mix(in srgb, var(--tab-border-color-selected-leading), white var(--uc-tab-glow-white)), black var(--uc-tab-glow-dark));
+				--_gr: color-mix(in srgb, color-mix(in srgb, var(--tab-border-color-selected-trailing), white var(--uc-tab-glow-white)), black var(--uc-tab-glow-dark));
 			}
 
 			/* Outline around the selected tab */
@@ -2245,6 +2335,15 @@ toolbarbutton[part="scrollbutton-down"] {
 		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
 		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
 			transition: transform var(--uc-tab-join-curve-ms) var(--uc-tab-join-ease) var(--uc-tab-join-curve-delay);
+		}
+		/* No select animation on Nova's own themes (the default theme and the
+		   Nova colour themes): on their dark strips the lighter hover pill
+		   shows through while the tab stretches down, so it flashes. The tab
+		   just switches. Classic and add-on themes keep the animation. */
+		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected],
+		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
+		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
+			transition: none !important;
 		}
 	}
 
