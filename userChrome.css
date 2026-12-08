@@ -1961,7 +1961,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		/* Size of the curves at the selected tab's bottom corners. Chrome's code
 		   says 12px, or 11.5px when it also draws an outline round the active tab
 		   (it does that when the tab and the strip are close in colour) */
-		--uc-tab-flare: 12px; /* Chrome: 11.5px */
+		--uc-tab-flare: 10px; /* Chrome: 11.5px */
 		height: 38px !important;
 		min-height: 38px !important;
 		max-height: 38px !important;
@@ -2150,10 +2150,15 @@ toolbarbutton[part="scrollbutton-down"] {
 	/* The curved flares at the bottom corners of the selected tab: a solid
 	   nav-bar-coloured square cut to the curve by a tiny SVG mask. (An SVG
 	   edge is anti-aliased like text; the old radial-gradient cut-out had a
-	   sub-pixel blend that rendered as steps on high-contrast themes.) */
-	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
-	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
+	   sub-pixel blend that rendered as steps on high-contrast themes.)
+	   Every tab has them, shrunk to nothing unless selected: that way the
+	   grow-in below is a transition, which only runs when a tab gets selected.
+	   (An animation also re-ran whenever Firefox moved the tab, e.g. after
+	   dropping a dragged tab, so the curves blinked out and grew back.) */
+	#tabbrowser-tabs[orient="horizontal"] .tab-background::before,
+	#tabbrowser-tabs[orient="horizontal"] .tab-background::after {
 		content: "" !important;
+		transform: scale(0);
 		position: absolute !important;
 		bottom: 0 !important;
 		width: var(--uc-tab-flare) !important;
@@ -2161,12 +2166,18 @@ toolbarbutton[part="scrollbutton-down"] {
 		pointer-events: none !important;
 		background-color: var(--toolbar-background-color);
 	}
-	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before {
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
+		transform: none;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tab-background::before {
 		left: calc(-1 * var(--uc-tab-flare)) !important;
+		transform-origin: 100% 100% !important; /* grows from the corner where it meets the tab and the bar */
 		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M1 0V1H0A1 1 0 0 0 1 0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat !important;
 	}
-	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
+	#tabbrowser-tabs[orient="horizontal"] .tab-background::after {
 		right: calc(-1 * var(--uc-tab-flare)) !important;
+		transform-origin: 0 100% !important;
 		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M0 0V1H1A1 1 0 0 1 0 0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat !important;
 	}
 
@@ -2229,21 +2240,12 @@ toolbarbutton[part="scrollbutton-down"] {
 				margin-bottom var(--uc-tab-join-ms) var(--uc-tab-join-ease),
 				border-radius var(--uc-tab-join-ms) var(--uc-tab-join-ease) !important;
 		}
+		/* Transition only on the selected state, so the tab you leave loses
+		   its curves instantly */
 		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
 		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
-			animation: uc-tab-curve-grow var(--uc-tab-join-curve-ms) var(--uc-tab-join-ease) var(--uc-tab-join-curve-delay) backwards;
+			transition: transform var(--uc-tab-join-curve-ms) var(--uc-tab-join-ease) var(--uc-tab-join-curve-delay);
 		}
-		/* Each curve grows from the corner where it meets the tab and the bar */
-		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before {
-			transform-origin: 100% 100% !important;
-		}
-		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
-			transform-origin: 0 100% !important;
-		}
-	}
-	@keyframes uc-tab-curve-grow {
-		from { transform: scale(0); }
-		to   { transform: scale(1); }
 	}
 
 	/* First tab selected (first pinned tab, or the first tab if nothing is
