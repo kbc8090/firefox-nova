@@ -544,7 +544,7 @@ menuitem[disabled] {
 /* 1. Base / Idle state transition */
 #urlbar:not([open]) .urlbar-background, 
 #searchbar:not([open]) {
-	transition: background-color 320ms cubic-bezier(0.08, 0, 0, 1) !important; 
+	transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 }
 
 /* 2. Main URL bar hover state */
@@ -566,7 +566,7 @@ menuitem[disabled] {
   .notification-anchor-icon:hover
 ) .urlbar-background {
 	background-color: var(--toolbar-field-background-color) !important;
-	transition: background-color 320ms cubic-bezier(0.08, 0, 0, 1) !important; 
+	transition: background-color 240ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 }
 
 /* 4. Instant snap when clicked or expanded */
@@ -1284,6 +1284,10 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
     display: none !important;
 } */
 
+/* Custom back/forward arrows (Back.svg / Forward.svg). Off in Helium mode,
+   which keeps Firefox's own arrows. */
+@media not -moz-pref("userChrome.ui-helium-mode") {
+
 /* --- BACK BUTTONS --- */
 #back-button .toolbarbutton-icon,
 #context-back .menu-iconic-icon,
@@ -1307,6 +1311,8 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 .unified-nav-forward:dir(ltr) .menu-iconic-icon,
 .unified-nav-back:dir(rtl) .menu-iconic-icon {
 	list-style-image: url("Forward.svg") !important;
+}
+
 }
 
 /* Bookmark and History scrollbar colors in the Arrowpanel menu */
@@ -1723,7 +1729,7 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 #editBookmarkPanel :is(#editBMPanel_namePicker, #editBMPanel_locationField) {
     border: 1px solid var(--chrome-content-separator-color) !important;
     background-color: var(--urlbar-background-color) !important;
-    transition: background-color 320ms cubic-bezier(0.08, 0, 0, 1) !important;
+    transition: background-color 240ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 }
 
 #editBookmarkPanel :is(#editBMPanel_namePicker, #editBMPanel_locationField):not(:focus):hover {
@@ -1944,6 +1950,7 @@ toolbarbutton[part="scrollbutton-down"] {
    into the nav bar; Nova themes get a 1px outline in their own colours.
    ========================================================================== */
 @media -moz-pref("userChrome.ui-chrome-mode") {
+@media not -moz-pref("userChrome.ui-helium-mode") { /* Helium mode wins if both are on */
 
 	/* ── Tab strip height ──────────────────────────────────────── */
 	#navigator-toolbox > #TabsToolbar,
@@ -2425,4 +2432,343 @@ toolbarbutton[part="scrollbutton-down"] {
 		border-radius: 8px !important;
 	}
 
+}
+}
+
+/* ==========================================================================
+   HELIUM MODE
+   Turn on in about:config: userChrome.ui-helium-mode = true (applies live,
+   no restart). Everything for this look lives in this block; if Chrome mode
+   is also on, Helium mode wins (Chrome mode switches itself off).
+
+   Modelled on Helium's own source (github.com/imputnet/helium, patches/
+   helium/ui: tabs.patch, layout-constants.patch, helium-color-mixers.patch,
+   location-bar.patch, tab-strip-controls.patch, toolbar.patch):
+     - one colour for the whole toolbar area: tab strip, nav bar and bookmarks
+       bar are see-through, so the theme's own background shows through all
+       of them (a flat colour on Classic and add-on themes, the gradient on
+       Nova themes)
+     - selected tab = a floating pill in the same colour as the address bar
+       (Helium paints the location bar at 80% and the selected tab to match)
+     - hovered tab = that same colour at 45% (Helium's kTabInactiveHoverAlpha)
+     - tabs: 28px pills (the address bar's height) with 8px corners on all
+       four sides, 3px above them (Helium: 3px below too; here none, since
+       your address bar has its own 3px above it) = a 31px strip
+     - 1px x 16px separators in the 4px gap between tabs
+     - address bar: 8px corners, no outline (only the focus ring)
+     - new tab button: 28px, 8px corners; toolbar buttons 8px corners
+   Kept from Chrome mode: the 18px close and audio buttons with 12px icons.
+   Kept from your own styles: the line between the toolbars and the page.
+   Tweak:
+     --uc-he-raised-dark:  how much white the selected tab and address bar
+                           get on dark themes
+     --uc-he-raised-light: how much black they get on light themes (Helium's
+                           light mode has a white bar and a grey address bar)
+     --uc-he-hover:        how strong the hover is, as a share of the above
+     --uc-he-field-hover-dark / -light: the address bar while hovered
+   ========================================================================== */
+@media -moz-pref("userChrome.ui-helium-mode") {
+
+	#navigator-toolbox {
+		--uc-he-raised-dark: 14%; /* Helium: 10% */
+		--uc-he-raised-light: 6%;
+		--uc-he-hover: 45%;
+		/* Address bar hover = Helium's: its kColorSysStateHoverBrightBlendProtection
+		   (Chromium's sys_color_mixer.cc: near-white at 0x29 = 16% in dark mode,
+		   near-black at 0x0F = 6% in light) laid over the address bar's colour.
+		   On top of the 14% / 6% above that comes to 28% / 12%. */
+		--uc-he-field-hover-dark: 24%;
+		--uc-he-field-hover-light: 12%;
+		--uc-he-raised: light-dark(rgb(0 0 0 / var(--uc-he-raised-light)), rgb(255 255 255 / var(--uc-he-raised-dark)));
+		--uc-he-hovered: color-mix(in srgb, var(--uc-he-raised) var(--uc-he-hover), transparent);
+		--uc-he-field-hovered: light-dark(rgb(0 0 0 / var(--uc-he-field-hover-light)), rgb(255 255 255 / var(--uc-he-field-hover-dark)));
+		--toolbarbutton-border-radius: 8px !important;
+	}
+
+	/* ── The line between the toolbars and the page ──
+	   Your separator colour is the nav bar's colour lifted 11% toward white.
+	   With the bars see-through it now sits on the theme's darker frame
+	   instead of the nav bar, so it stood out more. Here it's the toolbar
+	   text colour, see-through, so it's the same step above whatever is
+	   behind it (Helium does the same: its line is the toolbar icon colour
+	   at 23% over the toolbar).
+	     --uc-he-separator: how strong (Helium's own: 23%) */
+	#navigator-toolbox {
+		--uc-he-separator: 12%;
+		--chrome-content-separator-color: color-mix(in srgb, var(--toolbar-color, currentColor) var(--uc-he-separator), transparent) !important;
+	}
+
+	/* ── One colour: the toolbars let the theme's background through ── */
+	#navigator-toolbox > :is(#nav-bar, #PersonalToolbar) {
+		background: transparent !important;
+		box-shadow: none !important;
+	}
+	#navigator-toolbox > #nav-bar {
+		margin-top: 0 !important;
+		border-top: none !important;
+		border-radius: 0 !important;
+	}
+
+	/* ── Nova themes: darken the whole gradient ──
+	   An even layer of black over the toolbar area (an inset shadow paints
+	   above the toolbox's own background but under everything on it), on the
+	   default Nova theme and the Nova colour themes, dark mode only.
+	     --uc-he-gradient-dim: how much darker (0% = the theme as it is) */
+	:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
+		--uc-he-gradient-dim: 25%;
+		box-shadow: inset 0 0 0 100vmax light-dark(transparent, rgb(0 0 0 / var(--uc-he-gradient-dim))) !important;
+	}
+
+	/* ...and the same darkening on the open address bar and its results
+	   dropdown, which paint their own copy of the gradient. Added as an inset
+	   shadow in front of your drop shadow (the open bar and the dropdown both
+	   use this one variable for their shadow). */
+	:root:is([theme-in-app], [theme-effective-id^="nova-"]) #urlbar {
+		--urlbar-background-box-shadow-open:
+			inset 0 0 0 100vmax light-dark(transparent, rgb(0 0 0 / var(--uc-he-gradient-dim))),
+			rgba(0, 0, 0, 0.45) 0px 22px 36px 6px !important;
+		/* (The inset shadow stops inside the open box's 1px see-through
+		   border, so the undarkened gradient shows there as a faint light
+		   edge. Kept on purpose: it separates the box from the page.) */
+	}
+
+	/* ── Tab strip: 3px + 28px pill, nothing under it (Helium's is 3px + 28px
+	   + 3px, but your address bar already has 3px of its own above it, which
+	   Helium's doesn't, so this gives Helium's 3px gap under the tabs) ── */
+	#navigator-toolbox > #TabsToolbar,
+	#navigator-toolbox > #TabsToolbar[movingtab] {
+		height: 31px !important;
+		min-height: 31px !important;
+		max-height: 31px !important;
+	}
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"],
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"][movingtab] {
+		--tab-min-height: 28px !important;
+		--tab-margin-block: 3px !important;
+		--tab-max-width: 201px !important; /* 197px pill + the 4px gap */
+		height: 31px !important;
+		min-height: 31px !important;
+		max-height: 31px !important;
+		margin-inline-start: 2px !important; /* + the first tab's 2px = its pill starts 4px in, like Helium */
+	}
+
+	/* 2px each side of every tab = a 4px gap between pills */
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab {
+		margin-block: 0 !important;
+		padding-block: 0 !important;
+		padding-inline: 2px !important;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[pinned] {
+		width: 39px !important; /* 35px pill + the 4px gap: Helium's separators are 39px apart */
+		min-width: 39px !important;
+		max-width: 39px !important;
+	}
+	/* Centre the favicon between the separators: 11px each side, like Helium.
+	   (Centred in the 35px pill it would land on a half pixel.) */
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[pinned] .tab-content {
+		padding-inline: 1px 0 !important;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[fadein]:not([pinned]) {
+		min-width: calc(var(--tab-min-width-pref, var(--tab-min-width)) + var(--tab-min-width-extra-icons, 0px) + var(--tab-min-width-uidensity, 0px) + 6px) !important;
+	}
+	/* Space inside normal tabs.
+	     --uc-he-tab-pad-start: favicon distance from the pill's left edge
+	       (Helium: 6px, its kTabPreTitlePadding)
+	     --uc-he-tab-pad-end: close button side. The close icon lands 2px
+	       further in than this (the button's own padding), so 8px puts it
+	       10px from the pill's right edge (Helium: 6px = 8px) */
+	#tabbrowser-tabs[orient="horizontal"] {
+		--uc-he-tab-pad-start: 6px;
+		--uc-he-tab-pad-end: 7px;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:not([pinned]) .tab-content {
+		padding-inline: var(--uc-he-tab-pad-start) var(--uc-he-tab-pad-end) !important;
+	}
+	/* Centre the contents on the 28px pill, not the whole 31px tab: the pill
+	   sits 3px down (nothing under it), so the favicon was 1px high against
+	   the separators. Helium's favicon and separator line up exactly. */
+	#tabbrowser-tabs[orient="horizontal"] .tab-content {
+		padding-top: 3px !important;
+		padding-bottom: 0 !important;
+	}
+
+	/* ── Tab pills ── */
+	#tabbrowser-tabs[orient="horizontal"] .tab-background {
+		border: 0 !important;
+		border-radius: 8px !important;
+		margin-block: 3px 0 !important;
+		height: 28px !important;
+		min-height: 28px !important;
+		max-height: 28px !important;
+		box-shadow: none !important;
+		background: transparent !important;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:hover > .tab-stack > .tab-background:not([selected]) {
+		background: var(--uc-he-hovered) !important;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
+		background: var(--uc-he-raised) !important;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]:not([multiselected]) {
+		outline-color: transparent !important;
+	}
+
+	/* ── Close and audio buttons: same as Chrome mode ── */
+	#tabbrowser-tabs[orient="horizontal"] .tab-close-button {
+		width: 18px !important;
+		height: 18px !important;
+		padding: 3px !important;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tab-audio-button {
+		--button-size-icon-small: 18px !important;
+		--button-min-height-small: 18px !important;
+	}
+	#tabbrowser-tabs[orient="horizontal"] .tab-audio-button::part(button) {
+		background-size: 12px !important;
+	}
+
+	/* The pinned tabs sit in their own scroll box, which clips at its edges,
+	   so the separator after the last pinned tab (1px past it) was cut off.
+	   Give each strip 2px of room at an end with nothing scrolled off it,
+	   without moving the tabs (the same trick Chrome mode uses for its curves:
+	   a scroll button is disabled when the strip is scrolled all the way to
+	   that end, or isn't overflowing at all). */
+	#scrollbutton-up[disabled] ~ scrollbox[part="scrollbox"][orient="horizontal"] {
+		margin-inline-start: -2px !important;
+	}
+	#scrollbutton-up[disabled] ~ scrollbox[part="scrollbox"][orient="horizontal"] > slot[part="items-wrapper"] {
+		padding-inline-start: 2px !important;
+	}
+	scrollbox[part="scrollbox"][orient="horizontal"]:has(~ #scrollbutton-down[disabled]) {
+		margin-inline-end: -2px !important;
+	}
+	scrollbox[part="scrollbox"][orient="horizontal"]:has(~ #scrollbutton-down[disabled]) > slot[part="items-wrapper"] {
+		padding-inline-end: 2px !important;
+	}
+
+	/* ── Separators: 1px x 16px in the 4px gap ── */
+	/* Only size and position: when they show and hide is still your rules above */
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::after,
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::before {
+		width: 1px !important;
+		height: 16px !important;
+		top: 9px !important; /* centred on the 28px pill (3px + 6px) */
+		border-radius: 0 !important;
+	}
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::after {
+		right: -1px !important;
+	}
+	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::before {
+		left: 0 !important;
+	}
+	/* The last tab's separator sits 1px further left, so with the new tab
+	   button only 3px after the last tab it still has 1px of space before
+	   the button (like the other separators have before the next tab) */
+	#navigator-toolbox #tabbrowser-arrowscrollbox > .tabbrowser-tab:last-of-type::after {
+		right: 0 !important;
+	}
+
+	/* ── New tab button: 28px, 8px corners (Helium's), 3px after the last tab, centred
+	   on the tab pills (3px down, since the pills sit 3px from the top and
+	   touch the bottom) ── */
+	#TabsToolbar :is(#tabs-newtab-button, #new-tab-button) {
+		padding: 0 !important;
+		margin-inline-start: 1px !important; /* + the last tab's 2px = 3px, like Helium */
+		margin-top: 3px !important;
+	}
+	#TabsToolbar :is(#tabs-newtab-button, #new-tab-button) > .toolbarbutton-icon {
+		width: 28px !important;
+		height: 28px !important;
+		padding: 6px !important;
+		border-radius: 8px !important;
+	}
+
+	/* ── Nova's Classic themes (Gray, Blue, Cyan ... OLED Black in the theme
+	   picker's "Classic themes"): their address bar text is strongly tinted,
+	   which looks off on Helium mode's greyer bar. Move it toward white.
+	   The theme's own colours are copied at the window's root first, so the
+	   nav bar can mix from them without referring to itself.
+	     --uc-he-field-whiten: how far toward white (0% = the theme's colour) */
+	:root:is(
+		[theme-effective-id="proton-theme@mozilla.org"],
+		[theme-effective-id="{4223a94a-d3f9-40e9-95dd-99aca80ea04b}"],
+		[theme-effective-id="{0683b144-0d4a-4815-963e-55a8ec8d386b}"],
+		[theme-effective-id="{aab1adac-5449-47fd-b836-c2f43dc28f3f}"],
+		[theme-effective-id="{7063abff-a690-4b87-a548-fc32d3ce5708}"],
+		[theme-effective-id="{1d73a1eb-128d-4e9e-83f8-c0c51f8c5fd3}"],
+		[theme-effective-id="{2b0fadbf-238d-43db-aa9d-e06c9a7e000b}"],
+		[theme-effective-id="{cd6791f7-4b6d-47b4-8877-1d4c82c6699d}"],
+		[theme-effective-id="{8de5f8c3-bfc2-443b-9913-7bbadbd1ba0d}"],
+		[theme-effective-id="{7a301b7b-c3e2-40bf-a06b-6d517bbf138b}"],
+		[theme-effective-id="firefox-oled@oled.firefox"]
+	) {
+		--uc-he-field-text-orig: var(--toolbar-field-text-color);
+		--uc-he-field-text-focus-orig: var(--toolbar-field-text-color-focus, var(--toolbar-field-text-color));
+	}
+	:root:is(
+		[theme-effective-id="proton-theme@mozilla.org"],
+		[theme-effective-id="{4223a94a-d3f9-40e9-95dd-99aca80ea04b}"],
+		[theme-effective-id="{0683b144-0d4a-4815-963e-55a8ec8d386b}"],
+		[theme-effective-id="{aab1adac-5449-47fd-b836-c2f43dc28f3f}"],
+		[theme-effective-id="{7063abff-a690-4b87-a548-fc32d3ce5708}"],
+		[theme-effective-id="{1d73a1eb-128d-4e9e-83f8-c0c51f8c5fd3}"],
+		[theme-effective-id="{2b0fadbf-238d-43db-aa9d-e06c9a7e000b}"],
+		[theme-effective-id="{cd6791f7-4b6d-47b4-8877-1d4c82c6699d}"],
+		[theme-effective-id="{8de5f8c3-bfc2-443b-9913-7bbadbd1ba0d}"],
+		[theme-effective-id="{7a301b7b-c3e2-40bf-a06b-6d517bbf138b}"],
+		[theme-effective-id="firefox-oled@oled.firefox"]
+	) #nav-bar {
+		--uc-he-field-whiten: 50%;
+		--toolbar-field-text-color: color-mix(in srgb, var(--uc-he-field-text-orig), white var(--uc-he-field-whiten)) !important;
+		--toolbar-field-text-color-focus: color-mix(in srgb, var(--uc-he-field-text-focus-orig), white var(--uc-he-field-whiten)) !important;
+	}
+
+	/* ── Address bar: same colour as the selected tab, 8px corners, no outline ── */
+	#nav-bar {
+		--toolbar-field-background-color: var(--uc-he-raised) !important;
+	}
+	#urlbar, #searchbar {
+		--urlbar-border-radius: 8px !important;
+		--urlbar-background-border: var(--urlbar-input-container-border-width, 1px) solid transparent !important;
+	}
+	/* Open address bar + results: 12px corners, like Helium's results frame
+	   (rounded_omnibox_results_frame.cc: corner_radius = 12). */
+	#urlbar:is([popover-open], [open]) {
+		--urlbarview-border-radius: 12px !important;
+	}
+	/* Highlighted result rows: 8px corners, like Helium's (12px frame minus
+	   the rows' 4px inset, so the curves are concentric). The row paints its
+	   highlight inset from its own edge, which takes about 4px off the corner
+	   (measured: 10px here showed as ~6px).
+	     --uc-he-row-radius: the visible corner comes out about 4px less
+	       (12px = Helium's 8px; 10px = 6px) */
+	#urlbar .urlbarView-row {
+		--uc-he-row-radius: 10px; /* shows as ~6px */
+		border-radius: var(--uc-he-row-radius) !important;
+	}
+	#urlbar .urlbarView-row-inner {
+		border-radius: 8px !important;
+	}
+	#urlbar:not([focused], [open], [popover-open]) > .urlbar-background,
+	#searchbar:not(:focus-within) {
+		background-color: var(--uc-he-raised) !important;
+		border-color: transparent !important;
+	}
+	/* Fill the whole box, border area included, in every state. The Nova
+	   colour themes' fix near the top of the file stops the fill inside the
+	   1px border except while hovered, so with the border see-through here
+	   the bar looked 1px bigger on hover. */
+	#navigator-toolbox #urlbar > .urlbar-background {
+		background-clip: border-box !important;
+	}
+	/* Focused, dropdown closed: same colour as at rest, like Helium (Chromium
+	   keeps the location bar's colour when focused; only the focus ring
+	   shows). Your Nova rule made it the theme's dark field colour. */
+	#navigator-toolbox #urlbar[focused]:not([popover-open], [open]) > .urlbar-background {
+		background-color: var(--uc-he-raised) !important;
+	}
+	#urlbar:not([focused], [open], [popover-open]):hover > .urlbar-background,
+	#searchbar:not(:focus-within):hover {
+		background-color: var(--uc-he-field-hovered) !important;
+	}
 }
