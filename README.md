@@ -2,7 +2,7 @@
 
 My personal Firefox setup: a tuned `user.js` built on [Betterfox](https://github.com/yokoffing/Betterfox), and a `userChrome.css` / `userContent.css` that restyle Firefox's **Nova** interface (Firefox 161+).
 
-The theme follows whatever Firefox theme you use. Nova color themes, the new Classic themes, and older themes from addons.mozilla.org all get matching accents, menus and URL bar styling. On top of that, it fine-tunes the tab strip: separators, animations and drag-and-drop. An optional **Chrome mode** reshapes the tab strip to look like Chrome's, and the tab loading spinner can be switched to Chrome's or Edge's.
+The theme follows whatever Firefox theme you use. Nova color themes, the new Classic themes, and older themes from addons.mozilla.org all get matching accents, menus and URL bar styling. On top of that, it fine-tunes the tab strip: separators, animations and drag-and-drop. An optional **Chrome mode** reshapes the tab strip to look like Chrome's, an optional **Helium mode** gives the whole toolbar area the look of the [Helium](https://github.com/imputnet/helium) browser, and the tab loading spinner can be switched to Chrome's or Edge's.
 
 <!-- Screenshots go here -->
 
@@ -29,8 +29,8 @@ The theme follows whatever Firefox theme you use. Nova color themes, the new Cla
 └── chrome/
     ├── userChrome.css     # browser interface
     ├── userContent.css    # new tab, blank and private browsing pages
-    ├── Back.svg           # custom back icon
-    └── Forward.svg        # custom forward icon
+    ├── Back.svg           # custom back icon (not used in Helium mode)
+    └── Forward.svg        # custom forward icon (not used in Helium mode)
 ```
 
 > **Note:** Firefox reapplies `user.js` every time it starts. If you change one of its prefs in `about:config`, the change is reverted on the next launch. Edit `user.js` instead.
@@ -41,7 +41,8 @@ Optional features are switched on with prefs. Add any of these to `user.js` (or 
 
 ```js
 user_pref("userChrome.ui-chrome-mode", true);            // Chrome-style tab strip
-user_pref("userChrome.ui-chrome-mode.tab-blend", true);  // selected tab fades from the theme's tab colour into the nav bar
+user_pref("userChrome.ui-chrome-mode.tab-blend", true);  // selected tab gets some color: a fade (Classic) or a fade and glow (Nova)
+user_pref("userChrome.ui-helium-mode", true);            // Helium-style toolbar area (wins over Chrome mode if both are on)
 user_pref("userChrome.ui-chrome-throbber", true);        // Chrome / Helium loading spinner
 user_pref("userChrome.ui-edge-throbber", true);          // Edge loading spinner (wins if both are on)
 ```
@@ -49,7 +50,8 @@ user_pref("userChrome.ui-edge-throbber", true);          // Edge loading spinner
 | Pref | What it does |
 |---|---|
 | `userChrome.ui-chrome-mode` | Chrome-style tab strip. See [Chrome mode](#chrome-mode). |
-| `userChrome.ui-chrome-mode.tab-blend` | In Chrome mode, the selected tab fades from the theme's own tab colour at the top into the nav bar at the bottom, instead of being the nav bar's colour. Mostly matters for Classic and add-on themes. |
+| `userChrome.ui-chrome-mode.tab-blend` | In Chrome mode, gives the selected tab some color. Classic and add-on themes fade from their own selected-tab color at the top into the nav bar. Nova themes get the same fade plus a soft glow behind the tab in the theme's accent, so it stands out on the bright end of the strip. See [Colors](#colors). Off: the selected tab is just the nav bar's color, like Chrome. |
+| `userChrome.ui-helium-mode` | Helium-style toolbar area: one color from the tab strip to the bookmarks bar, with floating tab pills. See [Helium mode](#helium-mode). If Chrome mode is also on, Helium mode takes over and Chrome mode switches itself off. |
 | `userChrome.ui-chrome-throbber` | Chrome's loading spinner. See [Loading spinner](#loading-spinner). |
 | `userChrome.ui-edge-throbber` | Edge's loading spinner. Takes priority if both spinner prefs are on. |
 
@@ -110,6 +112,7 @@ The goal is that any theme looks intentional, with no stray Windows accent color
 - **Nova color themes** (Sun, Spark, Flame, Dusk, Lagoon and the rest): an accent color is generated from the theme's own frame color by shifting its hue and boosting its saturation. Teal and green themes get their own tuning. That accent replaces the Windows system accent on focus rings, toggles, buttons, checkboxes, progress bars, and the bookmark star and download "done" icons.
 - **Classic and add-on themes:** use the theme's own focus color when it has one. Otherwise they fall back to the classic Firefox teal.
 - **Classic themes' URL bar:** the dark `#161616` URL bar is replaced with the theme's top bar color.
+- **Nova color themes' URL bar:** its thin border matches the line between the toolbars and the page, instead of a dark gray. Firefox painted the field's dark fill under the see-through border; the fill now stops inside it (except while hovered, focused or open).
 - **Hover and selection:** URL bar, find bar and bookmark-editor fields get a soft tinted hover. Text selection is tinted with the accent.
 - **Content area:** the area behind web pages matches the theme, so there's no white flash while a page loads.
 
@@ -131,7 +134,7 @@ Thin 1px separators drawn with pseudo-elements, built to behave like part of the
 ### Tab animations
 - **Open and close:** quicker than Firefox's default (85ms and 65ms) on a Material-style curve.
 - **Drop:** a Chromium-style settle animation (200ms) when you drop a dragged tab.
-- **Drag overshoot:** a 25px overshoot zone lets you drag a tab slightly past the last tab, over the + button.
+- **Drag overshoot:** a 27px overshoot zone lets you drag a tab slightly past the last tab, over the + button.
 - **Fixes:** corrects Firefox's 1px jump when dragging the last tab, and makes the + button keep up when tabs close.
 
 ### Loading spinner
@@ -144,7 +147,7 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 ### URL bar and dropdown
 - **Selection:** a taller, Chrome-like text selection highlight, using a font with adjusted line metrics.
 - **Placeholder:** the "Search with Google or enter address" text is hidden.
-- **Hover:** a smooth Material-style hover transition.
+- **Hover:** fades in over 180ms on Chrome's Material 3 easing curve. Hovering an icon inside the bar (the trust panel or page actions) fades the bar back over 240ms. The bookmark editor's fields use the same curve.
 - **Nova themes:** the dropdown reuses the toolbar's gradient with a subtle accent sweep, and opens with a short reveal animation.
 - **Results:** tighter rows, no badge on history results, and a capped height with a hidden scrollbar.
 - **Shape:** slightly tighter corner rounding than Nova's defaults.
@@ -167,8 +170,8 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 - **Status panel:** the link and loading label in the bottom-left uses the same styling.
 
 ### Everything else
-- **Icons:** custom back and forward icons (`Back.svg`, `Forward.svg`).
-- **Toolbars:** rounded top corners on the navigation bar, and adjusted bookmarks toolbar spacing and separators.
+- **Icons:** custom back and forward icons (`Back.svg`, `Forward.svg`). Helium mode keeps Firefox's own.
+- **Toolbars:** rounded top corners on the navigation bar, and adjusted bookmarks toolbar spacing and separators. Bookmarks toolbar items sit 1px higher, moved without shifting the bar itself, since overlapping the nav bar darkened see-through Nova themes. Its separators are a fixed 16px, matching the icons.
 - **Small details:** cleaner add-on badges (such as uBlock Origin's count) and a bolder zoom indicator.
 - **Library window:** the Library window (history, bookmarks, downloads) gets matching menus and selection colors.
 
@@ -176,24 +179,76 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 
 ## Chrome mode
 
-Turned on with `userChrome.ui-chrome-mode` (see [Options](#options)). It reshapes the tab strip after Chrome's current design, using measurements taken from Chromium's source (`tab_style.cc`, `layout_constants.cc`). A few of them are tightened to suit Firefox's more compact interface. Everything lives in one block at the end of `userChrome.css`, so turning the pref off gives you the normal layout back.
+Turned on with `userChrome.ui-chrome-mode` (see [Options](#options)). It reshapes the tab strip after Chrome's current design, using measurements taken from Chromium's source (`tab_style.cc`, `layout_constants.cc`). A few of them are tightened to suit Firefox's more compact interface. Everything lives in one block near the end of `userChrome.css`, so turning the pref off gives you the normal layout back. If [Helium mode](#helium-mode) is also on, Chrome mode switches itself off.
 
 ### Shape
-- **Selected tab:** joins the nav bar, with 10px top corners and curves at the bottom corners that flow into the bar. The curves are 11.5px, which is what Chrome draws when it outlines the active tab. The nav bar's top-left corner squares off when the first tab is selected, so the curve meets it cleanly.
-- **Spacing:** a 36px strip with even 4px gaps everywhere: above and below the tabs, between them, and before the + button.
-- **Hover:** a 28px rounded background with 8px corners. Its bottom corner runs roughly parallel to the selected tab's curve when the two are side by side.
-- **Widths:** 218px tabs with 214px backgrounds, and 44px pinned tabs with 40px backgrounds. The minimum tab width is your `browser.tabs.tabMinWidth` plus 8px, so the close button always fits.
-- **Separators:** 2px × 16px with rounded ends, centered in the gaps. All the normal separator behavior still applies, including hover, closing, the pinned divider and dragging.
+- **Selected tab:** joins the nav bar, with 8px top corners and 10px curves at the bottom corners that flow into the bar. (Chrome's are 11.5px; the size is `--uc-tab-flare`.) The nav bar's top-left corner squares off when the first tab is selected, so the curve meets it cleanly.
+- **Spacing:** a 38px strip: 5px above the tabs, 33px selected tab, and even 5px gaps between tabs and before the + button.
+- **Hover:** a 28px rounded background with 8px corners, 5px above and below it.
+- **Widths:** 218px tabs with 213px backgrounds, and 45px pinned tabs with 40px backgrounds. The minimum tab width is your `browser.tabs.tabMinWidth` plus 6px, so the close button always fits.
+- **Separators:** 1px × 16px, centered in the gaps. All the normal separator behavior still applies, including hover, closing, the pinned divider and dragging.
 - **Buttons:** the + button is 28px with 8px corners to match the hover background. The close and audio buttons are both 18px with a 12px icon, so they line up.
 - **Favicon and close button:** set 9px in from the tab's edges.
+- **Edges of the strip:** the first and last tabs' curves can draw past the strip's clipping edge, but only at an end with nothing scrolled off it, so scrolled tabs never peek out beside the scroll arrows. Overflow detection still works normally.
+
+### Selecting a tab
+- **Animation:** the hover background stretches down into the nav bar (150ms), then the two curves grow out of the corners (130ms, starting 60ms in), on Material's standard easing. The tab you leave switches back instantly.
+- **Where it runs:** Classic and add-on themes. It's off on the default Nova theme and the Nova color themes, where the lighter hover background showing through on their dark strips made it look flashy. It's also off when `ui.prefersReducedMotion` is on.
+- **Dragging:** the curves no longer blink out and grow back when you drop a dragged tab. They grow in with a transition that only runs when a tab becomes selected, not when Firefox moves it.
 
 ### Colors
 - **Every theme:** the selected tab and its curves use the nav bar's own color, so they join it seamlessly under any theme.
-- **Classic and add-on themes:** these have a separate "selected tab" color that often doesn't match the bar. `userChrome.ui-chrome-mode.tab-blend` fades from that color into the bar instead.
-- **Nova themes:** a 1px outline along the top of the selected tab, in the theme's own selected-tab color. On the default themes that's Firefox's violet→orange gradient, and on Nova color themes it's the theme's line color. It fades out before it reaches the nav bar. Container tabs use their container color, like Firefox does.
+- **Classic and add-on themes (with tab-blend on):** these have a separate "selected tab" color that often doesn't match the bar, so the tab fades from that color at the top into the bar.
+- **Nova themes (with tab-blend on):**
+  - **Fade:** the tab fades from the theme's selected-tab color (from 5% down) into the nav bar. Tune it with `--uc-tab-fade-from`, `--uc-tab-fade-start` and `--uc-tab-fade-end`.
+  - **Glow:** a soft glow behind the tab, curves included, so it stands out even on the bright left end of the Nova color themes' gradient. Nova color themes use their accent color. The default Nova theme goes from Firefox's purple on the tab's left to orange on its right, the same two colors as its selected-tab line. Tune it with `--uc-tab-glow-strength` (72%), `--uc-tab-glow-blur` (5px), `--uc-tab-glow-y` (-1px, nudging it toward the top edge), `--uc-tab-glow-white` and `--uc-tab-glow-dark`.
+  - **Outline (off by default):** a 1px outline around the tab in the theme's own colors, ending flat against the nav bar. Turn it on with `--uc-tab-stroke-strength` (for example 70%).
+  - **Why a separate glow layer:** Nova's toolbar color is see-through, so a shadow on the tab itself came out faint and showed through the tab. The glow is drawn from a solid copy of the tab's shape, with the tab's own shape cut out of it.
 
 ### Loading flash
 When the selected tab finishes loading, Firefox's flash covers the tab and fades from top to bottom, so it never lights up the edge where the tab joins the bar. It also grows faster than Firefox's (70× instead of 40×), so it reaches the far end of the tab while it's still visible. Background tabs get the same faster flash at their lighter strength.
+
+---
+
+## Helium mode
+
+Turned on with `userChrome.ui-helium-mode` (see [Options](#options)). It restyles the toolbar area after [Helium](https://github.com/imputnet/helium), a Chromium-based browser, using values taken from Helium's own patches (`tabs.patch`, `layout-constants.patch`, `helium-color-mixers.patch`, `location-bar.patch`, `tab-strip-controls.patch`, `toolbar.patch`) and Chromium's color code. A few are adjusted to suit Firefox. Everything lives in one block at the end of `userChrome.css`, so turning the pref off gives you the normal layout back.
+
+### One color
+- **See-through bars:** the tab strip, nav bar and bookmarks toolbar have no background of their own, so the theme's background runs through all of them: a flat color on Classic and add-on themes, the gradient on Nova themes. The nav bar's rounded top corners and top border are gone.
+- **Darker Nova gradient:** on the default Nova theme and the Nova color themes in dark mode, the whole gradient is darkened by 25% (`--uc-he-gradient-dim`). The open address bar and its dropdown, which paint their own copy of the gradient, get the same darkening.
+- **Line under the toolbars:** kept, but drawn in the toolbar text color at 12% (`--uc-he-separator`; Helium's is 23%), so it's the same small step above whatever theme is behind it.
+
+### Tabs
+- **Pills:** tabs are floating 28px pills with 8px corners on all four sides, in a 31px strip: 3px above the pills and nothing under them, since the address bar already has 3px of its own above it. That gives Helium's 3px gap under the tabs.
+- **Spacing:** 4px gaps between pills, and the first pill starts 4px in.
+- **Widths:** normal pills are up to 197px. Pinned tabs are 39px apart, like Helium's, with the icon centered 11px from each separator.
+- **Selected tab:** the same color as the address bar: the background with 14% white on top in dark mode, or 6% black in light mode (`--uc-he-raised-dark`, `--uc-he-raised-light`; Helium's is 10% white).
+- **Hover:** the selected tab's color at 45% strength (`--uc-he-hover`), Helium's `kTabInactiveHoverAlpha`.
+- **Inside the pill:** the icon sits 6px from the left edge, Helium's `kTabPreTitlePadding` (`--uc-he-tab-pad-start`), and the close button 9px from the right (`--uc-he-tab-pad-end`, 7px, plus the button's own padding). The contents are centered on the pill, so the icon lines up with the separators.
+- **Close and audio buttons:** the same 18px buttons with 12px icons as Chrome mode.
+- **Separators:** 1px × 16px in the gap between pills, centered on them. All the normal separator behavior still applies, including hover, closing, the pinned divider and dragging. The pinned divider gets 2px of extra room at the strip's edges so it isn't clipped, using the same scroll-edge check as Chrome mode.
+- **New tab button:** 28px with 8px corners, 3px after the last tab, like Helium's. Toolbar buttons get 8px corners too.
+
+### Address bar
+- **Colour:** the same as the selected tab, with 8px corners and no outline. It keeps that color when focused, like Helium, which only adds the focus ring.
+- **Hover:** 24% white in dark mode, 12% black in light mode (`--uc-he-field-hover-dark`, `--uc-he-field-hover-light`). Helium's hover layer (16% / 6%) on top of the bar's own color would make 28% / 12%; dark mode is toned down to 24%.
+- **Open:** the open bar and its results use 12px corners, like Helium's results frame. Highlighted results show about 6px corners (`--uc-he-row-radius`, 10px; Firefox draws the highlight inset, so it shows about 4px less than it's set to).
+- **Classic themes' text:** Nova's Classic themes (Gray, Blue, Cyan and the rest, through OLED Black) tint the address bar text strongly, which looks off on the greyer bar, so it's moved 60% of the way to white (`--uc-he-field-whiten`).
+
+### Tuning
+
+| Variable | Default | What it changes |
+|---|---|---|
+| `--uc-he-raised-dark` | 14% | White over the background for the selected tab and address bar, dark mode |
+| `--uc-he-raised-light` | 6% | Black over the background for the same, light mode |
+| `--uc-he-hover` | 45% | Hovered tab strength, as a share of the selected tab's |
+| `--uc-he-field-hover-dark` / `-light` | 24% / 12% | Address bar while hovered |
+| `--uc-he-separator` | 12% | Line between the toolbars and the page |
+| `--uc-he-gradient-dim` | 25% | Darkening of the Nova gradient in dark mode |
+| `--uc-he-tab-pad-start` / `-end` | 6px / 7px | Space before the icon and after the close button |
+| `--uc-he-row-radius` | 10px | Corners of highlighted results (shows about 4px less) |
+| `--uc-he-field-whiten` | 60% | How far Classic themes' address bar text moves toward white |
 
 ---
 
@@ -211,7 +266,11 @@ When the selected tab finishes loading, Firefox's flash covers the tab and fades
 - **Context menu animation:** Firefox 161 added an open animation to panels like the main menu. Context menus can't get it from CSS alone. It would need a userChrome.js loader.
 - **Dragging a tab into first place:** with pinned tabs, the divider appears instantly instead of sliding, because the sliding version gets clipped.
 - **Overflowing tab strip:** the drag overshoot is disabled when tabs overflow.
-- **Chrome mode at the edge of overflowing:** to fit the selected tab's curves at the ends of the strip, the tab area reaches 10px past each end. As a result, Firefox switches to scrolling about 20px later than it otherwise would. For a narrow range of tab counts, the end of the last tab can be cut off just before the scroll arrows appear.
+- **Chrome mode, dragging over pinned tabs:** dragging a normal tab all the way left over your pinned tabs doesn't square the nav bar's corner. Firefox never drops a normal tab before pinned tabs, and CSS can't tell how far the dragged tab has moved.
+- **Chrome mode, glow colors:** the default theme's purple-to-orange glow runs across each tab's own glow, not across the window. CSS can't tell where a tab sits in the strip.
+- **Helium mode, Classic themes:** CSS can't tell Nova's Classic themes from any other installed theme, so they're matched by their add-on IDs. A Classic theme Mozilla adds later won't get the whiter address bar text until its ID is added to the list.
+- **Helium mode, dragging:** the pills are see-through, so a dragged tab shows the tabs it passes over through it. A solid dragged tab didn't look right against the see-through strip.
+- **Helium mode, open address bar edge:** on Nova themes, the darkening stops inside the open address bar's 1px border, so a faint light edge shows around it. It's kept because it separates the box from the page.
 - **Favicon inside the Chrome spinner:** Firefox keeps the previous page's icon until the new page names its own or finishes loading, and CSS can't tell the two apart. So the small icon inside the spinner can briefly be the previous site's. Chromium avoids this by looking up the new site's icon from history as soon as the page starts arriving.
 - **Tab hover previews:** Firefox starts the preview countdown when the mouse enters the tab strip and doesn't restart it when you move to another tab, so sweeping across tabs pops up a preview. Chromium waits until you settle on a tab. Fixing this needs JavaScript, so previews are just hidden here.
 
@@ -220,4 +279,5 @@ When the selected tab finishes loading, Firefox's flash covers the tab and fades
 - [Betterfox](https://github.com/yokoffing/Betterfox) by yokoffing, the base of `user.js`.
 - [material-fox-updated](https://github.com/edelvarden/material-fox-updated) by edelvarden, and [joshuataylor's fork](https://github.com/joshuataylor/material-fox-updated-fork) for Nova, for the technique behind Chrome mode's tab curves and for reaching the tab strip's clipping edge.
 - Chromium's source code, for Chrome mode's measurements and the Chrome spinner's timing.
+- [Helium](https://github.com/imputnet/helium) by imput, whose source Helium mode's measurements and colors are taken from.
 - Firefox's own source code, used throughout to track down variable names, theme behavior and tab drag internals.
