@@ -1284,8 +1284,8 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
     display: none !important;
 } */
 
-/* Custom back/forward arrows (Back.svg / Forward.svg). Off in Helium mode,
-   which keeps Firefox's own arrows. */
+/* Custom back/forward arrows (Back.svg / Forward.svg). Helium mode uses
+   back-mac.svg / forward-mac.svg instead (next block). */
 @media not -moz-pref("userChrome.ui-helium-mode") {
 
 /* --- BACK BUTTONS --- */
@@ -1311,6 +1311,34 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 .unified-nav-forward:dir(ltr) .menu-iconic-icon,
 .unified-nav-back:dir(rtl) .menu-iconic-icon {
 	list-style-image: url("Forward.svg") !important;
+}
+
+}
+
+/* Helium mode: the older mac-style arrows (back-mac.svg / forward-mac.svg),
+   in the same places */
+@media -moz-pref("userChrome.ui-helium-mode") {
+
+#back-button .toolbarbutton-icon,
+#context-back .menu-iconic-icon,
+.subviewbutton-back .toolbarbutton-icon,
+.identity-popup-expander .toolbarbutton-icon {
+	list-style-image: url("back-mac.svg") !important;
+}
+
+#forward-button .toolbarbutton-icon,
+#context-forward .menu-iconic-icon {
+	list-style-image: url("forward-mac.svg") !important;
+}
+
+.unified-nav-back:dir(ltr) .menu-iconic-icon,
+.unified-nav-forward:dir(rtl) .menu-iconic-icon {
+	list-style-image: url("back-mac.svg") !important;
+}
+
+.unified-nav-forward:dir(ltr) .menu-iconic-icon,
+.unified-nav-back:dir(rtl) .menu-iconic-icon {
+	list-style-image: url("forward-mac.svg") !important;
 }
 
 }
@@ -1564,7 +1592,7 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	  .urlbarView {
 		:where(.urlbar:not([noresults])) > & {
 		  :where(:root[uidensity="compact"]) & {
-			padding: 5px !important;
+			padding: 4px !important;
 		  }
 		}
 	  }
@@ -2454,7 +2482,7 @@ toolbarbutton[part="scrollbutton-down"] {
      - tabs: 28px pills (the address bar's height) with 8px corners on all
        four sides, 3px above them (Helium: 3px below too; here none, since
        your address bar has its own 3px above it) = a 31px strip
-     - 1px x 16px separators in the 4px gap between tabs
+     - 1px x 16px separators in the 3px gap between tabs
      - address bar: 8px corners, no outline (only the focus ring)
      - new tab button: 28px, 8px corners; toolbar buttons 8px corners
    Kept from Chrome mode: the 18px close and audio buttons with 12px icons.
@@ -2470,14 +2498,14 @@ toolbarbutton[part="scrollbutton-down"] {
 @media -moz-pref("userChrome.ui-helium-mode") {
 
 	#navigator-toolbox {
-		--uc-he-raised-dark: 14%; /* Helium: 10% */
+		--uc-he-raised-dark: 15%; /* Helium: 10% */
 		--uc-he-raised-light: 6%;
-		--uc-he-hover: 45%;
+		--uc-he-hover: 50%;
 		/* Address bar hover = Helium's: its kColorSysStateHoverBrightBlendProtection
 		   (Chromium's sys_color_mixer.cc: near-white at 0x29 = 16% in dark mode,
 		   near-black at 0x0F = 6% in light) laid over the address bar's colour.
-		   On top of the 14% / 6% above that comes to 28% / 12%. */
-		--uc-he-field-hover-dark: 24%;
+		   On top of the 15% / 6% above that comes to 29% / 12%. */
+		--uc-he-field-hover-dark: 26%;
 		--uc-he-field-hover-light: 12%;
 		--uc-he-raised: light-dark(rgb(0 0 0 / var(--uc-he-raised-light)), rgb(255 255 255 / var(--uc-he-raised-dark)));
 		--uc-he-hovered: color-mix(in srgb, var(--uc-he-raised) var(--uc-he-hover), transparent);
@@ -2545,28 +2573,29 @@ toolbarbutton[part="scrollbutton-down"] {
 	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"][movingtab] {
 		--tab-min-height: 28px !important;
 		--tab-margin-block: 3px !important;
-		--tab-max-width: 201px !important; /* 197px pill + the 4px gap */
+		--tab-max-width: 201px !important; /* 198px pill + the 3px gap */
 		height: 31px !important;
 		min-height: 31px !important;
 		max-height: 31px !important;
 		margin-inline-start: 2px !important; /* + the first tab's 2px = its pill starts 4px in, like Helium */
 	}
 
-	/* 2px each side of every tab = a 4px gap between pills */
+	/* 2px before and 1px after every tab = a 3px gap between pills, like
+	   Helium. The tab itself keeps its width, so the separators (placed on
+	   the tab's edge) stay where they were: 1px of space either side. */
 	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab {
 		margin-block: 0 !important;
 		padding-block: 0 !important;
-		padding-inline: 2px !important;
+		padding-inline: 2px 1px !important;
 	}
 	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[pinned] {
-		width: 39px !important; /* 35px pill + the 4px gap: Helium's separators are 39px apart */
+		width: 39px !important; /* 36px pill + the 3px gap: Helium's separators are 39px apart */
 		min-width: 39px !important;
 		max-width: 39px !important;
 	}
-	/* Centre the favicon between the separators: 11px each side, like Helium.
-	   (Centred in the 35px pill it would land on a half pixel.) */
+	/* Favicon centred in the 36px pill = 11px from each separator, like Helium */
 	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[pinned] .tab-content {
-		padding-inline: 1px 0 !important;
+		padding-inline: 0 !important;
 	}
 	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[fadein]:not([pinned]) {
 		min-width: calc(var(--tab-min-width-pref, var(--tab-min-width)) + var(--tab-min-width-extra-icons, 0px) + var(--tab-min-width-uidensity, 0px) + 6px) !important;
@@ -2646,7 +2675,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		padding-inline-end: 2px !important;
 	}
 
-	/* ── Separators: 1px x 16px in the 4px gap ── */
+	/* ── Separators: 1px x 16px in the 3px gap ── */
 	/* Only size and position: when they show and hide is still your rules above */
 	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::after,
 	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::before {
@@ -2661,19 +2690,13 @@ toolbarbutton[part="scrollbutton-down"] {
 	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::before {
 		left: 0 !important;
 	}
-	/* The last tab's separator sits 1px further left, so with the new tab
-	   button only 3px after the last tab it still has 1px of space before
-	   the button (like the other separators have before the next tab) */
-	#navigator-toolbox #tabbrowser-arrowscrollbox > .tabbrowser-tab:last-of-type::after {
-		right: 0 !important;
-	}
 
 	/* ── New tab button: 28px, 8px corners (Helium's), 3px after the last tab, centred
 	   on the tab pills (3px down, since the pills sit 3px from the top and
 	   touch the bottom) ── */
 	#TabsToolbar :is(#tabs-newtab-button, #new-tab-button) {
 		padding: 0 !important;
-		margin-inline-start: 1px !important; /* + the last tab's 2px = 3px, like Helium */
+		margin-inline-start: 2px !important; /* + the last tab's 1px = 3px, like Helium */
 		margin-top: 3px !important;
 	}
 	#TabsToolbar :is(#tabs-newtab-button, #new-tab-button) > .toolbarbutton-icon {
@@ -2704,23 +2727,12 @@ toolbarbutton[part="scrollbutton-down"] {
 	) {
 		--uc-he-field-text-orig: var(--toolbar-field-text-color);
 		--uc-he-field-text-focus-orig: var(--toolbar-field-text-color-focus, var(--toolbar-field-text-color));
-	}
-	:root:is(
-		[theme-effective-id="proton-theme@mozilla.org"],
-		[theme-effective-id="{4223a94a-d3f9-40e9-95dd-99aca80ea04b}"],
-		[theme-effective-id="{0683b144-0d4a-4815-963e-55a8ec8d386b}"],
-		[theme-effective-id="{aab1adac-5449-47fd-b836-c2f43dc28f3f}"],
-		[theme-effective-id="{7063abff-a690-4b87-a548-fc32d3ce5708}"],
-		[theme-effective-id="{1d73a1eb-128d-4e9e-83f8-c0c51f8c5fd3}"],
-		[theme-effective-id="{2b0fadbf-238d-43db-aa9d-e06c9a7e000b}"],
-		[theme-effective-id="{cd6791f7-4b6d-47b4-8877-1d4c82c6699d}"],
-		[theme-effective-id="{8de5f8c3-bfc2-443b-9913-7bbadbd1ba0d}"],
-		[theme-effective-id="{7a301b7b-c3e2-40bf-a06b-6d517bbf138b}"],
-		[theme-effective-id="firefox-oled@oled.firefox"]
-	) #nav-bar {
-		--uc-he-field-whiten: 50%;
-		--toolbar-field-text-color: color-mix(in srgb, var(--uc-he-field-text-orig), white var(--uc-he-field-whiten)) !important;
-		--toolbar-field-text-color-focus: color-mix(in srgb, var(--uc-he-field-text-focus-orig), white var(--uc-he-field-whiten)) !important;
+
+		& #nav-bar {
+			--uc-he-field-whiten: 60%;
+			--toolbar-field-text-color: color-mix(in srgb, var(--uc-he-field-text-orig), white var(--uc-he-field-whiten)) !important;
+			--toolbar-field-text-color-focus: color-mix(in srgb, var(--uc-he-field-text-focus-orig), white var(--uc-he-field-whiten)) !important;
+		}
 	}
 
 	/* ── Address bar: same colour as the selected tab, 8px corners, no outline ── */
@@ -2770,5 +2782,33 @@ toolbarbutton[part="scrollbutton-down"] {
 	#urlbar:not([focused], [open], [popover-open]):hover > .urlbar-background,
 	#searchbar:not(:focus-within):hover {
 		background-color: var(--uc-he-field-hovered) !important;
+	}
+
+	/* ── Washed-out accent on the address bar, badges and spinner ──
+	   The focus outline, the selected text in the address bar, the
+	   highlighted result row, add-on badges (uBlock Origin's count) and the
+	   Chrome / Edge tab spinners all use the theme's focus colour, which is bright next to Helium mode's
+	   greyer bar. Same mixes as your normal styles, but from a
+	   less saturated copy of the colour (same lightness and hue, less chroma).
+	     --uc-he-accent-chroma: how much colour is kept (1 = as vivid as
+	       normal, 0 = grey) */
+	:root {
+		--uc-he-accent-chroma: 0.66;
+		--uc-he-accent: oklch(from rgb(from var(--toolbar-field-border-color-focus, var(--focus-outline-color, AccentColor)) r g b / 1) l calc(c * var(--uc-he-accent-chroma)) h);
+	}
+	#urlbar {
+		--urlbar-background-outline-focused: 2px solid var(--uc-he-accent) !important;
+		--urlbarview-background-color-selected: color-mix(in srgb, var(--uc-he-accent) 66%, black) !important;
+	}
+	.toolbarbutton-badge {
+		background-color: color-mix(in srgb, var(--uc-he-accent) 66%, black) !important;
+	}
+	/* Spinner: same mix as the selected text, so it's lighter as well as softer */
+	.tab-throbber[busy]::after {
+		background-color: color-mix(in srgb, var(--uc-he-accent) 78%, var(--color-violet-desaturated-10)) !important;
+	}
+	#urlbar :is(*|input, *|textarea):not(:-moz-window-inactive)::selection {
+		background-color: color-mix(in srgb, var(--uc-he-accent) 78%, var(--color-violet-desaturated-10)) !important;
+		color: color-mix(in srgb, var(--uc-he-accent) 6%, black) !important;
 	}
 }
