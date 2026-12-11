@@ -905,14 +905,18 @@ findbar checkbox .checkbox-check {
 }
 
 
+/* Separator size: 16px tall, on exactly the same rows as the 16px favicon,
+   which sits 9px from the top of the tab (checked in Firefox: 8px was 1px
+   high). If you change the strip height, move this by half as much. */
+
 /* 1. Base / Inactive State: Smooth 700ms fade back in */
 .tabbrowser-tab::after {
 	content: "" !important;
 	display: block !important;
 	position: absolute !important;
 	right: 0px !important; /* Set to 0px so overflow clipping does not cut it off */
-	top: calc(25% + 1px) !important;
-	height: 50% !important;
+	top: 9px !important; /* same rows as the favicon: see "Separator size" note */
+	height: 16px !important;
 	width: 1px !important;
 	background-color: color-mix(in srgb, currentColor 28%, transparent) !important;
 	z-index: 1 !important; /* Keep above tab background */
@@ -1012,8 +1016,8 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	display: block !important;
 	position: absolute !important;
 	left: -1px !important;
-	top: calc(25% + 1px) !important;
-	height: 50% !important;
+	top: 9px !important; /* same rows as the favicon: see "Separator size" note */
+	height: 16px !important;
 	width: 1px !important;
 	background-color: color-mix(in srgb, currentColor 28%, transparent) !important;
 	z-index: 1 !important;
@@ -1049,8 +1053,8 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	display: block !important;
 	position: absolute !important;
 	left: -1px !important;
-	top: calc(25% + 1px) !important;
-	height: 50% !important;
+	top: 9px !important; /* same rows as the favicon: see "Separator size" note */
+	height: 16px !important;
 	width: 1px !important;
 	background-color: color-mix(in srgb, currentColor 28%, transparent) !important;
 	z-index: 1 !important;
@@ -1975,10 +1979,64 @@ toolbarbutton[part="scrollbutton-down"] {
    (--toolbar-background-color), so they join it under any theme.
    Optional: userChrome.ui-chrome-mode.tab-blend = true gives the selected
    tab some colour: Classic/add-on themes fade their "selected tab" colour
-   into the nav bar; Nova themes get a 1px outline in their own colours.
+   into the nav bar; the default theme and Nova colour themes get the same
+   fade plus a soft accent glow behind the tab (and an optional outline,
+   off by default).
+   All the values you'd tweak are in the settings panel at the top of this
+   block.
    ========================================================================== */
 @media -moz-pref("userChrome.ui-chrome-mode") {
 @media not -moz-pref("userChrome.ui-helium-mode") { /* Helium mode wins if both are on */
+
+	/* ── CHROME MODE SETTINGS ─────────────────────────────────────
+	   Everything worth tweaking in Chrome mode, in one place. The rules
+	   further down only read these. */
+	:root {
+		/* Shape */
+		--uc-tab-flare: 10px;              /* size of the curves at the selected tab's bottom
+		                                      corners (Chrome: 12px, or 11.5px when it also
+		                                      outlines the active tab) */
+
+		/* Selecting a tab: the background stretches down into the nav bar,
+		   then the two curves grow out of the corners. Only plays on
+		   Classic and add-on themes (Nova's own themes just switch). */
+		--uc-tab-join-ms: 150ms;           /* how long the background takes to stretch down */
+		--uc-tab-join-curve-ms: 130ms;     /* how long each curve takes to grow */
+		--uc-tab-join-curve-delay: 60ms;   /* when the curves start, after the stretch begins */
+		--uc-tab-join-ease: cubic-bezier(0.4, 0, 0.2, 1); /* easing for both (Material standard) */
+
+		/* Loading flash on the selected tab, faded top to bottom so it's
+		   gone before the edge that joins the nav bar */
+		--uc-burst-fade-start: 0%;         /* full strength down to here */
+		--uc-burst-fade-end: 75%;          /* fully faded by here */
+
+		/* ── The rest only applies with userChrome.ui-chrome-mode.tab-blend on,
+		   and only on the default theme and the Nova colour themes ── */
+
+		/* Fade: the selected tab fades from this colour at the top into the
+		   nav bar colour at the bottom */
+		--uc-tab-fade-from: var(--tab-background-color-selected); /* transparent = the tab strip
+		                                      shows through at the top instead */
+		--uc-tab-fade-start: 5%;           /* where the fade begins (0% = top) */
+		--uc-tab-fade-end: 100%;           /* where it reaches the nav bar colour (100% = bottom) */
+
+		/* Glow: a soft accent-coloured halo behind the selected tab (purple to
+		   orange on the default theme, the theme's accent on Nova colour themes) */
+		--uc-tab-glow-strength: 72%;       /* how strong (0% = off) */
+		--uc-tab-glow-blur: 5px;           /* how far it spreads */
+		--uc-tab-glow-y: -1px;             /* negative pushes it up toward the tab's top edge */
+		--uc-tab-glow-white: 0%;           /* how far the colour is whitened (0% = pure accent) */
+		--uc-tab-glow-dark: 10%;           /* how far it's darkened (0% = full, 100% = black) */
+		--uc-tab-glow-left-dark: 0%;       /* extra darkening on the left side (Nova colour themes) */
+		--uc-tab-glow-right-light: 0%;     /* extra whitening on the right side (Nova colour themes) */
+
+		/* Outline: a 1px line around the selected tab, brightest along the
+		   top and fading down the sides into the nav bar */
+		--uc-tab-stroke-strength: 0%;      /* how strong (0% = off, which is how it's set now) */
+		--uc-tab-stroke-lift: 20%;         /* Nova colour themes: how far their line colour is
+		                                      lifted toward white (black on light themes) */
+		--uc-tab-stroke-hold: 18px;        /* how far down it stays at full strength */
+	}
 
 	/* ── Tab strip height ──────────────────────────────────────── */
 	#navigator-toolbox > #TabsToolbar,
@@ -1993,10 +2051,6 @@ toolbarbutton[part="scrollbutton-down"] {
 		--tab-min-height: 28px !important;   /* the hover pill */
 		--tab-margin-block: 5px !important;  /* space above (and below) the pill */
 		--tab-max-width: 218px !important;   /* 213px background + 5px gap (Chrome: 236) */
-		/* Size of the curves at the selected tab's bottom corners. Chrome's code
-		   says 12px, or 11.5px when it also draws an outline round the active tab
-		   (it does that when the tab and the strip are close in colour) */
-		--uc-tab-flare: 10px; /* Chrome: 11.5px */
 		height: 38px !important;
 		min-height: 38px !important;
 		max-height: 38px !important;
@@ -2128,18 +2182,13 @@ toolbarbutton[part="scrollbutton-down"] {
 	   pieces: two curve arcs, two straight sides, two top-corner arcs and the
 	   top edge. (Sized for the 10px curves and 8px top corners.) It's
 	   brightest along the top and fades down the sides into the nav bar.
-	     --uc-tab-stroke-strength: how strong the line is
-	     --uc-tab-stroke-lift: how far Nova colour themes' line colour is lifted
-	       toward white (dark themes) or black (light themes)
-	     --uc-tab-stroke-hold: how far down it stays at full strength */
+	   Settings: --uc-tab-stroke-* in the panel at the top of Chrome mode. */
 	@media -moz-pref("userChrome.ui-chrome-mode.tab-blend") {
 		@media not ((prefers-contrast) or (-moz-native-theme)) {
 			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
-				--uc-tab-stroke-strength: 0%;
 				/* Nova colour themes: the theme's line colour, lifted toward white
 				   (black on light themes) so it shows even where the theme's own
 				   line colour is close to the toolbar */
-				--uc-tab-stroke-lift: 20%;
 				--uc-tab-stroke: color-mix(in srgb, color-mix(in srgb, var(--tab-border-color-selected), light-dark(black, white) var(--uc-tab-stroke-lift)) var(--uc-tab-stroke-strength), transparent);
 			}
 			:root[theme-in-app] #navigator-toolbox {
@@ -2148,18 +2197,10 @@ toolbarbutton[part="scrollbutton-down"] {
 					color-mix(in srgb, var(--tab-border-color-selected-trailing) var(--uc-tab-stroke-strength), transparent) 80%);
 			}
 
-			/* The selected tab itself fades from the tab strip's colour at the
-			   top (see-through, so the strip shows) into the nav bar colour at
-			   the bottom, so it melts into the bar under the outline.
-			     --uc-tab-fade-from: the colour at the top. transparent = the
-			       strip; var(--tab-background-color-selected) = the theme's own
-			       selected-tab colour instead
-			     --uc-tab-fade-start / -end: where the fade begins and where it
-			       reaches the full nav bar colour (0% = top, 100% = bottom) */
+			/* The selected tab itself fades from --uc-tab-fade-from at the top
+			   into the nav bar colour at the bottom, so it melts into the bar.
+			   Settings: --uc-tab-fade-* in the panel at the top of Chrome mode. */
 			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
-				--uc-tab-fade-from: var(--tab-background-color-selected);
-				--uc-tab-fade-start: 5%;
-				--uc-tab-fade-end: 100%;
 				background: linear-gradient(var(--uc-tab-fade-from) var(--uc-tab-fade-start), var(--toolbar-background-color) var(--uc-tab-fade-end)) !important;
 			}
 
@@ -2175,23 +2216,8 @@ toolbarbutton[part="scrollbutton-down"] {
 			   glow outside the tab is left. (A shadow on the tab itself comes
 			   out faint, since Nova's toolbar colour is see-through, and can
 			   only be one colour.)
-			     --uc-tab-glow-strength: how strong the glow is
-			     --uc-tab-glow-blur: how far it spreads
-			     --uc-tab-glow-y: negative pushes it up toward the top edge
-			     --uc-tab-glow-white: how far the accent is whitened (0% = pure accent)
-			     --uc-tab-glow-dark: how far it's darkened (0% = full glow, 100% = black)
-			     --uc-tab-glow-left-dark: extra darkening on the left side
-			     --uc-tab-glow-right-light: extra whitening on the right side
-			       (both 0% = one even colour all round; not used by the
-			       default theme's purple to orange) */
+			   Settings: --uc-tab-glow-* in the panel at the top of Chrome mode. */
 			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack::before {
-				--uc-tab-glow-strength: 72%;
-				--uc-tab-glow-blur: 5px;
-				--uc-tab-glow-y: -1px;
-				--uc-tab-glow-white: 0%;
-				--uc-tab-glow-dark: 10%;
-				--uc-tab-glow-left-dark: 0%;
-				--uc-tab-glow-right-light: 0%;
 				--_glow: color-mix(in srgb, color-mix(in srgb, var(--focus-outline-color), white var(--uc-tab-glow-white)), black var(--uc-tab-glow-dark));
 				--_gl: color-mix(in srgb, var(--_glow), black var(--uc-tab-glow-left-dark));
 				--_gr: color-mix(in srgb, var(--_glow), white var(--uc-tab-glow-right-light));
@@ -2255,7 +2281,6 @@ toolbarbutton[part="scrollbutton-down"] {
 				   then fading steadily down the sides and curves to nothing at
 				   the nav bar. Mask layers combine bottom-up: the seven pieces
 				   are added together, then the top layer applies the fade. */
-				--uc-tab-stroke-hold: 18px;
 				mask:
 					linear-gradient(#000 var(--uc-tab-stroke-hold), transparent) intersect,
 					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 11' width='13' height='11'%3E%3Ccircle cx='2' cy='1' r='10.5' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E") left 0 bottom 0 / 13px 11px no-repeat,
@@ -2308,12 +2333,8 @@ toolbarbutton[part="scrollbutton-down"] {
 
 	/* Loading flash ("burst") on the selected tab: covers the whole tab but
 	   fades from top to bottom, so it's brightest at the top and gone before
-	   the edge that joins the nav bar.
-	     --uc-burst-fade-start: full strength down to here
-	     --uc-burst-fade-end:   fully faded by here */
+	   the edge that joins the nav bar. Settings: --uc-burst-fade-* in the panel. */
 	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] > .tab-loading-burst {
-		--uc-burst-fade-start: 0%;
-		--uc-burst-fade-end: 75%;
 		mask-image: linear-gradient(#000 var(--uc-burst-fade-start), transparent var(--uc-burst-fade-end)) !important;
 	}
 
@@ -2345,18 +2366,8 @@ toolbarbutton[part="scrollbutton-down"] {
 	   the two curves grow out of the corners where they meet it. Only on
 	   selecting; the tab you leave switches back instantly (nothing else puts
 	   a transition on the tab background, and the curves simply disappear).
-	   Tweak here:
-	     --uc-tab-join-ms           how long the background takes to stretch down
-	     --uc-tab-join-curve-ms     how long each curve takes to grow
-	     --uc-tab-join-curve-delay  when the curves start, after the stretch begins
-	     --uc-tab-join-ease         the easing curve for both */
+	   Settings: --uc-tab-join-* in the panel at the top of Chrome mode. */
 	@media (prefers-reduced-motion: no-preference) {
-		#tabbrowser-tabs[orient="horizontal"] {
-			--uc-tab-join-ms: 150ms;
-			--uc-tab-join-curve-ms: 130ms;
-			--uc-tab-join-curve-delay: 60ms;
-			--uc-tab-join-ease: cubic-bezier(0.4, 0, 0.2, 1); /* Material standard; was ease-out */
-		}
 		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
 			transition:
 				height var(--uc-tab-join-ms) var(--uc-tab-join-ease),
@@ -2478,7 +2489,8 @@ toolbarbutton[part="scrollbutton-down"] {
        Nova themes)
      - selected tab = a floating pill in the same colour as the address bar
        (Helium paints the location bar at 80% and the selected tab to match)
-     - hovered tab = that same colour at 45% (Helium's kTabInactiveHoverAlpha)
+     - hovered tab = that same colour, weaker (Helium: 45%, its
+       kTabInactiveHoverAlpha)
      - tabs: 28px pills (the address bar's height) with 8px corners on all
        four sides, 3px above them (Helium: 3px below too; here none, since
        your address bar has its own 3px above it) = a 31px strip
@@ -2487,30 +2499,85 @@ toolbarbutton[part="scrollbutton-down"] {
      - new tab button: 28px, 8px corners; toolbar buttons 8px corners
    Kept from Chrome mode: the 18px close and audio buttons with 12px icons.
    Kept from your own styles: the line between the toolbars and the page.
-   Tweak:
-     --uc-he-raised-dark:  how much white the selected tab and address bar
-                           get on dark themes
-     --uc-he-raised-light: how much black they get on light themes (Helium's
-                           light mode has a white bar and a grey address bar)
-     --uc-he-hover:        how strong the hover is, as a share of the above
-     --uc-he-field-hover-dark / -light: the address bar while hovered
+   Optional: userChrome.ui-helium-mode-vibrant = true brings back some of the
+   theme's colour on Nova's Classic themes and add-on themes.
+   All the values you'd tweak are in the settings panel just below.
    ========================================================================== */
 @media -moz-pref("userChrome.ui-helium-mode") {
 
+	/* ── HELIUM MODE SETTINGS ─────────────────────────────────────
+	   Everything worth tweaking in Helium mode, in one place. The rules
+	   further down only read these. "Helium:" = Helium's own value. */
+	:root {
+		/* Selected tab and address bar: a see-through lift over the background */
+		--uc-he-raised-dark: 15%;          /* white on dark themes (Helium: 10%) */
+		--uc-he-raised-light: 6%;          /* black on light themes */
+		--uc-he-hover: 50%;                /* hovered tab, as a share of the lift (Helium: 45%) */
+
+		/* Address bar while hovered (not clicked into). Replaces the lift, so
+		   it's the total. Helium's own hover layer (16% white dark, 6% black
+		   light) on top of a 15% / 6% bar would come to about 29% / 12%. */
+		--uc-he-field-hover-dark: 30%;     /* white on dark themes */
+		--uc-he-field-hover-light: 12%;    /* black on light themes */
+
+		/* Background */
+		--uc-he-separator: 12%;            /* line between the toolbars and the page, as a share
+		                                      of the toolbar text colour (Helium: 23%) */
+		--uc-he-gradient-dim: 25%;         /* default theme and Nova colour themes, dark mode:
+		                                      how much the gradient is darkened (0% = as is) */
+
+		/* Inside the tabs */
+		--uc-he-tab-pad-start: 6px;        /* favicon's distance from the pill's left edge
+		                                      (Helium: 6px, its kTabPreTitlePadding) */
+		--uc-he-tab-pad-end: 7px;          /* space after the close button; the x itself sits
+		                                      3px further in (the button's own padding) */
+
+		/* Address bar dropdown */
+		--uc-he-row-radius: 10px;          /* highlighted result corners. Firefox draws the
+		                                      highlight inset, so it shows about 4px less:
+		                                      10px looks like 6px, 12px = Helium's 8px */
+
+		/* Accent colour (focus outline, selected text, highlighted result,
+		   add-on badges, tab spinner) */
+		--uc-he-accent-chroma: 0.66;       /* how much colour it keeps (1 = full, 0 = grey) */
+
+		/* Nova's Classic themes: address bar text moved toward white */
+		--uc-he-field-whiten: 60%;         /* 0% = the theme's own tinted text */
+		--uc-he-field-whiten-vibrant: 30%; /* the same, while the vibrant variant is on */
+
+		/* Vibrant variant (userChrome.ui-helium-mode-vibrant): Classic and
+		   add-on themes only */
+		--uc-he-vibrance: 40%;             /* selected tab and address bar (and their hovers):
+		                                      how far the lift is mixed toward the theme's own
+		                                      selected-tab colour (0% = plain Helium) */
+		--uc-he-bg-blend: 35%;             /* toolbar background: how far it moves from the tab
+		                                      strip's colour toward the nav bar's (0% = as is) */
+	}
+
 	#navigator-toolbox {
-		--uc-he-raised-dark: 15%; /* Helium: 10% */
-		--uc-he-raised-light: 6%;
-		--uc-he-hover: 50%;
-		/* Address bar hover = Helium's: its kColorSysStateHoverBrightBlendProtection
-		   (Chromium's sys_color_mixer.cc: near-white at 0x29 = 16% in dark mode,
-		   near-black at 0x0F = 6% in light) laid over the address bar's colour.
-		   On top of the 15% / 6% above that comes to 29% / 12%. */
-		--uc-he-field-hover-dark: 26%;
-		--uc-he-field-hover-light: 12%;
 		--uc-he-raised: light-dark(rgb(0 0 0 / var(--uc-he-raised-light)), rgb(255 255 255 / var(--uc-he-raised-dark)));
 		--uc-he-hovered: color-mix(in srgb, var(--uc-he-raised) var(--uc-he-hover), transparent);
 		--uc-he-field-hovered: light-dark(rgb(0 0 0 / var(--uc-he-field-hover-light)), rgb(255 255 255 / var(--uc-he-field-hover-dark)));
 		--toolbarbutton-border-radius: 8px !important;
+	}
+
+	/* ── Vibrant variant (userChrome.ui-helium-mode-vibrant) ──
+	   The selected tab and the address bar (and their hovers) are mixed toward
+	   the theme's own selected-tab colour instead of being a plain white/black
+	   lift, so the theme's hue comes back. The mix keeps Helium's see-through
+	   lift underneath: at 40% it works out to 40% theme colour, about half
+	   the background showing through and a little of the lift on top. On
+	   Nova's Classic themes the address bar text is also whitened less
+	   (--uc-he-field-whiten-vibrant).
+	   Only for Nova's Classic themes and add-on themes: the default theme and
+	   the Nova colour themes keep plain Helium (their gradients already
+	   carry the colour, and the default has no coloured selected tab).
+	   Setting: --uc-he-vibrance in the panel above. */
+	@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
+		:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
+			--uc-he-raised: color-mix(in srgb, light-dark(rgb(0 0 0 / var(--uc-he-raised-light)), rgb(255 255 255 / var(--uc-he-raised-dark))), var(--tab-background-color-selected) var(--uc-he-vibrance));
+			--uc-he-field-hovered: color-mix(in srgb, light-dark(rgb(0 0 0 / var(--uc-he-field-hover-light)), rgb(255 255 255 / var(--uc-he-field-hover-dark))), var(--tab-background-color-selected) var(--uc-he-vibrance));
+		}
 	}
 
 	/* ── The line between the toolbars and the page ──
@@ -2519,10 +2586,8 @@ toolbarbutton[part="scrollbutton-down"] {
 	   instead of the nav bar, so it stood out more. Here it's the toolbar
 	   text colour, see-through, so it's the same step above whatever is
 	   behind it (Helium does the same: its line is the toolbar icon colour
-	   at 23% over the toolbar).
-	     --uc-he-separator: how strong (Helium's own: 23%) */
+	   at 23% over the toolbar). Setting: --uc-he-separator in the panel above. */
 	#navigator-toolbox {
-		--uc-he-separator: 12%;
 		--chrome-content-separator-color: color-mix(in srgb, var(--toolbar-color, currentColor) var(--uc-he-separator), transparent) !important;
 	}
 
@@ -2541,10 +2606,21 @@ toolbarbutton[part="scrollbutton-down"] {
 	   An even layer of black over the toolbar area (an inset shadow paints
 	   above the toolbox's own background but under everything on it), on the
 	   default Nova theme and the Nova colour themes, dark mode only.
-	     --uc-he-gradient-dim: how much darker (0% = the theme as it is) */
+	   Setting: --uc-he-gradient-dim in the panel above. */
 	:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
-		--uc-he-gradient-dim: 25%;
 		box-shadow: inset 0 0 0 100vmax light-dark(transparent, rgb(0 0 0 / var(--uc-he-gradient-dim))) !important;
+	}
+
+	/* ── Vibrant variant: background moved toward the nav bar colour ──
+	   With userChrome.ui-helium-mode-vibrant on, Classic and add-on themes get
+	   an even layer of their own nav bar colour over the dark tab-strip
+	   background, so the one colour running through the toolbar area is a
+	   blend of the two (same inset-shadow trick as the Nova darkening above).
+	   Setting: --uc-he-bg-blend in the panel above. */
+	@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
+		:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
+			box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--toolbar-background-color) var(--uc-he-bg-blend), transparent) !important;
+		}
 	}
 
 	/* ...and the same darkening on the open address bar and its results
@@ -2600,16 +2676,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[fadein]:not([pinned]) {
 		min-width: calc(var(--tab-min-width-pref, var(--tab-min-width)) + var(--tab-min-width-extra-icons, 0px) + var(--tab-min-width-uidensity, 0px) + 6px) !important;
 	}
-	/* Space inside normal tabs.
-	     --uc-he-tab-pad-start: favicon distance from the pill's left edge
-	       (Helium: 6px, its kTabPreTitlePadding)
-	     --uc-he-tab-pad-end: close button side. The close icon lands 2px
-	       further in than this (the button's own padding), so 8px puts it
-	       10px from the pill's right edge (Helium: 6px = 8px) */
-	#tabbrowser-tabs[orient="horizontal"] {
-		--uc-he-tab-pad-start: 6px;
-		--uc-he-tab-pad-end: 7px;
-	}
+	/* Space inside normal tabs. Settings: --uc-he-tab-pad-start / -end in the panel above. */
 	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:not([pinned]) .tab-content {
 		padding-inline: var(--uc-he-tab-pad-start) var(--uc-he-tab-pad-end) !important;
 	}
@@ -2711,7 +2778,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   which looks off on Helium mode's greyer bar. Move it toward white.
 	   The theme's own colours are copied at the window's root first, so the
 	   nav bar can mix from them without referring to itself.
-	     --uc-he-field-whiten: how far toward white (0% = the theme's colour) */
+	   Settings: --uc-he-field-whiten / -vibrant in the panel above. */
 	:root:is(
 		[theme-effective-id="proton-theme@mozilla.org"],
 		[theme-effective-id="{4223a94a-d3f9-40e9-95dd-99aca80ea04b}"],
@@ -2729,9 +2796,12 @@ toolbarbutton[part="scrollbutton-down"] {
 		--uc-he-field-text-focus-orig: var(--toolbar-field-text-color-focus, var(--toolbar-field-text-color));
 
 		& #nav-bar {
-			--uc-he-field-whiten: 60%;
-			--toolbar-field-text-color: color-mix(in srgb, var(--uc-he-field-text-orig), white var(--uc-he-field-whiten)) !important;
-			--toolbar-field-text-color-focus: color-mix(in srgb, var(--uc-he-field-text-focus-orig), white var(--uc-he-field-whiten)) !important;
+			--_whiten: var(--uc-he-field-whiten);
+			@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
+				--_whiten: var(--uc-he-field-whiten-vibrant);
+			}
+			--toolbar-field-text-color: color-mix(in srgb, var(--uc-he-field-text-orig), white var(--_whiten)) !important;
+			--toolbar-field-text-color-focus: color-mix(in srgb, var(--uc-he-field-text-focus-orig), white var(--_whiten)) !important;
 		}
 	}
 
@@ -2751,11 +2821,8 @@ toolbarbutton[part="scrollbutton-down"] {
 	/* Highlighted result rows: 8px corners, like Helium's (12px frame minus
 	   the rows' 4px inset, so the curves are concentric). The row paints its
 	   highlight inset from its own edge, which takes about 4px off the corner
-	   (measured: 10px here showed as ~6px).
-	     --uc-he-row-radius: the visible corner comes out about 4px less
-	       (12px = Helium's 8px; 10px = 6px) */
+	   (measured: 10px here showed as ~6px). Setting: --uc-he-row-radius in the panel above. */
 	#urlbar .urlbarView-row {
-		--uc-he-row-radius: 10px; /* shows as ~6px */
 		border-radius: var(--uc-he-row-radius) !important;
 	}
 	#urlbar .urlbarView-row-inner {
@@ -2787,13 +2854,11 @@ toolbarbutton[part="scrollbutton-down"] {
 	/* ── Washed-out accent on the address bar, badges and spinner ──
 	   The focus outline, the selected text in the address bar, the
 	   highlighted result row, add-on badges (uBlock Origin's count) and the
-	   Chrome / Edge tab spinners all use the theme's focus colour, which is bright next to Helium mode's
-	   greyer bar. Same mixes as your normal styles, but from a
+	   Chrome / Edge tab spinners all use the theme's focus colour, which is
+	   bright next to Helium mode's greyer bar. Same mixes as your normal styles, but from a
 	   less saturated copy of the colour (same lightness and hue, less chroma).
-	     --uc-he-accent-chroma: how much colour is kept (1 = as vivid as
-	       normal, 0 = grey) */
+	   Setting: --uc-he-accent-chroma in the panel above. */
 	:root {
-		--uc-he-accent-chroma: 0.66;
 		--uc-he-accent: oklch(from rgb(from var(--toolbar-field-border-color-focus, var(--focus-outline-color, AccentColor)) r g b / 1) l calc(c * var(--uc-he-accent-chroma)) h);
 	}
 	#urlbar {
