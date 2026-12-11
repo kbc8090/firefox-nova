@@ -1320,8 +1320,13 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 }
 
 /* Helium mode: the older mac-style arrows (back-mac.svg / forward-mac.svg),
-   in the same places */
+   in the same places, and Brave's reload icon (reload-helium.svg), sized to
+   the same 14px as the arrows so all three line up */
 @media -moz-pref("userChrome.ui-helium-mode") {
+
+#reload-button .toolbarbutton-icon {
+	list-style-image: url("reload-helium.svg") !important;
+}
 
 #back-button .toolbarbutton-icon,
 #context-back .menu-iconic-icon,
