@@ -668,6 +668,13 @@ menuitem[disabled] {
 	box-shadow: var(--soft-menu-shadow) !important;
  }
  
+ /* Classic and add-on themes: the nav bar's colour, so the text field below
+    sits on the same colour as the address bar does (was the darker tab
+    strip colour). Helium mode uses its own background instead (Helium block). */
+ :root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) .browserContainer > findbar {
+	background: var(--toolbar-background-color, var(--lwt-accent-color, Menu)) !important;
+ }
+
  :root:is([theme-in-app], :not([lwtheme])) .browserContainer > findbar {
 	--_menu-base: var(--toolbox-bgcolor, Canvas);
 	--_menu-lead: var(--toolbox-background-gradient-leading, var(--tab-border-color-selected-leading));
@@ -727,30 +734,35 @@ description.findbar-label:empty {
     display: none !important;
 }
 
-/* Textbox (Shaded, No Border) */
+/* Text field: made to match the address bar. Same colour, the same 1px
+   separator-coloured border, 8px corners, and the same hover tint fading in
+   on the same curve (180ms, Chrome's Material 3 easing; see "URL BAR HOVER
+   TRANSITIONS"). Focused: the address bar's 2px focus ring, drawn the same
+   way (1px inside the edge, 1px outside). */
 .findbar-textbox {
 	min-height: 29px !important;
-    background-color: var(--toolbar-field-background-color, color-mix(in srgb, currentColor 6%, transparent)) !important;
-	border: 2px solid transparent !important;
-    border-radius: 8px !important;
-    outline: none !important;
+	background-color: var(--toolbar-field-background-color, color-mix(in srgb, currentColor 6%, transparent)) !important;
+	border: 1px solid var(--chrome-content-separator-color) !important;
+	border-radius: 8px !important;
+	outline: 2px solid transparent !important;
+	outline-offset: -1px !important;
 	margin-inline-start: 0px !important;
-    margin-inline-end: 8px !important;
-    padding-inline: 8px !important; 
-    box-shadow: 0 0 0 1px var(--chrome-content-separator-color) !important;
-	
+	margin-inline-end: 8px !important;
+	padding-inline: 9px !important; /* + the 1px border = the text stays 10px in, as before */
+	box-shadow: none !important;
+	transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 }
 
 .findbar-textbox:focus,
 .findbar-textbox:focus-visible,
 findbar:focus-within .findbar-textbox {
-	border-color: var(--toolbar-field-border-color-focus) !important;
-    background-color: var(--toolbar-field-background-color) !important;
-    box-shadow: none !important;
-	transition: none !important;
+	border-color: transparent !important;
+	outline-color: var(--toolbar-field-border-color-focus) !important;
+	background-color: var(--urlbar-background-color, var(--toolbar-field-background-color)) !important;
+	box-shadow: none !important;
 }
 
-/* Instant Textbox Hover */
+/* Hover: the address bar's hover tint */
 .findbar-textbox:not(:focus):hover {
 	background-color: color-mix(in oklab, var(--_uc-tint) 14%, transparent) !important;
 	@media not -moz-pref("browser.nova.enabled") {
@@ -2559,10 +2571,14 @@ toolbarbutton[part="scrollbutton-down"] {
 		                                      strip's colour toward the nav bar's (0% = as is) */
 	}
 
-	#navigator-toolbox {
+	/* Worked out from the settings (on the whole window, so the find bar,
+	   which sits outside the toolbars, can use them too) */
+	:root {
 		--uc-he-raised: light-dark(rgb(0 0 0 / var(--uc-he-raised-light)), rgb(255 255 255 / var(--uc-he-raised-dark)));
 		--uc-he-hovered: color-mix(in srgb, var(--uc-he-raised) var(--uc-he-hover), transparent);
 		--uc-he-field-hovered: light-dark(rgb(0 0 0 / var(--uc-he-field-hover-light)), rgb(255 255 255 / var(--uc-he-field-hover-dark)));
+	}
+	#navigator-toolbox {
 		--toolbarbutton-border-radius: 8px !important;
 	}
 
@@ -2579,7 +2595,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   carry the colour, and the default has no coloured selected tab).
 	   Setting: --uc-he-vibrance in the panel above. */
 	@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
-		:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
+		:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) {
 			--uc-he-raised: color-mix(in srgb, light-dark(rgb(0 0 0 / var(--uc-he-raised-light)), rgb(255 255 255 / var(--uc-he-raised-dark))), var(--tab-background-color-selected) var(--uc-he-vibrance));
 			--uc-he-field-hovered: color-mix(in srgb, light-dark(rgb(0 0 0 / var(--uc-he-field-hover-light)), rgb(255 255 255 / var(--uc-he-field-hover-dark))), var(--tab-background-color-selected) var(--uc-he-vibrance));
 		}
@@ -2780,7 +2796,8 @@ toolbarbutton[part="scrollbutton-down"] {
 
 	/* ── Nova's Classic themes (Gray, Blue, Cyan ... OLED Black in the theme
 	   picker's "Classic themes"): their address bar text is strongly tinted,
-	   which looks off on Helium mode's greyer bar. Move it toward white.
+	   which looks off on Helium mode's greyer bar. Move it toward white
+	   (in the address bar and the find bar's text field).
 	   The theme's own colours are copied at the window's root first, so the
 	   nav bar can mix from them without referring to itself.
 	   Settings: --uc-he-field-whiten / -vibrant in the panel above. */
@@ -2800,7 +2817,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		--uc-he-field-text-orig: var(--toolbar-field-text-color);
 		--uc-he-field-text-focus-orig: var(--toolbar-field-text-color-focus, var(--toolbar-field-text-color));
 
-		& #nav-bar {
+		& :is(#nav-bar, .browserContainer > findbar) {
 			--_whiten: var(--uc-he-field-whiten);
 			@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
 				--_whiten: var(--uc-he-field-whiten-vibrant);
@@ -2880,5 +2897,36 @@ toolbarbutton[part="scrollbutton-down"] {
 	#urlbar :is(*|input, *|textarea):not(:-moz-window-inactive)::selection {
 		background-color: color-mix(in srgb, var(--uc-he-accent) 78%, var(--color-violet-desaturated-10)) !important;
 		color: color-mix(in srgb, var(--uc-he-accent) 6%, black) !important;
+	}
+
+	/* ── Find bar ──
+	   Classic and add-on themes: the same background as the toolbar area
+	   (the theme's tab strip colour, plus the vibrant variant's blend toward
+	   the nav bar colour when that's on). The default theme and the Nova
+	   colour themes keep their gradient find bar. */
+	:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) .browserContainer > findbar {
+		background: var(--toolbox-background-color, var(--lwt-accent-color, Menu)) !important;
+	}
+	@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
+		:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) .browserContainer > findbar {
+			background:
+				linear-gradient(color-mix(in srgb, var(--toolbar-background-color) var(--uc-he-bg-blend), transparent), color-mix(in srgb, var(--toolbar-background-color) var(--uc-he-bg-blend), transparent)),
+				var(--toolbox-background-color, var(--lwt-accent-color, Menu)) !important;
+		}
+	}
+	/* Text field: like Helium's address bar. The same lift (no border),
+	   the same hover, and the softened accent for the focus ring. */
+	.findbar-textbox {
+		background-color: var(--uc-he-raised) !important;
+		border-color: transparent !important;
+	}
+	.findbar-textbox:not(:focus):hover {
+		background-color: var(--uc-he-field-hovered) !important;
+	}
+	.findbar-textbox:focus,
+	.findbar-textbox:focus-visible,
+	findbar:focus-within .findbar-textbox {
+		background-color: var(--uc-he-raised) !important;
+		outline-color: var(--uc-he-accent) !important;
 	}
 }

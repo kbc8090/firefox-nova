@@ -32,7 +32,8 @@ The theme follows whatever Firefox theme you use. Nova color themes, the new Cla
     ├── Back.svg           # custom back icon (not used in Helium mode)
     ├── Forward.svg        # custom forward icon (not used in Helium mode)
     ├── back-mac.svg       # back icon for Helium mode
-    └── forward-mac.svg    # forward icon for Helium mode
+    ├── forward-mac.svg    # forward icon for Helium mode
+    └── reload-helium.svg  # reload icon for Helium mode (Brave's, resized to match the arrows)
 ```
 
 > **Note:** Firefox reapplies `user.js` every time it starts. If you change one of its prefs in `about:config`, the change is reverted on the next launch. Edit `user.js` instead.
@@ -170,11 +171,12 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 - **Bookmark editor and downloads panel:** themed fields and tidier spacing.
 
 ### Find bar and status panel
-- **Find bar:** a floating, rounded card in the top-right of the page. It's themed like the menus, opens and closes instantly, and only shows the controls you actually use.
+- **Find bar:** a floating, rounded card in the top-right of the page. It's themed like the menus (on Classic and add-on themes, the nav bar's color), opens and closes instantly, and only shows the controls you actually use.
+- **Find bar's text field:** made to match the address bar: same color, 1px border and 8px corners, the same hover tint fading in on the same 180ms curve, and the same 2px focus ring.
 - **Status panel:** the link and loading label in the bottom-left uses the same styling.
 
 ### Everything else
-- **Icons:** custom back and forward icons (`Back.svg`, `Forward.svg`). Helium mode uses `back-mac.svg` and `forward-mac.svg` instead.
+- **Icons:** custom back and forward icons (`Back.svg`, `Forward.svg`). Helium mode uses `back-mac.svg` and `forward-mac.svg` instead, plus `reload-helium.svg` (Brave's reload icon, sized to the same 14px so all three line up).
 - **Toolbars:** rounded top corners on the navigation bar, and adjusted bookmarks toolbar spacing and separators. Bookmarks toolbar items sit 1px higher, moved without shifting the bar itself, since overlapping the nav bar darkened see-through Nova themes. Its separators are a fixed 16px, matching the icons.
 - **Small details:** cleaner add-on badges (such as uBlock Origin's count) and a bolder zoom indicator.
 - **Library window:** the Library window (history, bookmarks, downloads) gets matching menus and selection colors.
@@ -263,7 +265,11 @@ Turned on with `userChrome.ui-helium-mode` (see [Options](#options)). It restyle
 - **Hover:** 30% white in dark mode, 12% black in light mode (`--uc-he-field-hover-dark`, `--uc-he-field-hover-light`). Helium's hover layer (16% / 6%) on top of the bar's own color would make about 29% / 12%.
 - **Open:** the open bar and its results use 12px corners, like Helium's results frame. Highlighted results show about 6px corners (`--uc-he-row-radius`, 10px; Firefox draws the highlight inset, so it shows about 4px less than it's set to).
 - **Softer accent:** the focus outline, the selected text in the address bar, the highlighted result row, add-on badges (such as uBlock Origin's count) and the Chrome or Edge tab spinner use a less saturated copy of the theme's focus color (66% of its chroma, same lightness and hue, `--uc-he-accent-chroma`), so they don't look so vivid next to the greyer bar. The spinner also gets the selected text's lighter mix.
-- **Classic themes' text:** Nova's Classic themes (Gray, Blue, Cyan and the rest, through OLED Black) tint the address bar text strongly, which looks off on the greyer bar, so it's moved 60% of the way to white (`--uc-he-field-whiten`).
+- **Classic themes' text:** Nova's Classic themes (Gray, Blue, Cyan and the rest, through OLED Black) tint the address bar text strongly, which looks off on the greyer bar, so it's moved 60% of the way to white (`--uc-he-field-whiten`). The find bar's text field gets the same.
+
+### Find bar
+- **Background:** on Classic and add-on themes, the same color as the toolbar area (with the vibrant variant's blend when that's on). The default theme and the Nova color themes keep their gradient find bar.
+- **Text field:** like the address bar: the same lift and hover, no border, and the softened accent for the focus ring.
 
 ### Helium mode settings
 
