@@ -180,6 +180,49 @@
   font-family: "UrlbarTallSelection", "Segoe UI", system-ui !important;
 }
 
+/* The same tall selection in the bookmark editor's text fields (Name,
+   Location, Tags, Keyword), at their normal 12px text. Segoe UI's own
+   highlight is 16px tall there (12px x 1.33); these overrides add 3px above
+   and below it (ascent 1.079em + 3px = 132.9%, descent 0.251em + 3px =
+   50.1%), so it's 22px.
+   Box height: 28px, like the address bar and the find bar's field (Firefox
+   makes these 30px): 1px border + 2px + the 22px text line + 2px + 1px. The
+   padding has to stay that small anyway: a text field cuts off anything that
+   reaches into its padding, so Firefox's 6px would clip the taller highlight.
+   The folder dropdown and the expand buttons next to it are 28px too, so
+   everything in the panel lines up. */
+@font-face {
+  font-family: "BookmarkTallSelection";
+  src: local("Segoe UI");
+  ascent-override: 132.9%;
+  descent-override: 50.1%;
+  line-gap-override: 0%;
+}
+
+#editBookmarkPanel :is(#editBMPanel_namePicker, #editBMPanel_locationField, #editBMPanel_tagsField, #editBMPanel_keywordField) {
+  font-family: "BookmarkTallSelection", "Segoe UI", system-ui !important;
+  box-sizing: border-box !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding-block: 2px !important;
+}
+
+#editBookmarkPanel #editBMPanel_folderMenuList {
+  box-sizing: border-box !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding-block: 0 !important;
+}
+
+#editBookmarkPanel :is(.expander-up, .expander-down) {
+  box-sizing: border-box !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+}
+
 :is(*|input, *|textarea):not(:-moz-window-inactive)::selection {
   background-color: color-mix(in srgb, var(--toolbar-field-border-color-focus, var(--focus-outline-color, AccentColor)) 78%, var(--color-violet-desaturated-10)) !important;
   color: color-mix(in srgb, var(--toolbar-field-border-color-focus, var(--focus-outline-color, AccentColor)) 6%, black) !important;
@@ -1830,26 +1873,50 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	margin-inline: 0px !important;
 }
 
-#editBookmarkPanel :is(#editBMPanel_namePicker, #editBMPanel_locationField) {
-    border: 1px solid var(--chrome-content-separator-color) !important;
-    background-color: var(--urlbar-background-color) !important;
-    transition: background-color 240ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
-}
-
-#editBookmarkPanel :is(#editBMPanel_namePicker, #editBMPanel_locationField):not(:focus):hover {
-	background-color: color-mix(in oklab, var(--_uc-tint) 14%, var(--toolbar-field-background-color, transparent)) !important;
-}
-
-#editBookmarkPanel #editBMPanel_folderMenuList {
+/* Bookmark editor fields and folder dropdown: made to match the address
+   bar, like the find bar's field. The address bar's colour, its 1px
+   separator-coloured border and 8px corners, its hover tint fading in on the
+   same 180ms curve, and (text fields) its 2px focus ring. Helium mode swaps
+   in its own colours (Helium block), so it follows whichever mode you're in.
+   The hover is the address bar's see-through tint laid over the nav bar
+   colour, since the panel behind these fields isn't the nav bar. */
+#editBookmarkPanel :is(#editBMPanel_namePicker, #editBMPanel_locationField, #editBMPanel_tagsField, #editBMPanel_keywordField, #editBMPanel_folderMenuList) {
+	--uc-bm-field: var(--toolbar-field-background-color);
+	--uc-bm-hover: color-mix(in oklab, var(--_uc-tint) 14%, var(--toolbar-background-color));
+	@media not -moz-pref("browser.nova.enabled") {
+		--uc-bm-hover: color-mix(in srgb, var(--toolbar-background-color), rgb(255 255 255 / 18%) 50%);
+	}
+	--uc-bm-ring: var(--toolbar-field-border-color-focus);
 	border: 1px solid var(--chrome-content-separator-color) !important;
-	background-color: var(--urlbar-background-color) !important;
+	border-radius: 8px !important;
+	background-color: var(--uc-bm-field) !important;
+	outline: 2px solid transparent !important;
+	outline-offset: -1px !important;
+	transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 }
 
+#editBookmarkPanel :is(#editBMPanel_namePicker, #editBMPanel_locationField, #editBMPanel_tagsField, #editBMPanel_keywordField, #editBMPanel_folderMenuList):not(:focus):hover {
+	background-color: var(--uc-bm-hover) !important;
+}
+
+#editBookmarkPanel :is(#editBMPanel_namePicker, #editBMPanel_locationField, #editBMPanel_tagsField, #editBMPanel_keywordField):focus {
+	border-color: transparent !important;
+	outline-color: var(--uc-bm-ring) !important;
+	background-color: var(--uc-bm-field) !important;
+}
+
+/* Expand buttons beside the folder dropdown: the same hover as the dropdown,
+   fading in on the same curve (Helium mode swaps in its hover colour) */
 #editBookmarkPanel .expander-up, #editBookmarkPanel .expander-down {
+	--uc-bm-hover: color-mix(in oklab, var(--_uc-tint) 14%, var(--toolbar-background-color));
+	@media not -moz-pref("browser.nova.enabled") {
+		--uc-bm-hover: color-mix(in srgb, var(--toolbar-background-color), rgb(255 255 255 / 18%) 50%);
+	}
     border-color: var(--chrome-content-separator-color) !important;
 	background-color: var(--urlbar-background-color) !important;
+	transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 	&:hover {
-		background-color: var(--button-background-color-hover) !important;
+		background-color: var(--uc-bm-hover) !important;
 	}
 	&:active {
 		background-color: var(--button-background-color-active) !important;
@@ -1885,6 +1952,219 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
     background-color: var(--toolbar-background-color) !important;
     border: none !important;
   }
+}
+
+/* ── Sidebar panels (Bookmarks, History) ── */
+/* Header ("Bookmarks" / "History" and the close button): 0.5rem above and
+   below instead of Firefox's 1rem */
+#sidebar-panel-header {
+	padding-block: 0.5rem !important;
+}
+/* The panel's darker content area: 8px top corners */
+#sidebar {
+	border-start-start-radius: 8px !important;
+	border-start-end-radius: 8px !important;
+}
+
+/* Their search fields, made to match the address bar like the find bar and
+   bookmark editor: 28px tall, 8px corners, a 1px border, the address bar's
+   hover tint fading in over 180ms, its 2px focus ring, and the tall
+   selection. Helium mode swaps in its own colours (at the end of this block).
+   These panels are separate pages, which don't get the theme's address-bar
+   colours (Firefox only passes the sidebar's own colours to them), so the
+   field is see-through over the sidebar colour and the border is the
+   sidebar text colour at 18%.
+   Placeholder text: the address bar's dimmed "off" colour (the grey of the
+   path after the domain), which is the text colour at about 55%. In Helium
+   mode the text colour is first moved toward white like the Classic themes'
+   address bar text (--uc-he-field-whiten). The magnifying glass is the
+   sidebar text colour.
+   Firefox's own magnifying glass here has its grey baked into the file, so
+   it can't be recoloured; it's swapped for Firefox's other one
+   (search-glass.svg), which takes a colour.
+   The field is the <input> inside Firefox's moz-input-search element. */
+@-moz-document url("chrome://browser/content/places/bookmarksSidebar.xhtml"),
+               url("chrome://browser/content/places/historySidebar.xhtml"),
+               url("chrome://browser/content/sidebar/sidebar-history.html"),
+               url("chrome://browser/content/sidebar/sidebar-bookmarks.html") {
+	/* Search field outline and selected text.
+	   Main source: the theme's sidebar selected-row colour, made solid and
+	   lightened a touch (--uc-sb-hl-lift, OKLCH lightness added; the
+	   selection gets a bit more, --uc-sb-hl-sel-lift).
+	   Themes without a selected-row colour: rebuilt from the first colour
+	   the theme does set - sidebar background, then sidebar text - or
+	   Firefox's focus colour if none (recipe in the rule below). Firefox's
+	   own default sidebar colour is a near-grey with a hint of purple, so
+	   it's skipped unless the theme set it. */
+	:root {
+		--uc-sb-base: var(--focus-outline-color);
+		--uc-sb-hl-lift: 0.32;
+		--uc-sb-hl-sel-lift: 0.32;
+	}
+	:root[lwt-sidebar] {
+		--uc-sb-base: var(--sidebar-text-color);
+	}
+	:root[style*="--sidebar-background-color:"] {
+		--uc-sb-base: var(--sidebar-background-color);
+	}
+	:root[lwt-sidebar-highlight] {
+		--uc-sb-hl: rgb(from var(--lwt-sidebar-highlight-background-color) r g b / 1);
+		--uc-sb-ring-hl: oklch(from var(--uc-sb-hl) calc(l + var(--uc-sb-hl-lift)) c h);
+		--uc-sb-sel-hl: oklch(from var(--uc-sb-hl) calc(l + var(--uc-sb-hl-sel-lift)) c h);
+		--uc-sb-sel-text-hl: oklch(from var(--uc-sb-hl) 0.25 min(calc(c * 0.6), 0.06) h);
+	}
+	#input[type="search"] {
+		--uc-sb-field: transparent;
+		--uc-sb-hover: color-mix(in oklab, var(--_uc-tint) 14%, transparent);
+		/* Focus ring and selected text when the theme has no selected-row
+		   colour: rebuilt in OKLCH from --uc-sb-base (picked above), keeping
+		   its hue and setting lightness and colour strength. Values measured
+		   from a green theme's address bar (sidebar #003500, outline
+		   #509A50, selection #70A973).
+		   -l: lightness (0-1)
+		   -c: colour strength vs the base colour (1 = same)
+		   -cap: most colour allowed, so a bright base can't get garish */
+		--uc-sb-ring-l: 0.62;
+		--uc-sb-ring-c: 1.35;
+		--uc-sb-ring-cap: 0.14;
+		--uc-sb-sel-l: 0.68;
+		--uc-sb-sel-c: 1;
+		--uc-sb-sel-cap: 0.1;
+		--uc-sb-ring: var(--uc-sb-ring-hl, oklch(from rgb(from var(--uc-sb-base) r g b / 1) var(--uc-sb-ring-l) min(calc(c * var(--uc-sb-ring-c)), var(--uc-sb-ring-cap)) h));
+		--uc-sb-sel: var(--uc-sb-sel-hl, oklch(from rgb(from var(--uc-sb-base) r g b / 1) var(--uc-sb-sel-l) min(calc(c * var(--uc-sb-sel-c)), var(--uc-sb-sel-cap)) h));
+		--uc-sb-sel-text: var(--uc-sb-sel-text-hl, oklch(from rgb(from var(--uc-sb-base) r g b / 1) 0.25 min(calc(c * 0.6), 0.06) h));
+		--uc-sb-text: currentColor;
+		/* (the placeholder's currentColor is already the field's text colour) */
+		--uc-sb-off: color-mix(in srgb, currentColor 55%, transparent);
+		/* Size like the address bar: 28px tall, its text size (1.15em, as
+		   Firefox sets it on Windows) and its tall selection font, no padding
+		   above or below (it would clip the tall selection), and a line
+		   height that fills the field (28px minus the 1px borders) */
+		font-family: "UrlbarTallSelection", "Segoe UI", system-ui !important;
+		font-size: 1.15em !important;
+		line-height: 26px !important;
+		box-sizing: border-box !important;
+		height: 28px !important;
+		min-height: 28px !important;
+		max-height: 28px !important;
+		padding-block: 0 !important;
+		/* No end padding (Firefox: 2px), so the clear button sits 2px from
+		   the field's edge like the address bar's star button (was 4px) */
+		padding-inline-end: 0 !important;
+		border: 1px solid color-mix(in srgb, currentColor 18%, transparent) !important;
+		border-radius: 8px !important;
+		background-color: var(--uc-sb-field) !important;
+		/* Typed text: the sidebar text colour; in Helium mode moved toward
+		   white like the address bar's (--uc-he-field-whiten / -vibrant) */
+		color: var(--uc-sb-text) !important;
+		/* Magnifying glass: the sidebar text colour (not moved toward white) */
+		fill: var(--sidebar-text-color, currentColor) !important;
+		outline: 2px solid transparent !important;
+		outline-offset: -1px !important;
+		transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
+	}
+	#input[type="search"].with-icon {
+		background-image: url("chrome://global/skin/icons/search-glass.svg") !important;
+	}
+	#input[type="search"]::selection {
+		background-color: var(--uc-sb-sel) !important;
+		color: var(--uc-sb-sel-text) !important;
+	}
+	#input[type="search"]::placeholder {
+		color: var(--uc-sb-off) !important;
+		opacity: 1 !important;
+	}
+	#input[type="search"]:not(:focus):hover {
+		background-color: var(--uc-sb-hover) !important;
+	}
+	#input[type="search"]:focus {
+		border-color: transparent !important;
+		outline-color: var(--uc-sb-ring) !important;
+		background-color: var(--uc-sb-field) !important;
+	}
+	/* Helium mode: like Helium's address bar, the lift with no border, its
+	   hover and the softened focus ring */
+	@media -moz-pref("userChrome.ui-helium-mode") {
+		#input[type="search"] {
+			--uc-sb-field: var(--uc-he-raised);
+			--uc-sb-hover: var(--uc-he-field-hovered);
+			--uc-sb-text: color-mix(in srgb, currentColor, white var(--uc-he-field-whiten));
+			border-color: transparent !important;
+			@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
+				--uc-sb-text: color-mix(in srgb, currentColor, white var(--uc-he-field-whiten-vibrant));
+			}
+		}
+	}
+}
+/* The History panel's search field sat higher and further in than the
+   Bookmarks panel's. Measured from the top-left of the darker area:
+   Bookmarks 9px down and 9px in; History was 6px down and 12px in. The
+   "..." button is now 28px like the field, so the field needs the full
+   3px. */
+@-moz-document url("chrome://browser/content/sidebar/sidebar-history.html") {
+	.options-container {
+		margin-block-start: 3px !important;
+		margin-inline-start: -3px !important;
+	}
+	/* History list: 6px further left, so the date rows line up with the
+	   search field's left edge */
+	.sidebar-panel-scrollable-content {
+		padding-inline-start: calc(var(--sidebar-panel-padding-inline) + var(--space-xsmall) - 6px) !important;
+	}
+	/* "..." button: hover, press and menu-open like the panel's close button
+	   (the toolbar button tint), instead of Firefox's built-in purple. Its
+	   text keeps the sidebar text colour; no border. */
+	.menu-button {
+		/* 28px square, the search field's height (Firefox: 32px) */
+		--button-size-icon: 28px !important;
+		--button-min-height: 28px !important;
+		--button-background-color-ghost-hover: var(--toolbarbutton-background-color-hover) !important;
+		--button-background-color-ghost-active: var(--toolbarbutton-background-color-active) !important;
+		--button-background-color-ghost-selected: var(--toolbarbutton-background-color-hover) !important;
+		--button-text-color-ghost-hover: currentColor !important;
+		--button-text-color-ghost-active: currentColor !important;
+		--button-text-color-ghost-selected: currentColor !important;
+		--button-border-color-ghost-hover: transparent !important;
+		--button-border-color-ghost-active: transparent !important;
+		--button-border-color-ghost-selected: transparent !important;
+	}
+}
+
+/* Sidebar panels: date headers ("Today - ...") 10px corners instead of
+   Firefox's pill.
+   Neutral tints instead of Firefox's built-in purple: these pages can't see
+   the theme's accent, so their hover, press and selected colours were all
+   Firefox's own purple. They're now the sidebar text colour at low strength,
+   so they suit any theme. Adjust the percentages to taste:
+     hover    - rows, date headers and buttons under the pointer
+     press    - while clicking
+     selected - the selected row (its text keeps the sidebar text colour) */
+@-moz-document url("chrome://browser/content/sidebar/sidebar-history.html"),
+               url("chrome://browser/content/sidebar/sidebar-bookmarks.html"),
+               url("chrome://browser/content/sidebar/sidebar-syncedtabs.html") {
+	/* Styled inside the card itself (the hover pill is its summary row) */
+	details > summary,
+	#heading-wrapper {
+		border-radius: 10px !important;
+	}
+	/* Date text centred in its row (Firefox puts it at the top, leaving
+	   4px above and 20px below) */
+	details > summary {
+		display: flex !important;
+		flex-direction: column !important;
+		justify-content: center !important;
+	}
+	:root {
+		--uc-sb-tint-hover: color-mix(in srgb, currentColor 12%, transparent);
+		--uc-sb-tint-press: color-mix(in srgb, currentColor 20%, transparent);
+		--uc-sb-tint-selected: color-mix(in srgb, currentColor 18%, transparent);
+		--button-background-color-hover: var(--uc-sb-tint-hover) !important;
+		--button-background-color-active: var(--uc-sb-tint-press) !important;
+	}
+	sidebar-tab-row[selected] {
+		background-color: var(--uc-sb-tint-selected) !important;
+		color: inherit !important;
+	}
 }
 
 /* Close */
@@ -2956,8 +3236,35 @@ toolbarbutton[part="scrollbutton-down"] {
 	.tab-throbber[busy]::after {
 		background-color: color-mix(in srgb, var(--uc-he-accent) 78%, var(--color-violet-desaturated-10)) !important;
 	}
-	#urlbar :is(*|input, *|textarea):not(:-moz-window-inactive)::selection {
+	/* Selected text in every text field (address bar, find bar, the bookmark
+	   editor, search fields in menus...), and the selected folder in the
+	   bookmark editor's folder list: the same mixes as your normal styles,
+	   from the softened accent */
+	:is(*|input, *|textarea):not(:-moz-window-inactive)::selection {
 		background-color: color-mix(in srgb, var(--uc-he-accent) 78%, var(--color-violet-desaturated-10)) !important;
+		color: color-mix(in srgb, var(--uc-he-accent) 6%, black) !important;
+	}
+	#editBMPanel_folderTree treechildren::-moz-tree-row(selected),
+	#editBMPanel_folderTree treechildren::-moz-tree-row(selected, focus) {
+		background-color: color-mix(in srgb, var(--uc-he-accent) 78%, var(--color-violet-desaturated-10)) !important;
+	}
+
+	/* Bookmark editor: fields and folder dropdown like Helium's address bar
+	   (the same lift, hover and softened focus ring, no border); the expand
+	   buttons get the lift too */
+	#editBookmarkPanel :is(#editBMPanel_namePicker, #editBMPanel_locationField, #editBMPanel_tagsField, #editBMPanel_keywordField, #editBMPanel_folderMenuList) {
+		--uc-bm-field: var(--uc-he-raised);
+		--uc-bm-hover: var(--uc-he-field-hovered);
+		--uc-bm-ring: var(--uc-he-accent);
+		border-color: transparent !important;
+	}
+	#editBookmarkPanel :is(.expander-up, .expander-down) {
+		--uc-bm-hover: var(--uc-he-field-hovered);
+		border-color: transparent !important;
+		background-color: var(--uc-he-raised) !important;
+	}
+	#editBMPanel_folderTree treechildren::-moz-tree-cell-text(selected),
+	#editBMPanel_folderTree treechildren::-moz-tree-cell-text(selected, focus) {
 		color: color-mix(in srgb, var(--uc-he-accent) 6%, black) !important;
 	}
 
@@ -2976,9 +3283,24 @@ toolbarbutton[part="scrollbutton-down"] {
 				var(--toolbox-background-color, var(--lwt-accent-color, Menu)) !important;
 		}
 	}
+	/* Sidebar panels' content area (behind the Bookmarks / History lists):
+	   the same background as the toolbar area, like the find bar. The pages
+	   in the sidebar are see-through; this colour is painted behind them by
+	   the main window, so it can follow the theme and the vibrant blend. */
+	:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) #sidebar {
+		background: var(--toolbox-background-color, var(--lwt-accent-color, Menu)) !important;
+	}
+	@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
+		:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) #sidebar {
+			background:
+				linear-gradient(color-mix(in srgb, var(--toolbar-background-color) var(--uc-he-bg-blend), transparent), color-mix(in srgb, var(--toolbar-background-color) var(--uc-he-bg-blend), transparent)),
+				var(--toolbox-background-color, var(--lwt-accent-color, Menu)) !important;
+		}
+	}
+
 	/* Text field: like Helium's address bar. The same lift (no border),
-	   the same hover, and the softened accent for the focus ring and the
-	   selected text. Same 28px height and 8px corners as everywhere else. */
+	   the same hover, and the softened accent for the focus ring (and the
+	   selected text, from the rule for all text fields above). Same 28px height and 8px corners as everywhere else. */
 	.findbar-textbox {
 		background-color: var(--uc-he-raised) !important;
 		border-color: transparent !important;
@@ -2994,9 +3316,5 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 	.browserContainer > findbar {
 		--uc-find-accent: var(--uc-he-accent);
-	}
-	.findbar-textbox:not(:-moz-window-inactive)::selection {
-		background-color: color-mix(in srgb, var(--uc-he-accent) 78%, var(--color-violet-desaturated-10)) !important;
-		color: color-mix(in srgb, var(--uc-he-accent) 6%, black) !important;
 	}
 }
