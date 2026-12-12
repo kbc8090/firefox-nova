@@ -159,8 +159,10 @@
     display: none !important;
 }
 
-/* Hide Search with Google or enter address in url bar */
-#urlbar-input::placeholder {
+/* Hide Search with Google or enter address in url bar, and "Find in page"
+   in the find bar's empty text field */
+#urlbar-input::placeholder,
+.findbar-textbox::placeholder {
     opacity: 0 !important;
 }
 
@@ -173,7 +175,8 @@
   line-gap-override: 0%;
 }
 
-#urlbar-input {
+#urlbar-input,
+.findbar-textbox {
   font-family: "UrlbarTallSelection", "Segoe UI", system-ui !important;
 }
 
@@ -653,8 +656,13 @@ menuitem[disabled] {
 	right: 18px !important;
 	margin: 2px 0px 0 5px !important;
 	transform-origin: top right;
-	border-radius: 8px !important;
-	padding-inline-start: 4px;
+	border-radius: 10px !important;
+	padding-inline-start: 5px; /* empty find bar: the field's focus ring sits 7px from the left edge, the same as above and below it */
+	/* 8px above and below the 28px text field. Firefox's are 6px around a
+	   32px row, so the field sat at the top of the row: 6px above, 10px below.
+	   Same total height as before (8 + 28 + 8 = 6 + 32 + 6). */
+	--findbar-container-height: 28px !important;
+	--findbar-padding-block: 8px !important;
 
 	/* Kill native animation lag for instant open/close */
 	animation: none !important;
@@ -711,7 +719,7 @@ checkbox[anonid='highlight'] {
 	gap: 1px !important;
 	margin-inline-start: 0 !important;
 	margin-inline-end: 0 !important;
-	height: 30px !important; /* Allows breathing room for 22px buttons */
+	height: 28px !important; /* the text field's height; the 24px buttons centre in it */
 	flex-wrap: wrap !important;
 }
 
@@ -720,7 +728,7 @@ checkbox[anonid='highlight'] {
 }
 
 /* Explicit ordering */
-label.findbar-label { order: 1; margin-inline-start: 8px !important; }
+label.findbar-label { order: 1; margin-inline-start: 7px !important; } /* 7px + the find bar's 5px: the count stays where it was */
 description.findbar-label { order: 2; margin-inline-start: 8px !important; }
 [anonid='findbar-textbox-wrapper'] { order: 3; height: 100% !important; }
 /*
@@ -738,9 +746,20 @@ description.findbar-label:empty {
    separator-coloured border, 8px corners, and the same hover tint fading in
    on the same curve (180ms, Chrome's Material 3 easing; see "URL BAR HOVER
    TRANSITIONS"). Focused: the address bar's 2px focus ring, drawn the same
-   way (1px inside the edge, 1px outside). */
+   way (1px inside the edge, 1px outside).
+   Height: 28px like the address bar (--urlbar-height), with no padding
+   above or below the text. Firefox gives the field 4px top and bottom,
+   which cut the tall selection off (an input clips its text at the
+   padding), so the selection only looked tall in the address bar. The
+   line height fills the field, like the address bar's, so clicking
+   anywhere in it places the caret. */
 .findbar-textbox {
-	min-height: 29px !important;
+	height: 28px !important;
+	min-height: 28px !important;
+	max-height: 28px !important;
+	padding-block: 0 !important;
+	font-size: 1.15em !important; /* the address bar's size (Firefox makes it 1.15em on Windows) */
+	line-height: 26px !important; /* 28px minus the 1px border top and bottom */
 	background-color: var(--toolbar-field-background-color, color-mix(in srgb, currentColor 6%, transparent)) !important;
 	border: 1px solid var(--chrome-content-separator-color) !important;
 	border-radius: 8px !important;
@@ -868,9 +887,9 @@ findbar checkbox .checkbox-check {
     display: none !important;
 }
 
-/* Matches text alignment */
+/* Matches text alignment: 8px between the count and the field's focus ring */
 .found-matches {
-	padding-right: 5px !important;
+	padding-right: 11px !important;
     white-space: nowrap;
 }
 
@@ -2915,7 +2934,8 @@ toolbarbutton[part="scrollbutton-down"] {
 		}
 	}
 	/* Text field: like Helium's address bar. The same lift (no border),
-	   the same hover, and the softened accent for the focus ring. */
+	   the same hover, and the softened accent for the focus ring and the
+	   selected text. Same 28px height and 8px corners as everywhere else. */
 	.findbar-textbox {
 		background-color: var(--uc-he-raised) !important;
 		border-color: transparent !important;
@@ -2928,5 +2948,9 @@ toolbarbutton[part="scrollbutton-down"] {
 	findbar:focus-within .findbar-textbox {
 		background-color: var(--uc-he-raised) !important;
 		outline-color: var(--uc-he-accent) !important;
+	}
+	.findbar-textbox:not(:-moz-window-inactive)::selection {
+		background-color: color-mix(in srgb, var(--uc-he-accent) 78%, var(--color-violet-desaturated-10)) !important;
+		color: color-mix(in srgb, var(--uc-he-accent) 6%, black) !important;
 	}
 }
