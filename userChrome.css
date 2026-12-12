@@ -889,8 +889,42 @@ findbar checkbox .checkbox-check {
 
 /* Matches text alignment: 8px between the count and the field's focus ring */
 .found-matches {
-	padding-right: 8px !important;
+	padding-right: 10px !important;
     white-space: nowrap;
+}
+
+/* Bold numbers in the match count ("1 of 2 matches"): the label is one piece
+   of text, so it gets a font family made of two faces. Digits 0-9 come from
+   Segoe UI Bold, everything else from regular Segoe UI (both ship with
+   Windows). */
+@font-face {
+	font-family: "UcFindCount";
+	src: local("Segoe UI Bold"), local("SegoeUI-Bold");
+	unicode-range: U+0030-0039;
+	size-adjust: 108.33%; /* 1px bigger than the 12px label text (13 / 12) */
+}
+@font-face {
+	font-family: "UcFindCount";
+	src: local("Segoe UI"), local("SegoeUI");
+	unicode-range: U+0000-002F, U+003A-10FFFF;
+}
+.found-matches {
+	font-family: "UcFindCount", "Segoe UI", system-ui !important;
+}
+
+/* ── Find bar: wrapped-around cue ── */
+.browserContainer > findbar {
+	--uc-find-accent: var(--toolbar-field-border-color-focus, var(--focus-outline-color, AccentColor));
+}
+
+/* Wrapped around: when Next goes past the last match back to the first (or
+   Previous past the first), the count flashes in the accent colour and fades
+   back over 0.9s. Firefox marks this on its (hidden) status icon. */
+.findbar-container:has(.find-status-icon[status="wrapped"]) > .found-matches {
+	animation: uc-find-wrapped 900ms ease-out;
+}
+@keyframes uc-find-wrapped {
+	from { color: var(--uc-find-accent); }
 }
 
 /* Hide checkboxes on extra small window sizes */
@@ -2957,6 +2991,9 @@ toolbarbutton[part="scrollbutton-down"] {
 	findbar:focus-within .findbar-textbox {
 		background-color: var(--uc-he-raised) !important;
 		outline-color: var(--uc-he-accent) !important;
+	}
+	.browserContainer > findbar {
+		--uc-find-accent: var(--uc-he-accent);
 	}
 	.findbar-textbox:not(:-moz-window-inactive)::selection {
 		background-color: color-mix(in srgb, var(--uc-he-accent) 78%, var(--color-violet-desaturated-10)) !important;
