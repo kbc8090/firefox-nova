@@ -657,7 +657,7 @@ menuitem[disabled] {
 	margin: 2px 0px 0 5px !important;
 	transform-origin: top right;
 	border-radius: 10px !important;
-	padding-inline-start: 5px; /* empty find bar: the field's focus ring sits 7px from the left edge, the same as above and below it */
+	padding-inline-start: 6px; /* empty find bar: the field's focus ring sits 7px from the left edge, the same as above and below it */
 	/* 8px above and below the 28px text field. Firefox's are 6px around a
 	   32px row, so the field sat at the top of the row: 6px above, 10px below.
 	   Same total height as before (8 + 28 + 8 = 6 + 32 + 6). */
@@ -728,7 +728,7 @@ checkbox[anonid='highlight'] {
 }
 
 /* Explicit ordering */
-label.findbar-label { order: 1; margin-inline-start: 7px !important; } /* 7px + the find bar's 5px: the count stays where it was */
+label.findbar-label { order: 1; margin-inline-start: 5px !important; } /* 7px + the find bar's 5px: the count stays where it was */
 description.findbar-label { order: 2; margin-inline-start: 8px !important; }
 [anonid='findbar-textbox-wrapper'] { order: 3; height: 100% !important; }
 /*
@@ -889,7 +889,7 @@ findbar checkbox .checkbox-check {
 
 /* Matches text alignment: 8px between the count and the field's focus ring */
 .found-matches {
-	padding-right: 11px !important;
+	padding-right: 8px !important;
     white-space: nowrap;
 }
 
@@ -1717,6 +1717,8 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 		max-height: none !important;
 	}
 }
+
+
 
 /* Fix for v157 #urlbar-container height (padding-block refactor) */
 #urlbar-container {
@@ -2579,7 +2581,7 @@ toolbarbutton[part="scrollbutton-down"] {
 
 		/* Nova's Classic themes: address bar text moved toward white */
 		--uc-he-field-whiten: 60%;         /* 0% = the theme's own tinted text */
-		--uc-he-field-whiten-vibrant: 30%; /* the same, while the vibrant variant is on */
+		--uc-he-field-whiten-vibrant: 55%; /* the same, while the vibrant variant is on */
 
 		/* Vibrant variant (userChrome.ui-helium-mode-vibrant): Classic and
 		   add-on themes only */
@@ -2747,6 +2749,13 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]:not([multiselected]) {
 		outline-color: transparent !important;
+	}
+	/* Dragged tabs: the pills are see-through, so the tabs they pass over
+	   showed through. Blur what's behind a dragged pill (its own colour is
+	   unchanged: the blur is underneath, the pill's colour is painted on top).
+	   Firefox marks every tab being dragged with [dragtarget]. */
+	#tabbrowser-tabs[movingtab] .tabbrowser-tab[dragtarget] > .tab-stack > .tab-background {
+		backdrop-filter: blur(8px) !important;
 	}
 
 	/* ── Close and audio buttons: same as Chrome mode ── */
