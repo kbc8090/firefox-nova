@@ -1803,10 +1803,21 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 }
 
 /* Panel headers (the back arrow + title at the top of menu subviews):
-   a flat band of the panel's own text colour, so it suits every theme and
-   mode. Adjust the % for a stronger or fainter band. */
+   a top-down fade - the address bar's background colour (Helium mode: its
+   raised colour, which its address bar uses) at the top, fading out
+   toward the separator.
+   --uc-hdr-fade-color: the colour
+   --uc-hdr-fade-end: how far down it fades to nothing (100% = the
+     separator; lower ends it sooner) */
 .panel-header {
-	background: color-mix(in srgb, currentColor 8%, transparent) !important;
+	--uc-hdr-fade-color: var(--toolbar-field-background-color);
+	--uc-hdr-fade-end: 100%;
+	@media -moz-pref("userChrome.ui-helium-mode") {
+		--uc-hdr-fade-color: var(--uc-he-raised);
+	}
+	background: linear-gradient(to bottom,
+		var(--uc-hdr-fade-color),
+		transparent var(--uc-hdr-fade-end)) !important;
 	& > h1 {
 		font-size: 1.2em !important;
 	}
@@ -2904,7 +2915,7 @@ toolbarbutton[part="scrollbutton-down"] {
 
 		/* Accent colour (focus outline, selected text, highlighted result,
 		   add-on badges, tab spinner) */
-		--uc-he-accent-chroma: 0.72;       /* how much colour it keeps (1 = full, 0 = grey) */
+		--uc-he-accent-chroma: 0.76;       /* how much colour it keeps (1 = full, 0 = grey) */
 
 		/* Nova's Classic themes: address bar text moved toward white */
 		--uc-he-field-whiten: 60%;         /* 0% = the theme's own tinted text */
