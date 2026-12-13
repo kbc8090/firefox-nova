@@ -1802,22 +1802,35 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	--urlbar-container-padding-block: 3px !important; /* Adjust between 0px and 3px to set vertical height */
 }
 
+/* Panel headers (the back arrow + title at the top of menu subviews):
+   a flat band of the panel's own text colour, so it suits every theme and
+   mode. Adjust the % for a stronger or fainter band. */
 .panel-header {
-	background: linear-gradient(to bottom,
-	color-mix(in srgb, var(--tab-border-color-selected-leading, currentColor) 20%, transparent),
-	transparent) !important;
+	background: color-mix(in srgb, currentColor 8%, transparent) !important;
 	& > h1 {
 		font-size: 1.2em !important;
-		text-shadow: 1px 1px 2px black !important;
+	}
+	/* The separator under the header runs to the panel's edges (Firefox
+	   insets its line by the separator's side padding) */
+	& + toolbarseparator {
+		padding-inline: 0 !important;
 	}
 }
 
-:root[theme-effective-id^="nova-"] .panel-header {
-	background: linear-gradient(to bottom, color-mix(in srgb, var(--focus-outline-color) 18%, transparent), transparent) !important;
+/* Site information panel header: the panel's views are pulled up 2px
+   (margin-block: -2px on its multiview, further up), which hid the top
+   2px of the header and left the back button off-centre. 2px more padding
+   on top puts it back: 4px above and below the back button, 32px visible,
+   the same as other panels' headers (More Tools etc.) */
+#trustpanel-popup .panel-header {
+	padding-block-start: calc(var(--panel-menuitem-margin-inline) + 2px) !important;
 }
 
-#trustpanel-popup .panel-header > h1 {
-	padding-block: 4px !important;
+/* Site information panel: its in-card divider (under "Verified by ...") is a
+   border in Firefox's own neutral grey; give it the same colour as the
+   panel's other separators */
+#trustpanel-popup {
+	--trustpanel-card-divider-color: var(--chrome-content-separator-color, ThreeDShadow) !important;
 }
 
 /* Hide "Firefox is on guard / you're protected" text and the shield graphic. */
@@ -2891,7 +2904,7 @@ toolbarbutton[part="scrollbutton-down"] {
 
 		/* Accent colour (focus outline, selected text, highlighted result,
 		   add-on badges, tab spinner) */
-		--uc-he-accent-chroma: 0.66;       /* how much colour it keeps (1 = full, 0 = grey) */
+		--uc-he-accent-chroma: 0.72;       /* how much colour it keeps (1 = full, 0 = grey) */
 
 		/* Nova's Classic themes: address bar text moved toward white */
 		--uc-he-field-whiten: 60%;         /* 0% = the theme's own tinted text */
