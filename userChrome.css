@@ -2940,6 +2940,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		                                      of the toolbar text colour (Helium: 23%) */
 		--uc-he-gradient-dim: 25%;         /* default theme and Nova colour themes, dark mode:
 		                                      how much the gradient is darkened (0% = as is) */
+		--uc-he-gradient-dim-vibrant: 0%;  /* the same, while the vibrant variant is on */
 
 		/* Inside the tabs */
 		--uc-he-tab-pad-start: 6px;        /* favicon's distance from the pill's left edge
@@ -2989,8 +2990,9 @@ toolbarbutton[part="scrollbutton-down"] {
 	   Nova's Classic themes the address bar text is also whitened less
 	   (--uc-he-field-whiten-vibrant).
 	   Only for Nova's Classic themes and add-on themes: the default theme and
-	   the Nova colour themes keep plain Helium (their gradients already
-	   carry the colour, and the default has no coloured selected tab).
+	   the Nova colour themes have no coloured tabs or toolbars to mix toward
+	   (their colour is all in the gradient), so for them vibrant instead
+	   darkens the gradient less (--uc-he-gradient-dim-vibrant, further down).
 	   Setting: --uc-he-vibrance in the panel above. */
 	@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
 		:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) {
@@ -3025,9 +3027,16 @@ toolbarbutton[part="scrollbutton-down"] {
 	   An even layer of black over the toolbar area (an inset shadow paints
 	   above the toolbox's own background but under everything on it), on the
 	   default Nova theme and the Nova colour themes, dark mode only.
-	   Setting: --uc-he-gradient-dim in the panel above. */
+	   Settings: --uc-he-gradient-dim in the panel above, and
+	   --uc-he-gradient-dim-vibrant while the vibrant variant is on. */
+	:root {
+		--_uc-he-dim: var(--uc-he-gradient-dim);
+		@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
+			--_uc-he-dim: var(--uc-he-gradient-dim-vibrant);
+		}
+	}
 	:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
-		box-shadow: inset 0 0 0 100vmax light-dark(transparent, rgb(0 0 0 / var(--uc-he-gradient-dim))) !important;
+		box-shadow: inset 0 0 0 100vmax light-dark(transparent, rgb(0 0 0 / var(--_uc-he-dim))) !important;
 	}
 
 	/* ── Vibrant variant: background moved toward the nav bar colour ──
@@ -3048,7 +3057,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   use this one variable for their shadow). */
 	:root:is([theme-in-app], [theme-effective-id^="nova-"]) #urlbar {
 		--urlbar-background-box-shadow-open:
-			inset 0 0 0 100vmax light-dark(transparent, rgb(0 0 0 / var(--uc-he-gradient-dim))),
+			inset 0 0 0 100vmax light-dark(transparent, rgb(0 0 0 / var(--_uc-he-dim))),
 			rgba(0, 0, 0, 0.45) 0px 22px 36px 6px !important;
 		/* (The inset shadow stops inside the open box's 1px see-through
 		   border, so the undarkened gradient shows there as a faint light
