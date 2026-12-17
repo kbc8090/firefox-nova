@@ -2958,7 +2958,8 @@ toolbarbutton[part="scrollbutton-down"] {
 		--uc-he-accent-chroma: 0.75;       /* how much colour it keeps (1 = full, 0 = grey) */
 
 		/* Nova's Classic themes: address bar text moved toward white */
-		--uc-he-field-whiten: 60%;         /* 0% = the theme's own tinted text */
+		--uc-he-field-whiten: 60%;         /* 0% = the theme's own tinted text. Also used for
+		                                      panel and menu text (vibrant keeps those tinted) */
 		--uc-he-field-whiten-vibrant: 55%; /* the same, while the vibrant variant is on */
 
 		/* Vibrant variant (userChrome.ui-helium-mode-vibrant): Classic and
@@ -3238,6 +3239,19 @@ toolbarbutton[part="scrollbutton-down"] {
 			}
 			--toolbar-field-text-color: color-mix(in srgb, var(--uc-he-field-text-orig), white var(--_whiten)) !important;
 			--toolbar-field-text-color-focus: color-mix(in srgb, var(--uc-he-field-text-focus-orig), white var(--_whiten)) !important;
+		}
+
+		/* Panel and menu text (the main menu, Extensions, etc.), which these
+		   themes tint just as strongly: moved toward white by the same amount
+		   (toward black on a light theme, so it stays readable). The vibrant
+		   variant keeps the theme's own coloured text. */
+		--uc-he-panel-text-orig: var(--panel-text-color);
+		& panel {
+			--_pwhiten: var(--uc-he-field-whiten);
+			@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
+				--_pwhiten: 0%;
+			}
+			--panel-text-color: color-mix(in srgb, var(--uc-he-panel-text-orig), light-dark(black, white) var(--_pwhiten)) !important;
 		}
 	}
 
