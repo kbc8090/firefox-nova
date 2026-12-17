@@ -676,6 +676,14 @@ menuitem[disabled] {
     background-color: var(--lwt-accent-color, var(--toolbar-background-color)) !important;
 }
 
+/* The backdrop Firefox shows behind a tab's page until the page has painted
+   (Firefox uses the theme's new tab colour, which Classic themes set to their
+   toolbar colour): the tab bar colour instead, matching the Themed New Tab
+   page, so new tabs don't flash the toolbar colour first */
+:root {
+    --tabpanel-background-color: var(--lwt-accent-color, var(--toolbox-background-color)) !important;
+}
+
 /* =========================================================
    REFINED FINDBAR (Native Theme Variables & Instant States)
    ========================================================= */
@@ -1309,6 +1317,21 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	transition: none !important;
 }
 
+/* 4. New tabs: no spinner and no pop-in, the icon just appears (the Themed
+   New Tab page takes a moment longer to load than a plain page, which was
+   long enough for the spinner and pop-in to show) */
+.tabbrowser-tab[label="New Tab"] {
+	& .tab-throbber {
+		display: none !important;
+	}
+	& .tab-icon-image {
+		opacity: 1 !important;
+		transform: none !important;
+		clip-path: none !important;
+		transition: none !important;
+	}
+}
+
 /* Hide the native static hourglass icon when reduced motion is enabled */
 .tab-throbber[busy] {
 	background-image: none !important;
@@ -1359,9 +1382,25 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 			margin-inline-start 150ms cubic-bezier(0.2, 0, 0, 1),
 			opacity 100ms linear !important;
 	}
+}
 
-	/* Hide "Extension (Theme Tab)" while the address field is empty (the new tab page) */
-	.urlbar:has(.urlbar-input:placeholder-shown) #identity-box.extensionPage {
+/* New tab page from an extension (Themed New Tab): while the address field is
+   empty, show the magnifying glass like Firefox's own new tab, instead of the
+   extension's icon and name, and no shield. Real extension pages show their
+   address, so they keep the normal extension icon. */
+.urlbar:has(.urlbar-input:placeholder-shown):has(#identity-box.extensionPage) #trust-icon-container {
+	display: none !important;
+}
+.urlbar:has(.urlbar-input:placeholder-shown) #identity-box.extensionPage {
+	& > .identity-box-button {
+		background-color: transparent !important;
+		color: inherit !important;
+		padding-inline: var(--urlbar-icon-padding) !important;
+	}
+	& #identity-icon {
+		list-style-image: url("chrome://global/skin/icons/search-glass.svg") !important;
+	}
+	& #identity-icon-label {
 		display: none !important;
 	}
 }
@@ -2915,7 +2954,7 @@ toolbarbutton[part="scrollbutton-down"] {
 
 		/* Accent colour (focus outline, selected text, highlighted result,
 		   add-on badges, tab spinner) */
-		--uc-he-accent-chroma: 0.76;       /* how much colour it keeps (1 = full, 0 = grey) */
+		--uc-he-accent-chroma: 0.75;       /* how much colour it keeps (1 = full, 0 = grey) */
 
 		/* Nova's Classic themes: address bar text moved toward white */
 		--uc-he-field-whiten: 60%;         /* 0% = the theme's own tinted text */

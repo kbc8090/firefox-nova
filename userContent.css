@@ -6,15 +6,15 @@
 }
 
 @-moz-document url("about:newtab"), url("about:home") {
-  .personalize-button {
+  .personalizeButtonWrapper {
     opacity: 0 !important;
-    transition: opacity 0.15s ease !important;
+    transition: opacity 0.2s ease !important;
   }
 
-  .personalizeButtonWrapper:hover .personalize-button {
+  .personalizeButtonWrapper:is(:hover, :focus-within) {
     opacity: 1 !important;
   }
-  
+
   .wallpaper-attribution {
     display: none !important;
   }
