@@ -453,6 +453,27 @@
 	box-sizing: border-box !important;
 }
 
+/* GitHub bookmarks: Firefox keeps the dark logo it saved the first time, so
+   in dark mode flip it to white (bookmarks bar and bookmark menus). Matched
+   by the bookmark's address (Firefox gives each bookmark an image of
+   "page-icon:<its address>"). If Firefox ever saves the white logo, this
+   would turn it dark - delete the rule then. */
+@media (prefers-color-scheme: dark) {
+	.bookmark-item[image*="://github.com"] :is(.toolbarbutton-icon, .menu-icon, .menu-iconic-icon) {
+		filter: invert(1) !important;
+	}
+}
+/* The same in the History sidebar (its rows show the icon as a background
+   image whose address names the site) */
+@-moz-document url("chrome://browser/content/sidebar/sidebar-history.html"),
+               url("chrome://browser/content/sidebar/sidebar-bookmarks.html") {
+	@media (prefers-color-scheme: dark) {
+		.fxview-tab-row-favicon[style*="github.com"] {
+			filter: invert(1) !important;
+		}
+	}
+}
+
 /* Moves newtab button to the left by 1px
 #tabs-newtab-button {
 	margin-inline-start: 1px !important;
@@ -3241,12 +3262,13 @@ toolbarbutton[part="scrollbutton-down"] {
 			--toolbar-field-text-color-focus: color-mix(in srgb, var(--uc-he-field-text-focus-orig), white var(--_whiten)) !important;
 		}
 
-		/* Panel and menu text (the main menu, Extensions, etc.), which these
-		   themes tint just as strongly: moved toward white by the same amount
+		/* Panel and menu text (the main menu, Extensions, bookmark folders,
+		   right-click menus), which these themes tint just as strongly: the
+		   theme's panel text colour moved toward white by the same amount
 		   (toward black on a light theme, so it stays readable). The vibrant
 		   variant keeps the theme's own coloured text. */
 		--uc-he-panel-text-orig: var(--panel-text-color);
-		& panel {
+		& :is(panel, menupopup) {
 			--_pwhiten: var(--uc-he-field-whiten);
 			@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
 				--_pwhiten: 0%;
