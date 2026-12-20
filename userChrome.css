@@ -1549,7 +1549,9 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	   `border: 1px solid var(--panel-border-color)`, so we feed it a two-layer ring through the variables. */
 	@media not ((prefers-contrast) or (-moz-native-theme)) {
 		  :root:is([theme-in-app], :not([lwtheme])) menupopup, :root:is([theme-in-app], :not([lwtheme])) panel {
-			--_menu-base: var(--toolbox-bgcolor, var(--lwt-accent-color, Menu));
+			/* The sidebar colour too: add-on sidebars have their own copy of the
+			   context menu, in a document without the toolbox or tab colours */
+			--_menu-base: var(--toolbox-bgcolor, var(--lwt-accent-color, var(--sidebar-background-color, Menu)));
 			--_menu-lead: color-mix(in srgb, var(--toolbox-background-gradient-leading, var(--tab-border-color-selected-leading,
 			var(--_menu-base))) 56%, black);
 			--_menu-trail: color-mix(in srgb, var(--toolbox-background-gradient-trailing, var(--tab-border-color-selected-trailing, var(--_menu-base))) 66%, black);
@@ -1563,8 +1565,8 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 			  linear-gradient(var(--_menu-base), var(--_menu-base)) padding-box,
 			  linear-gradient(
 				96deg,
-				color-mix(in srgb, var(--tab-border-color-selected-leading) 66%, var(--_menu-base)) 20.68%,
-				color-mix(in srgb, var(--tab-border-color-selected-trailing) 66%, var(--_menu-base)) 79.34%
+				color-mix(in srgb, var(--tab-border-color-selected-leading, var(--_menu-base)) 66%, var(--_menu-base)) 20.68%,
+				color-mix(in srgb, var(--tab-border-color-selected-trailing, var(--_menu-base)) 66%, var(--_menu-base)) 79.34%
 			  ) border-box !important;
 		  }
 		/* A: the Nova look, defined once */
@@ -2093,8 +2095,13 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	}
 	:root[lwt-sidebar-highlight] {
 		--uc-sb-hl: rgb(from var(--lwt-sidebar-highlight-background-color) r g b / 1);
-		--uc-sb-ring-hl: oklch(from var(--uc-sb-hl) calc(l + var(--uc-sb-hl-lift)) c h);
-		--uc-sb-sel-hl: oklch(from var(--uc-sb-hl) calc(l + var(--uc-sb-hl-sel-lift)) c h);
+		/* Capped at the address bar's own lightness (ring 0.755, selection
+		   0.79, measured), so an already-light highlight - like HeliumFox
+		   Colors' accent - isn't lifted to white. Colour: the ring keeps
+		   Helium's accent strength (--uc-he-accent-chroma), the selection a
+		   little less, like the address bar's. */
+		--uc-sb-ring-hl: oklch(from var(--uc-sb-hl) min(calc(l + var(--uc-sb-hl-lift)), 0.755) calc(c * var(--uc-he-accent-chroma, 1)) h);
+		--uc-sb-sel-hl: oklch(from var(--uc-sb-hl) min(calc(l + var(--uc-sb-hl-sel-lift)), 0.79) calc(c * 0.75) h);
 		--uc-sb-sel-text-hl: oklch(from var(--uc-sb-hl) 0.25 min(calc(c * 0.6), 0.06) h);
 	}
 	#input[type="search"] {
@@ -2309,6 +2316,19 @@ toolbarbutton[part="scrollbutton-down"] {
 
 .titlebar-spacer[type="pre-tabs"] {
 	display: none !important;
+}
+
+/* Right-click menus in the Bookmarks sidebar and add-on sidebars (like
+   HeliumFox Colors). Both have their own copy of the menus, in pages
+   that get none of the theme's background colours, so they can't match
+   the browser's menus. Instead both get the same plain look: Firefox's
+   own default sidebar colour (white, or near-black on dark themes), so
+   the two at least match each other. */
+@-moz-document url("chrome://browser/content/places/bookmarksSidebar.xhtml"),
+               url("chrome://browser/content/webext-panels.xhtml") {
+	:root:root:root menupopup {
+		--panel-background-color: light-dark(white, rgb(28, 27, 34)) !important;
+	}
 }
 
 /* --------------------------------------------- Downloads/History/Bookmarks Window ----------------------------------------------- */
@@ -2582,6 +2602,81 @@ toolbarbutton[part="scrollbutton-down"] {
 		height: 28px !important;
 		min-height: 28px !important;
 		max-height: 28px !important;
+	}
+
+	/* Hovered tabs on Classic and add-on themes (HeliumFox Colors too): a
+	   tonal version of the theme's accent (its address bar focus colour),
+	   like Chrome's own themes, instead of a grey tint of the text colour.
+	   Dark: lightness 0.39 at 60% of the accent's colour (Chrome's teal
+	   theme measured 0.39 / 0.068); light: 0.88 at 35%. */
+	:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) {
+		--uc-tab-hover-tone: var(--toolbar-field-border-color-focus, var(--focus-outline-color));
+		--tab-background-color-hover: light-dark(
+			oklch(from var(--uc-tab-hover-tone) 0.88 calc(c * 0.35) h),
+			oklch(from var(--uc-tab-hover-tone) 0.39 calc(c * 0.6) h)) !important;
+	}
+
+	/* HeliumFox Colors shows as "ChromeFox Colors" in the Extensions menu
+	   (an add-on can't rename itself there, so the name is swapped here) */
+	/* The real name is hidden but keeps its place (size, padding, line), and
+	   the new one is drawn exactly over it */
+	[data-extensionid="heliumfox-colors@local"] .unified-extensions-item-name {
+		position: relative !important;
+		visibility: hidden !important;
+		&::before {
+			content: "ChromeFox Colors";
+			visibility: visible;
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-start: 0;
+			padding-inline-start: inherit;
+			white-space: nowrap;
+		}
+	}
+
+	/* ── Address bar, Chrome style ──
+	   30px tall (2px more than the normal 28px) with 2px more room above and
+	   below it (5px instead of 3px), fully round ends, no border (the fill
+	   covers the whole box, as in Helium mode); the focus ring stays.
+	   Open with results: 16px corners, like Chrome's results box. */
+	:root[uidensity="compact"], :root {
+		--urlbar-height: 30px !important;
+	}
+	#urlbar-container {
+		--urlbar-container-padding-block: 5px !important;
+	}
+	#urlbar, #searchbar {
+		--urlbar-background-border: var(--urlbar-input-container-border-width, 1px) solid transparent !important;
+	}
+	#urlbar:is([popover-open], [open]) {
+		--urlbarview-border-radius: 16px !important;
+	}
+	/* Closed: a pill (Firefox rounds the bar with the results' corner
+	   setting, which your file sets to 8px, so that's the one to change).
+	   The buttons inside it (site info, zoom, star...) round too. */
+	#urlbar:not([popover-open], [open]) {
+		--urlbar-background-border-radius: calc(var(--urlbar-height) / 2) !important;
+		--urlbar-border-radius: calc(var(--urlbar-height) / 2) !important;
+		--urlbar-inner-border-radius: 100px !important;
+	}
+	#navigator-toolbox #urlbar > .urlbar-background {
+		background-clip: border-box !important;
+	}
+	#searchbar {
+		--urlbar-border-radius: calc(var(--urlbar-height) / 2) !important;
+		border-color: transparent !important;
+	}
+	/* Tall selection grown with the bar: 1px more above and below the text,
+	   so it keeps the same gap to the bar's edges as at 28px */
+	@font-face {
+		font-family: "ChromeUrlbarTallSelection";
+		src: local("Segoe UI");
+		ascent-override: 118.2%;
+		descent-override: 48.2%;
+		line-gap-override: 0%;
+	}
+	#urlbar-input {
+		font-family: "ChromeUrlbarTallSelection", "Segoe UI", system-ui !important;
 	}
 
 	/* Selected tab: runs down to the nav bar with a flat bottom.
@@ -2953,7 +3048,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		/* Address bar while hovered (not clicked into). Replaces the lift, so
 		   it's the total. Helium's own hover layer (16% white dark, 6% black
 		   light) on top of a 15% / 6% bar would come to about 29% / 12%. */
-		--uc-he-field-hover-dark: 30%;     /* white on dark themes */
+		--uc-he-field-hover-dark: 26%;     /* white on dark themes */
 		--uc-he-field-hover-light: 12%;    /* black on light themes */
 
 		/* Background */
@@ -2976,7 +3071,7 @@ toolbarbutton[part="scrollbutton-down"] {
 
 		/* Accent colour (focus outline, selected text, highlighted result,
 		   add-on badges, tab spinner) */
-		--uc-he-accent-chroma: 0.75;       /* how much colour it keeps (1 = full, 0 = grey) */
+		--uc-he-accent-chroma: 0.86;       /* how much colour it keeps (1 = full, 0 = grey) */
 
 		/* Nova's Classic themes: address bar text moved toward white */
 		--uc-he-field-whiten: 60%;         /* 0% = the theme's own tinted text. Also used for
