@@ -335,8 +335,8 @@ user_pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 /** THEME ADJUSTMENTS ***/
 user_pref("widget.non-native-theme.scrollbar.style", 2);
 user_pref("widget.non-native-theme.use-theme-accent", true);
-user_pref("widget.non-native-theme.scrollbar.size.override", 12);
-user_pref("widget.non-native-theme.gtk.scrollbar.thumb-size", 0.8);
+user_pref("widget.non-native-theme.scrollbar.size.override", 16);
+user_pref("widget.non-native-theme.gtk.scrollbar.thumb-size", 0.78);
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 user_pref("svg.context-properties.content.enabled", true);
 user_pref("layout.css.color-mix.enabled", true);
@@ -346,7 +346,7 @@ user_pref("browser.display.focus_ring_style", 0);
 user_pref("browser.display.focus_ring_width", 0);
 user_pref("layout.css.prefers-color-scheme.content-override", 2);
 user_pref("browser.privateWindowSeparation.enabled", false); // WINDOWS
-user_pref("ui.prefersReducedMotion", 1);
+user_pref("ui.prefersReducedMotion", 0);
 user_pref("ui.tooltip.delay_ms", 750);
 user_pref("ui.key.menuAccessKeyFocuses", false);
 
