@@ -75,7 +75,7 @@ const PANEL = [
     shown: win => !!colorsSidebar(win),
     run: win => win.SidebarController.toggle(colorsSidebar(win)),
   },
-  { label: 'Soft gradient on selected tab', pref: BLEND, shown: () => look() === CHROME },
+  { label: 'Gradient on selected tab', pref: BLEND, shown: () => look() === CHROME },
   { label: 'Vibrant colors', pref: VIBRANT, shown: () => look() === HELIUM },
   { label: 'Loading spinner', current: spinner, choices: [['Firefox', ''], ['Chrome', CHROME_SPINNER], ['Edge', EDGE_SPINNER]] },
   { label: 'Rounded frame', pref: FRAME },
