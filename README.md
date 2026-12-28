@@ -219,6 +219,7 @@ Firefox stops a dragged tab at the + button. With this script you can drag it al
 
 - **Smoother with fast mice:** Firefox redoes the tab strip every time the mouse reports, which can be 1000 times a second. The script does it once per frame.
 - **Works by itself,** with or without this `userChrome.css`. You don't need to turn off the drag overshoot.
+- **Closing half of a split view:** the other tabs keep their size. Firefox would shrink them all to half a tab until the mouse leaves the strip.
 - **Keep Firefox's own limits:** pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's full enough to scroll.
 
 ### Theme Everywhere
@@ -320,6 +321,7 @@ The goal is that any theme looks intentional, with no stray Windows accent color
 - **Pinned tabs:** 40px wide with centered icons.
 - **Close buttons:** only shown on the selected and hovered tabs, with a smaller click target. They stay usable on very narrow tabs.
 - **Split view:** the two tabs line up with the others and show the way each browser draws them: one merged tab with two titles in Chrome mode, two pills side by side in Helium mode, and one box around the pair in the default mode.
+- **Vertical tabs:** Firefox's own layout with 8px corners, and in Helium mode the same pills as the normal tab strip.
 - **Tab label:** the "Playing" / "Muted" text is hidden, and unselected tabs have slightly dimmer text.
 - **Loading:** see [Loading spinner](#loading-spinner). When a page finishes, its icon pops in with a small bounce.
 - **Tooltips:** tab tooltips and hover previews are hidden.

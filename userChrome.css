@@ -262,7 +262,9 @@
 	display: none !important;
  }
 
-.tabbrowser-tab {
+/* :where(...) limits a rule to the normal tab strip without making it any stronger, so
+   everything below still overrides it. Vertical tabs have their own section. */
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab {
 	margin-top: -1px !important;
 	padding: 0 2px !important;
 }
@@ -271,8 +273,8 @@
 
 /* --- THE DRAG HEIGHT & CLEARANCE FIX --- */
 /* 1. Increased parent height to 30px to guarantee ample vertical padding under the tabs */
-#tabbrowser-tabs,
-#tabbrowser-tabs[movingtab] {
+#tabbrowser-tabs:where([orient="horizontal"]),
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] {
 	margin-inline-start: 1px !important;
     --tab-min-height: 27px !important;
     height: 32px !important;
@@ -288,8 +290,8 @@
 }
 
 /* 2. Keep the dragged tab background identical at 22px (26px tab - 4px margin) */
-.tabbrowser-tab[dragging="true"] .tab-background,
-.tabbrowser-tab[movingtab] .tab-background {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab[dragging="true"] .tab-background,
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab[movingtab] .tab-background {
     height: 22px !important;
     min-height: 22px !important;
     max-height: 22px !important;
@@ -297,7 +299,7 @@
 }
 
 /* 1. Increased bottom margin to 4px to lift the tabs away from the nav-bar */
-.tab-background {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tab-background {
 	margin-bottom: 4px !important;
     border-radius: 8px !important; 
 }
@@ -383,7 +385,7 @@
 }
 
 /* Lock the text container's layout properties so it doesn't shift on hover */
-.tabbrowser-tab:hover .tab-label-container {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab:hover :where(#tabbrowser-tabs[orient="horizontal"]) .tab-label-container {
     --tab-label-mask-size: 1em !important;
     padding-inline-end: 0px !important;
     margin-inline-end: 0px !important;
@@ -395,7 +397,7 @@
 } */
 
 /* 1. Shrink the invisible bounding box (the touch target/blank space) */
-.tab-close-button {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tab-close-button {
     padding: 4px !important;               /* Strip the blank space entirely */
     width: 20px !important;                /* Hard lock the container's width */
     height: 20px !important;               /* Hard lock the container's height */
@@ -405,7 +407,7 @@
 }
 
 /* 2. Force the vertical alignment of the tab content */
-.tab-content {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tab-content {
     display: flex !important;
     align-items: center !important;
     /* This pushes the text down. Adjust to 2px if you need it lower, or 0px if too low */
@@ -414,7 +416,7 @@
 }
 
 /* 3. Keep the text label container locked and centered */
-.tab-label-container {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tab-label-container {
     --tab-label-mask-size: 1em !important;
     padding-inline-end: 0px !important;
     display: flex !important;
@@ -1116,33 +1118,33 @@ findbar checkbox .checkbox-check {
    Tab Separators - Pseudo-Element Method (Supports 700ms Fade)
    ========================================================================== */
 
-.tabbrowser-tab[pinned] {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab[pinned] {
 	width: 40px !important; /* Default is ~36px-40px; increase to 44px-50px for more room */
 }
 
-.tabbrowser-tab[pinned] .tab-label-container {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab[pinned] .tab-label-container {
 	display: none !important;
 }
 
 /* Center the favicon perfectly on widened pinned tabs */
-.tabbrowser-tab[pinned] .tab-content {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab[pinned] .tab-content {
 	justify-content: center !important;
 	padding-inline: 0 !important;
 }
 
 /* Remove the leftover spacing meant for the text label */
-.tabbrowser-tab[pinned] :is(.tab-icon-image, .tab-throbber) {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab[pinned] :is(.tab-icon-image, .tab-throbber) {
 	margin-inline: 0 !important;
 }
 
 /* Allow pinned tabs and container to render overflow separators */
-#pinned-tabs-container,
-.tabbrowser-tab[pinned] {
+#pinned-tabs-container:where([orient="horizontal"]),
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab[pinned] {
 	overflow: visible !important;
 }
 
 /* Overflowing strip: keep the pinned/normal divider visible, except when the pinned tab itself is hovered or selected */
-#pinned-tabs-container:has(~ #tabbrowser-arrowscrollbox[overflowing]) > .tabbrowser-tab:last-of-type:not([selected], [multiselected], :hover)::after {
+#pinned-tabs-container:where([orient="horizontal"]):has(~ #tabbrowser-arrowscrollbox[overflowing]) > .tabbrowser-tab:last-of-type:not([selected], [multiselected], :hover)::after {
 	opacity: 1 !important;
 	transition: none !important;
 }
@@ -1153,7 +1155,7 @@ findbar checkbox .checkbox-check {
    high). If you change the strip height, move this by half as much. */
 
 /* 1. Base / Inactive State: Smooth 700ms fade back in */
-.tabbrowser-tab::after {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab::after {
 	content: "" !important;
 	display: block !important;
 	position: absolute !important;
@@ -1168,84 +1170,34 @@ findbar checkbox .checkbox-check {
 }
 
 /* 2. Keep the previous tab's separator hidden while the next tab is closing */
-.tabbrowser-tab:is([selected], [multiselected], :hover)::after,
-.tabbrowser-tab:has(+ .tabbrowser-tab:is([selected], [multiselected], :hover, :not([fadein])))::after {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab:is([selected], [multiselected], :hover)::after,
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab:has(+ .tabbrowser-tab:is([selected], [multiselected], :hover, :not([fadein])))::after {
 	opacity: 0 !important;
 	transition: none !important;
 }
 
 /* 2. Active Interaction State: Instant snap-out (no transition) */
-.tabbrowser-tab:is([selected], [multiselected], :hover)::after,
-.tabbrowser-tab:has(+ .tabbrowser-tab:is([selected], [multiselected], :hover))::after {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab:is([selected], [multiselected], :hover)::after,
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab:has(+ .tabbrowser-tab:is([selected], [multiselected], :hover))::after {
 	opacity: 0 !important;
 	transition: none !important;
 }
 
-#tabbrowser-tabs:has(#tabbrowser-arrowscrollbox > :first-child:is([selected], [multiselected], tab-split-view-wrapper[hasactivetab], :hover, .tabbrowser-tab:not([fadein]))) .tabbrowser-tab[pinned]:last-of-type::after {
+#tabbrowser-tabs:where([orient="horizontal"]):has(#tabbrowser-arrowscrollbox > :first-child:is([selected], [multiselected], tab-split-view-wrapper[hasactivetab], :hover, .tabbrowser-tab:not([fadein]))) .tabbrowser-tab[pinned]:last-of-type::after {
 	opacity: 0 !important;
 	transition: none !important;
 }
 
 /* Nudge the final separator left, but explicitly ignore pinned tabs
-.tabbrowser-tab:not([pinned]):last-of-type::after {
+:where(#tabbrowser-tabs[orient="horizontal"]) .tabbrowser-tab:not([pinned]):last-of-type::after {
   transform: translateX(-2px) !important;
 } */
 
-tab-split-view-wrapper{
-	background-size: 1px 100%;
-}
-@media -moz-pref("sidebar.verticalTabs") {
-	#tabbrowser-tabs {
-		--uc-vertical-tabs-expanded-separator: linear-gradient(to right,
-		  transparent 10cqw,
-		  color-mix(in srgb, currentColor 30%, transparent) 10cqw,
-		  color-mix(in srgb, currentColor 30%, transparent) 90cqw,
-		  transparent 90cqw) !important;
-	}
-	:where(.tabbrowser-tab) {
-		background-image: linear-gradient(color-mix(in srgb, currentColor 20%, transparent));
-		background-size: 60% 1px;
-		background-position-x: center;
-	}
-	:where(#tabbrowser-tabs[expanded] .tabbrowser-tab) {
-		background-image: var(--uc-vertical-tabs-expanded-separator);
-		background-size: 90cqw 1px;
-	}
-	#tabbrowser-tabs[expanded] > #pinned-tabs-container > .tabbrowser-tab {
-		background-image: none;
-	}
-	tab-split-view-wrapper {
-		background-size: 90cqw 1px;
-	}
-	#tabbrowser-tabs[expanded] tab-split-view-wrapper >.tabbrowser-tab:last-child {
-		background-size: 90cqw 1px;
-		background-image: var(--uc-vertical-tabs-expanded-separator);
-		@container vertical-tabs-container (min-width: 210px) {
-			background-size: inherit;
-		}
-	}
-}
-
-tab-split-view-wrapper > .tabbrowser-tab{
-	background-size: inherit;
-}
-
-tab-split-view-wrapper > .tabbrowser-tab:last-child{
-	background-image: none;
-}
-
-tab-group > slot + :is(tab-split-view-wrapper,.tabbrowser-tab),
-tab-group[collapsed] + :is(tab-split-view-wrapper,.tabbrowser-tab),
-:is(tab-split-view-wrapper,.tabbrowser-tab):is([selected],[multiselected],[hasactivetab],:hover),
-:is(tab-split-view-wrapper,.tabbrowser-tab):is([selected],tab[multiselected],[hasactivetab],:hover) + :is(tab-split-view-wrapper,.tabbrowser-tab),
-tab-split-view-wrapper:has( > [multiselected]:last-child) + :is(tab-split-view-wrapper,.tabbrowser-tab),
-tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab]) + vbox) + :is(tab-split-view-wrapper,.tabbrowser-tab),
-#pinned-tabs-container > :first-child,
-#pinned-tabs-container:empty ~ arrowscrollbox > :first-child,
-#tabbrowser-arrowscrollbox[overflowing] > :first-child,
-#pinned-tabs-container:has( > :last-child:is(:hover,[selected],[multiselected])) ~ arrowscrollbox > :first-child,
-#vertical-pinned-tabs-splitter:not([hidden]) ~ arrowscrollbox[orient="vertical"] > :first-child {
-	background-size: 0 0;
+/* ── Vertical tabs ──
+   Firefox's own layout, with this theme's 8px corners. The sizes and separators
+   above are for the normal tab strip and don't apply here. */
+#tabbrowser-tabs[orient="vertical"] {
+	--tab-border-radius: 8px !important;
 }
 
 /* ── Split view: two tabs that share one place in the tab strip ──
@@ -1339,9 +1291,9 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 		> .tabbrowser-tab > .tab-stack > .tab-background {
 			margin-top: var(--tab-margin-block) !important;
 		}
-		/* Icon and close button as far from the edges as in a normal tab (Firefox: 2px more) */
+		/* Icon and close button as far from the edges as in a normal tab in any density (Firefox: 2px more) */
 		> .tabbrowser-tab > .tab-stack > .tab-content {
-			padding-inline: 8px !important;
+			padding-inline: var(--tab-padding-inline) !important;
 		}
 		> .tabbrowser-tab:first-child {
 			padding-inline: 2px 0 !important;
@@ -1361,8 +1313,8 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 
 /* Dragging right: each tab sliding left carries its own left-edge separator.
    left: -1px lands on the same pixel as the previous tab's ::after */
-#tabbrowser-tabs[movingtab] [dragtarget] ~ .tabbrowser-tab[style*="translateX("]::before,
-#tabbrowser-tabs[movingtab] [dragtarget] ~ tab-split-view-wrapper[style*="translateX("] > .tabbrowser-tab:first-child::before {
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] [dragtarget] ~ .tabbrowser-tab[style*="translateX("]::before,
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] [dragtarget] ~ tab-split-view-wrapper[style*="translateX("] > .tabbrowser-tab:first-child::before {
 	content: "" !important;
 	display: block !important;
 	position: absolute !important;
@@ -1375,35 +1327,35 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 }
 
 /* Dragging left: the shifted tab now right of the dragged tab shows its separator */
-#tabbrowser-tabs[movingtab] .tabbrowser-tab:not([dragtarget])[style*="translateX("]:has(+ [dragtarget])::after,
-#tabbrowser-tabs[movingtab] tab-split-view-wrapper:not([dragtarget])[style*="translateX("]:has(+ [dragtarget]) > .tabbrowser-tab:last-child::after {
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] .tabbrowser-tab:not([dragtarget])[style*="translateX("]:has(+ [dragtarget])::after,
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] tab-split-view-wrapper:not([dragtarget])[style*="translateX("]:has(+ [dragtarget]) > .tabbrowser-tab:last-child::after {
 	opacity: 1 !important;
 	transition: none !important;
 }
 
 /* Dragging right: the tab standing still before the dragged tab */
-#tabbrowser-tabs[movingtab] .tabbrowser-tab:has(+ [dragtarget] + [style*="translateX("])::after,
-#tabbrowser-tabs[movingtab] tab-split-view-wrapper:has(+ [dragtarget] + [style*="translateX("]) > .tabbrowser-tab:last-child::after,
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] .tabbrowser-tab:has(+ [dragtarget] + [style*="translateX("])::after,
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] tab-split-view-wrapper:has(+ [dragtarget] + [style*="translateX("]) > .tabbrowser-tab:last-child::after,
 /* Dragging right: every tab sliding left (the next tab's ::before replaces it,
    and the last one is touching the dragged tab) */
-#tabbrowser-tabs[movingtab] [dragtarget] ~ .tabbrowser-tab[style*="translateX("]::after,
-#tabbrowser-tabs[movingtab] [dragtarget] ~ tab-split-view-wrapper[style*="translateX("] > .tabbrowser-tab:last-child::after,
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] [dragtarget] ~ .tabbrowser-tab[style*="translateX("]::after,
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] [dragtarget] ~ tab-split-view-wrapper[style*="translateX("] > .tabbrowser-tab:last-child::after,
 /* Dragging left: the unshifted tab just before the shifted ones */
-#tabbrowser-tabs[movingtab] .tabbrowser-tab:not([style*="translateX("]):has(+ :not([dragtarget])[style*="translateX("])::after,
-#tabbrowser-tabs[movingtab] tab-split-view-wrapper:not([style*="translateX("]):has(+ :not([dragtarget])[style*="translateX("]) > .tabbrowser-tab:last-child::after {
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] .tabbrowser-tab:not([style*="translateX("]):has(+ :not([dragtarget])[style*="translateX("])::after,
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] tab-split-view-wrapper:not([style*="translateX("]):has(+ :not([dragtarget])[style*="translateX("]) > .tabbrowser-tab:last-child::after {
 	opacity: 0 !important;
 	transition: none !important;
 }
 
 /* Drop: hand back to the normal separators on the same pixel, with no fade-in */
-#tabbrowser-tabs:has(.tabbrowser-tab[tabdrop-samewindow]) .tabbrowser-tab::after {
+#tabbrowser-tabs:where([orient="horizontal"]):has(.tabbrowser-tab[tabdrop-samewindow]) .tabbrowser-tab::after {
 	transition: none !important;
 }
 
 /* Tabs to the left of the dragged tab (at home, or sliding back home after you
    change direction) carry their own left-edge separator, so a tab sliding back
    brings it along instead of it popping in at the end */
-#tabbrowser-tabs[movingtab] .tabbrowser-tab:not([selected], [multiselected]) + .tabbrowser-tab:not([selected], [multiselected], [style*="translateX("]):has(~ [dragtarget])::before {
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] .tabbrowser-tab:not([selected], [multiselected]) + .tabbrowser-tab:not([selected], [multiselected], [style*="translateX("]):has(~ [dragtarget])::before {
 	content: "" !important;
 	display: block !important;
 	position: absolute !important;
@@ -1416,26 +1368,26 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 }
 
 /* ...and hide the static separator each of those replaces */
-#tabbrowser-tabs[movingtab] .tabbrowser-tab:has(+ .tabbrowser-tab:not([style*="translateX("]) ~ [dragtarget])::after {
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] .tabbrowser-tab:has(+ .tabbrowser-tab:not([style*="translateX("]) ~ [dragtarget])::after {
 	opacity: 0 !important;
 	transition: none !important;
 }
 
 /* Dragging your first normal tab right: the tab sliding into first place gets no
    sliding separator (it would be cut off on its last pixel)... */
-#tabbrowser-tabs[movingtab] #tabbrowser-arrowscrollbox > .tabbrowser-tab[dragtarget]:first-of-type + .tabbrowser-tab[style*="translateX("]::before {
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] #tabbrowser-arrowscrollbox > .tabbrowser-tab[dragtarget]:first-of-type + .tabbrowser-tab[style*="translateX("]::before {
 	display: none !important;
 }
 
 /* ...the pinned divider just shows up right away instead */
-#tabbrowser-tabs[movingtab]:has(#tabbrowser-arrowscrollbox > .tabbrowser-tab[dragtarget]:first-of-type + .tabbrowser-tab[style*="translateX("]) #pinned-tabs-container > .tabbrowser-tab:last-of-type:not([selected], [multiselected])::after {
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab]:has(#tabbrowser-arrowscrollbox > .tabbrowser-tab[dragtarget]:first-of-type + .tabbrowser-tab[style*="translateX("]) #pinned-tabs-container > .tabbrowser-tab:last-of-type:not([selected], [multiselected])::after {
 	opacity: 1 !important;
 	transition: none !important;
 }
 
 /* Dragging a tab into first place: your first tab slides out of the way, so the
    pinned divider would sit right next to the dragged tab. Hide it (not when overflowing) */
-#tabbrowser-tabs[movingtab]:has(#tabbrowser-arrowscrollbox:not([overflowing]) > .tabbrowser-tab:first-of-type:not([dragtarget])[style*="translateX("]) #pinned-tabs-container > .tabbrowser-tab:last-of-type::after {
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab]:has(#tabbrowser-arrowscrollbox:not([overflowing]) > .tabbrowser-tab:first-of-type:not([dragtarget])[style*="translateX("]) #pinned-tabs-container > .tabbrowser-tab:last-of-type::after {
 	opacity: 0 !important;
 	transition: none !important;
 }
@@ -1677,7 +1629,7 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 }
 
 /* 3. Force the close button to show on the selected tab even if not hovered */
-.tabbrowser-tab[selected]:not([pinned]) .tab-close-button {
+:where(#tabbrowser-tabs:is([orient="horizontal"], [expanded])) .tabbrowser-tab[selected]:not([pinned]) .tab-close-button {
     display: flex !important;
     opacity: 1 !important;
     visibility: visible !important;
@@ -2519,10 +2471,13 @@ tab-split-view-wrapper[tabdrop-samewindow][hasactivetab] {
 }
 
 
-/* Firefox draws a full-height line at the end of a tab strip that's scrolled. Never while the tabs all fit */
-:is(#tabbrowser-arrowscrollbox, #pinned-tabs-container)[orient="horizontal"]:not([overflowing])::part(overflow-start-indicator),
-:is(#tabbrowser-arrowscrollbox, #pinned-tabs-container)[orient="horizontal"]:not([overflowing])::part(overflow-end-indicator) {
-	visibility: hidden !important;
+/* Firefox draws a full-height line at either end of a tab strip that's scrolled, and sometimes leaves one
+   there when the tabs all fit. Not then. The lines are in the shadow DOM too, so this goes by variable. */
+:is(#tabbrowser-arrowscrollbox, #pinned-tabs-container)[orient="horizontal"]:not([overflowing]) {
+	--uc-strip-end-line: hidden;
+}
+spacer:is([part="overflow-start-indicator"], [part="overflow-end-indicator"]) {
+	visibility: var(--uc-strip-end-line, inherit) !important;
 }
 
 /* Strip catch-up after closing */
@@ -4311,6 +4266,21 @@ toolbarbutton[part="scrollbutton-down"] {
 	tab-split-view-wrapper:is([dragtarget], [tabdrop-samewindow]) .tab-background,
 	.tabbrowser-tab[tabdrop-samewindow] > .tab-stack > .tab-background:is([selected], [multiselected]) {
 		backdrop-filter: blur(8px) !important;
+	}
+
+	/* ── Vertical tabs: the same pills ── */
+	#tabbrowser-tabs[orient="vertical"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] *):not([multiselected]) {
+		background: var(--uc-he-raised) !important;
+		border-color: transparent !important;
+		outline-color: transparent !important;
+		box-shadow: none !important;
+	}
+	#tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:hover > .tab-stack > .tab-background:not([selected], [multiselected], tab-split-view-wrapper *),
+	#tabbrowser-tabs[orient="vertical"] tab-split-view-wrapper:not([hasactivetab]):hover {
+		background: var(--uc-he-hovered) !important;
+	}
+	#tabbrowser-tabs[orient="vertical"] tab-split-view-wrapper[hasactivetab] {
+		background: none !important;
 	}
 
 	/* ── Close and audio buttons: same as Chrome mode ── */
