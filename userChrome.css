@@ -4412,18 +4412,19 @@ toolbarbutton[part="scrollbutton-down"] {
 /* =========================================================
    EDGE-STYLE PAGE FRAME (userChrome.ui-rounded-corners)
    =========================================================
-   The page sits in a rounded frame, measured from Edge itself: a 3px gap on
-   the left, right and bottom in the nav bar's colour, a 1px line around the
-   page and 8px corners. Use it with margin-scrollbar.uc.js, which lets you
-   grab the scrollbar and wheel-scroll from the gap. The script has no toggle
-   of its own: with this off there is no gap, so it does nothing.
+   The page sits in a rounded frame, modelled on Edge's: a 4px gap on
+   the left, right and bottom in the nav bar's colour (Edge's is 3px), a 1px
+   line around the page and 8px corners. Use it with margin-scrollbar.uc.js,
+   which lets you grab the scrollbar and wheel-scroll from the gap. The script
+   has no toggle of its own: with this off there is no gap, so it does nothing.
    Off in fullscreen and in popup windows. Split view keeps Firefox's own
    frames around each page. */
 @media -moz-pref("userChrome.ui-rounded-corners") {
 	:root:not([inFullscreen], [inDOMFullscreen], [mini-window], [chromehidden~="toolbar"]) {
-		/* Settings (Edge's values) */
-		--uc-frame-gap: 3px;
-		--uc-frame-radius: 8px;
+		/* Settings */
+		--uc-frame-gap: 4px;     /* Edge's is 3px */
+		--uc-frame-radius: 8px;  /* one size for all four corners: with mixed sizes, white can
+		                            show at the corners of dark pages */
 
 		/* The colour of the gap: the same layer the nav bar puts over the
 		   window's own background, so gradients line up too */

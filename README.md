@@ -448,7 +448,7 @@ Confirm boxes, website prompts, sign-in boxes, the bookmark dialogs, "Delete bro
 
 ## Rounded page frame
 
-Turned on with `userChrome.ui-rounded-corners` (see [Options](#options)). The page sits in a rounded frame measured from Edge: a 3px gap on the left, right and bottom, a 1px line around the page and 8px corners. You can see it in both big screenshots at the top.
+Turned on with `userChrome.ui-rounded-corners` (see [Options](#options)). The page sits in a rounded frame modelled on Edge's: a 4px gap on the left, right and bottom (Edge's is 3px), a 1px line around the page and 8px corners. You can see it in both big screenshots at the top.
 
 - **Color:** the gap continues the nav bar's color (or Helium mode's background), gradients included.
 - **Scrolling:** add [Margin Scrollbar](#margin-scrollbar) so you can still grab the scrollbar from the window's edge.
@@ -457,7 +457,7 @@ Turned on with `userChrome.ui-rounded-corners` (see [Options](#options)). The pa
 
 | Variable | Default | What it changes |
 |---|---|---|
-| `--uc-frame-gap` | 3px | Width of the gap |
+| `--uc-frame-gap` | 4px | Width of the gap (Edge's is 3px) |
 | `--uc-frame-radius` | 8px | Roundness of the page's corners |
 | `--uc-frame-line` | nav bar color + 14% white | The line around the page. Raise the percentage if it's hard to see next to grey sites. (Helium mode sets its own.) |
 
