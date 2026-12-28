@@ -219,7 +219,8 @@ Firefox stops a dragged tab at the + button. With this script you can drag it al
 
 - **Smoother with fast mice:** Firefox redoes the tab strip every time the mouse reports, which can be 1000 times a second. The script does it once per frame.
 - **Works by itself,** with or without this `userChrome.css`. You don't need to turn off the drag overshoot.
-- **No wasted page picture:** Firefox makes a small picture of the page for every drag, even with `nglayout.enable_drag_images` off, where it's never shown. Then the script skips it.
+- **The tab follows the mouse right away.** Firefox hands every dragged tab to Windows' drag and drop, which takes a moment to start, so in a quick drag the tab stood still and then jumped. Over the tab strip and the address bar's row, the script now moves the tab itself. Pull it further out and Windows takes over, so you can still drop it in another window or make a new one. Tab groups, several tabs at once, vertical tabs, a full tab strip and dragging with Ctrl held down still go through Windows.
+- **No wasted page picture:** Firefox makes a small picture of the page for every drag. The script only lets it when that picture can be seen: outside the tab strip, with `nglayout.enable_drag_images` on.
 - **Closing half of a split view:** the other tabs keep their size. Firefox would shrink them all to half a tab until the mouse leaves the strip.
 - **Keep Firefox's own limits:** pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's full enough to scroll.
 

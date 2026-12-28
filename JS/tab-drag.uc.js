@@ -17,10 +17,17 @@
 // One thing about closing: when you close a tab with the mouse, Firefox keeps every tab as wide as the one
 // you closed until the mouse leaves. Half of a split view is half a tab, so all your tabs would shrink. Not then.
 //
+// Firefox also hands every dragged tab to Windows' drag and drop, which takes a moment to get going. In a
+// quick drag the tab stood still for that long and then jumped. Here the tab follows the mouse itself for as
+// long as it's over the tab strip or the address bar's row, like in Chrome. Pull it further out and Windows
+// takes over, so you can still drop it in another window or make a new one.
+//
 // Firefox also makes a small picture of the page at the start of every drag, to show beside the mouse.
-// With nglayout.enable_drag_images off it's never shown but still made, so then this skips it.
+// It's only made here when it can be seen: outside the tab strip, with nglayout.enable_drag_images on.
 //
 // Not stretched: pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's already full.
+// Windows still does the whole drag for vertical tabs, right-to-left layouts, a full tab strip, tab groups,
+// several tabs at once, and with Ctrl held down (which copies the tab).
 // If an update changes the parts of Firefox this needs, it does nothing.
 
 (function () {
@@ -50,7 +57,7 @@
   const { PageThumbs } = ChromeUtils.importESModule('resource://gre/modules/PageThumbs.sys.mjs');
   if (typeof start === 'function' && typeof PageThumbs?.captureToCanvas === 'function') {
     drag.startTabDrag = function (...args) {
-      if (Services.prefs.getBoolPref('nglayout.enable_drag_images', true)) return start.apply(this, args);
+      if (!direct && Services.prefs.getBoolPref('nglayout.enable_drag_images', true)) return start.apply(this, args);
       const capture = PageThumbs.captureToCanvas;
       PageThumbs.captureToCanvas = () => new Promise(() => {}); // a picture that never comes
       try {
@@ -70,6 +77,10 @@
   let waiting = null;    // the latest mouse position, and the frame that's going to use it
   let dropping = false;  // in the middle of a drop
   let settling = null;   // the slide back: the frame it starts in, then its animation
+  let direct = null;     // a drag that goes by the mouse: the tab, and what Firefox thinks is being dragged
+  let handing = null;    // the tab that's being handed over to Windows
+  let pressing = false;  // in the middle of the extra mouse press that needs
+  let released = false;  // a tab was just let go, and the click that comes with it is still to come
 
   const rect = el => el.getBoundingClientRect();
   // A tab group is dragged by its label, and Firefox moves the box around that
@@ -205,4 +216,162 @@
     const mine = settling = { animation };
     animation.onfinish = () => { if (settling === mine) settling = null; };
   }
+
+  // ── Following the mouse, without Windows' drag and drop ──
+
+  const REACH = 40; // how far below the tab strip a tab still follows, in pixels: the address bar's row
+  const { handle_dragstart: dragstart, handle_dragend: dragend, _getDragTarget: targetOf } = drag;
+  if (![dragstart, dragend, targetOf, start, window.synthesizeMouseEvent].every(method => typeof method === 'function')) return;
+
+  // Firefox's drag code gets its tab from a DataTransfer, and a real one only works in a real drag
+  function makeTransfer() {
+    const items = [];
+    return {
+      dropEffect: 'move',
+      mozUserCancelled: false,
+      get mozItemCount() { return items.length; },
+      mozSetDataAt(type, value, index) { (items[index] ??= new Map()).set(type, value); },
+      mozGetDataAt: (type, index) => items[index]?.get(type) ?? null,
+      mozTypesAt: index => [...(items[index]?.keys() ?? [])],
+      setDragImage() {},
+      updateDragImage() {},
+      addElement() {},
+    };
+  }
+
+  const asDrag = (event, dataTransfer) => ({
+    dataTransfer,
+    target: event.target, originalTarget: event.originalTarget, relatedTarget: null,
+    screenX: event.screenX, screenY: event.screenY, clientX: event.clientX, clientY: event.clientY,
+    screen: event.screen, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey,
+    preventDefault() {}, stopPropagation() {},
+  });
+
+  // Firefox checks every second whether Windows is still dragging, and stops the drag if it isn't.
+  // That check has to wait for as long as the mouse does it.
+  function quietly(callback) {
+    const { setInterval } = window;
+    window.setInterval = (check, delay) => setInterval.call(window, () => { if (!direct && !handing) check(); }, delay);
+    try {
+      return callback();
+    } finally {
+      window.setInterval = setInterval;
+    }
+  }
+
+  let mouse = false; // pressed with a mouse, not a finger or a pen
+  window.addEventListener('pointerdown', event => { mouse = event.pointerType === 'mouse'; }, true);
+
+  drag.handle_dragstart = function (event) {
+    if (handing) { // Windows takes over a drag that's under way
+      const { item, data } = handing;
+      handing = null;
+      dragstart.call(this, event);
+      if (item._dragData) item._dragData = data; // the tab stays where it is, and goes on from there
+      return;
+    }
+    const tab = targetOf.call(this, event, { findClosestTarget: false });
+    const item = tab?.splitview ?? tab;
+    if (!item || item.multiselected || item.matches('.tab-group-label') || strip._isCustomizing
+      || strip.verticalMode || strip.overflowing || drag._rtlMode || event.ctrlKey || !mouse) {
+      dragstart.call(this, event);
+      return;
+    }
+    const transfer = makeTransfer();
+    direct = { item, transfer };
+    quietly(() => dragstart.call(this, asDrag(event, transfer)));
+    if (!item._dragData) { // Firefox didn't want to drag it
+      direct = null;
+      return;
+    }
+    event.preventDefault(); // no Windows drag
+    event.stopPropagation();
+    listen(true);
+  };
+
+  function listen(on) {
+    const change = on ? 'addEventListener' : 'removeEventListener';
+    for (const type of ['mousemove', 'mouseup', 'keydown', 'blur']) window[change](type, follow, true);
+  }
+
+  function follow(event) {
+    if (event.type === 'blur') {
+      if (event.target === window || event.target === document) stop(event, true);
+    } else if (event.type === 'keydown') {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      stop(event, true);
+    } else if (!direct.item.isConnected) { // the tab was closed
+      stop(event, true);
+    } else if (event.type === 'mouseup') {
+      if (event.button === 0) stop(event);
+    } else if (!(event.buttons & 1)) { // let go where Firefox couldn't see it
+      stop(event);
+    } else if (event.clientX < 0 || event.clientX >= window.innerWidth
+      || event.clientY < 0 || event.clientY >= rect(strip).bottom + REACH) {
+      handOver();
+    } else {
+      quietly(() => drag.handle_dragover(asDrag(event, direct.transfer)));
+    }
+  }
+
+  function stop(event, cancelled = false) {
+    const { transfer } = direct;
+    listen(false);
+    transfer.mozUserCancelled = cancelled;
+    released = event.type !== 'blur';
+    try {
+      if (!cancelled) quietly(() => drag.handle_drop(asDrag(event, transfer)));
+    } finally {
+      dragend.call(drag, asDrag(event, transfer));
+      direct = null;
+    }
+  }
+
+  // Firefox only starts a real drag after a mouse press, so this presses once more on the tab.
+  // The next time the mouse moves, that starts the drag.
+  function handOver() {
+    catchUp();
+    const { item, transfer } = direct;
+    listen(false);
+    direct = null;
+    handing = { item, transfer, data: item._dragData };
+    const tab = item.tabs?.find(tab => tab.selected) ?? item;
+    const before = tab.style.pointerEvents;
+    tab.style.pointerEvents = 'auto'; // Firefox lets clicks through a tab while it's dragged
+    const { x, y, width, height } = rect(tab);
+    pressing = true;
+    window.synthesizeMouseEvent('mousedown', x + width / 2, y + height / 2,
+      { button: 0, buttons: 1, clickCount: 1 }, { isDOMEventSynthesized: false });
+    pressing = false;
+    tab.style.pointerEvents = before;
+  }
+
+  // The drag ended before Windows could take over: it's as if the tab was dropped right there
+  function handBack(event, cancelled) {
+    const { transfer } = handing;
+    handing = null;
+    transfer.dropEffect = 'none';
+    transfer.mozUserCancelled = cancelled;
+    dragend.call(drag, asDrag(event, transfer));
+  }
+
+  window.addEventListener('mousedown', event => {
+    if (pressing) event.stopImmediatePropagation(); // nothing else should react to that extra press
+    else {
+      released = false;
+      if (handing) handBack(event, true); // let go where Firefox couldn't see it
+    }
+  }, true);
+
+  window.addEventListener('mouseup', event => { if (handing && event.button === 0) handBack(event, false); }, true);
+
+  // Letting go of a tab also counts as a click, and the mouse can still be on its close button
+  window.addEventListener('click', event => {
+    if (!released || !event.detail) return; // 0 = from the keyboard
+    released = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
 })();
