@@ -4451,14 +4451,19 @@ toolbarbutton[part="scrollbutton-down"] {
 		inset-inline-start: -4px !important;
 	}
 
+	/* In the bookmarks button's menu they stay in line with the folders */
+	#BMB_bookmarksPopup > :is(menu, menuitem) > .menu-icon {
+		inset-inline-start: 0 !important;
+	}
+
 	/* Menus fade and slide in without growing: while a menu grows, its icons move in
 	   whole-pixel steps and seem to jump next to the text */
-	menupopup {
+	menupopup, #appMenu-popup, #customizationui-widget-panel {
 		--panel-motion-scale: 1 !important;
 	}
 
 	/* Under a folder's bookmarks: the same padding as they have */
-	.openintabs-menuitem {
+	#PersonalToolbar .openintabs-menuitem {
 		padding-inline-start: 5px !important;
 	}
 
@@ -4561,12 +4566,16 @@ toolbarbutton[part="scrollbutton-down"] {
 			content: url("chrome://browser/skin/sort.svg") !important;
 			visibility: inherit !important;
 		}
-		&:is(#toggle_PersonalToolbar) > .menu-icon {
+		&:is(#toggle_PersonalToolbar, #BMB_viewBookmarksToolbar) > .menu-icon {
 			content: url("chrome://browser/skin/bookmarks-toolbar.svg") !important;
 			visibility: inherit !important;
 		}
-		&:is(#placesContext_showAllBookmarks) > .menu-icon {
+		&:is(#placesContext_showAllBookmarks, #BMB_bookmarksShowAllTop, #BMB_bookmarksShowAll) > .menu-icon {
 			content: url("chrome://browser/skin/library.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#BMB_viewBookmarksSidebar) > .menu-icon {
+			content: url("chrome://browser/skin/sidebar-expanded.svg") !important;
 			visibility: inherit !important;
 		}
 		&:is(#placesContext_deleteHost, [data-l10n-id="sidebar-context-menu-forget-site"]) > .menu-icon {
@@ -4656,7 +4665,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		}
 
 		/* The page */
-		&:is(#context-searchselect, #context-visual-search) > .menu-icon {
+		&:is(#BMB_searchBookmarks, #context-searchselect, #context-visual-search) > .menu-icon {
 			content: url("chrome://global/skin/icons/search-glass.svg") !important;
 			visibility: inherit !important;
 		}
@@ -4853,6 +4862,177 @@ toolbarbutton[part="scrollbutton-down"] {
 			content: url("chrome://global/skin/icons/shaft-arrow-down.svg") !important;
 			visibility: inherit !important;
 		}
+	}
+
+	/* The main menu and its pages are made of buttons with no place for an icon, so
+	   they get one in front of the text. Rows without an icon keep the room too. */
+	:is(#appMenu-mainView, #PanelUI-history, #PanelUI-bookmarks, #appmenu-moreTools, #PanelUI-helpView)
+		.subviewbutton:not(.subviewbutton-iconic, .bookmark-item, [image], .panel-banner-item, #appMenu-fxa-status2, .toolbaritem-combined-buttons > *),
+	#appMenu-fxa-status2[fxastatus] > #appMenu-fxa-label2 {
+		&::before {
+			content: "" !important;
+			flex: none !important;
+			width: 16px !important;
+			height: 16px !important;
+			margin-inline-end: var(--space-small) !important;
+			background: center / 14px no-repeat !important;
+			-moz-context-properties: fill, fill-opacity !important;
+			fill: currentColor !important;
+		}
+
+		/* Main menu */
+		&#appMenu-fxa-label2::before {
+			background-image: url("chrome://browser/skin/fxa/avatar.svg") !important;
+		}
+		&#appMenu-create-profile-button::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M6.22 13.96C3.55 13.66 2 11.8 2 10v-.5C2 8.67 2.67 8 3.5 8h2.1q-.24.48-.4 1H3.5a.5.5 0 0 0-.5.5v.5c0 1.13.88 2.33 2.5 2.8q.3.63.72 1.16m3.4-8.9a2.75 2.75 0 1 0-3.3 1.86q.48-.56 1.08-.97a1.76 1.76 0 0 1-2.15-1.7 1.75 1.75 0 1 1 3 1.23q.65-.3 1.38-.41M10.5 15a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9m0-7c.28 0 .5.22.5.5V10h1.5a.5.5 0 0 1 0 1H11v1.5a.5.5 0 0 1-1 0V11H8.5a.5.5 0 0 1 0-1H10V8.5c0-.28.22-.5.5-.5'/%3E%3C/svg%3E") !important;
+		}
+		&#appMenu-new-tab-button2::before {
+			background-image: url("chrome://browser/skin/new-tab.svg") !important;
+		}
+		&:is(#appMenu-new-window-button2, #appMenuRecentlyClosedWindows)::before {
+			background-image: url("chrome://browser/skin/window.svg") !important;
+		}
+		&#appMenu-new-ai-window-button::before {
+			background-image: url("chrome://browser/skin/smart-window-simplified.svg") !important;
+		}
+		&#appMenu-new-classic-window-button::before {
+			background-image: url("chrome://browser/skin/window-firefox.svg") !important;
+		}
+		&#appMenu-new-private-window-button2::before {
+			background-image: url("chrome://browser/skin/privateBrowsing.svg") !important;
+		}
+		&:is(#appMenu-history-button, #PanelUI-historyMore)::before {
+			background-image: url("chrome://browser/skin/history.svg") !important;
+		}
+		&#appMenu-bookmarks-button::before {
+			background-image: url("chrome://browser/skin/bookmark-star-on-tray.svg") !important;
+		}
+		&#appMenu-tab-groups-button::before {
+			background-image: url("chrome://browser/skin/tabbrowser/tab-groups.svg") !important;
+		}
+		&#appMenu-chats-history-button::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M8 1a7 7 0 1 1-3.54 13.04l-2.8.93a.5.5 0 0 1-.63-.63l.93-2.8A7 7 0 0 1 8 1m0 1a6 6 0 0 0-5.07 9.2q.12.2.05.43l-.69 2.08 2.08-.7q.23-.06.42.06A6 6 0 1 0 8 2m.5 7a.5.5 0 0 1 0 1h-3a.5.5 0 0 1 0-1zm2-3a.5.5 0 0 1 0 1h-5a.5.5 0 0 1 0-1z'/%3E%3C/svg%3E") !important;
+		}
+		&#appMenu-downloads-button::before {
+			background-image: url("chrome://browser/skin/downloads/downloads.svg") !important;
+		}
+		&#appMenu-passwords-button::before {
+			background-image: url("chrome://browser/skin/login.svg") !important;
+		}
+		&:is(
+			#appMenu-extensions-themes-button, #appMenu-unified-extensions-button,
+			[data-l10n-id="appmenu-developer-tools-extensions"]
+		)::before {
+			background-image: url("chrome://mozapps/skin/extensions/extension.svg") !important;
+		}
+		&#appMenu-print-button2::before {
+			background-image: url("chrome://global/skin/icons/print.svg") !important;
+		}
+		&#appMenu-save-file-button2::before {
+			background-image: url("chrome://browser/skin/save.svg") !important;
+		}
+		&:is(#appMenu-translate-button, #appmenu-abouttranslations-button)::before {
+			background-image: url("chrome://browser/skin/translations.svg") !important;
+		}
+		&#appMenu-find-button2::before {
+			background-image: url("chrome://global/skin/icons/find-in-page-24.svg") !important;
+		}
+		&#appMenu-zoom-controls::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M6.5 4c.28 0 .5.22.5.5V6h1.5a.5.5 0 0 1 0 1H7v1.5a.5.5 0 0 1-1 0V7H4.5a.5.5 0 0 1 0-1H6V4.5c0-.28.22-.5.5-.5m0-3a5.5 5.5 0 0 1 4.23 9.02l3.12 3.13a.5.5 0 1 1-.7.7l-3.13-3.12A5.5 5.5 0 1 1 6.5 1m0 1a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9'/%3E%3C/svg%3E") !important;
+		}
+		&#appMenu-settings-button::before {
+			background-image: url("chrome://global/skin/icons/settings.svg") !important;
+		}
+		&#appMenu-more-button2::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M5 4.5V5H4a2 2 0 0 0-2 2v4c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1v-.5c0-.83-.66-1.5-1.5-1.5h-3C5.69 3 5 3.67 5 4.5M6.5 4h3c.28 0 .5.22.5.5V5H6v-.5c0-.28.23-.5.5-.5M4 6h8a1 1 0 0 1 1 1v1h-2v-.5a.5.5 0 0 0-1 0V8H6v-.5a.5.5 0 0 0-1 0V8H3V7a1 1 0 0 1 1-1m6 3v.5a.5.5 0 0 0 1 0V9h2v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9h2v.5a.5.5 0 0 0 1 0V9z'/%3E%3C/svg%3E") !important;
+		}
+		&:is(#appMenu-help-button2, #appMenu_menu_openHelp)::before {
+			background-image: url("chrome://global/skin/icons/help.svg") !important;
+		}
+		&#appMenu-quit-button2::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M4.5 2A2.5 2.5 0 0 0 2 4.5v7A2.5 2.5 0 0 0 4.5 14h6a.5.5 0 0 0 0-1h-6A1.5 1.5 0 0 1 3 11.5v-7C3 3.67 3.67 3 4.5 3h6a.5.5 0 0 0 0-1zm7.35 2.65a.5.5 0 0 0-.7.7l2.14 2.15H6.5a.5.5 0 0 0 0 1h6.8l-2.15 2.15a.5.5 0 0 0 .7.7l3-3a.5.5 0 0 0 0-.7z'/%3E%3C/svg%3E") !important;
+		}
+
+		/* History and Bookmarks */
+		&#appMenuRecentlyClosedTabs::before {
+			background-image: url("chrome://browser/skin/closed-tabs.svg") !important;
+		}
+		&:is(#appMenuSearchHistory, #panelMenu_searchBookmarks)::before {
+			background-image: url("chrome://global/skin/icons/search-glass.svg") !important;
+		}
+		&#appMenu-restoreSession::before {
+			background-image: url("chrome://global/skin/icons/arrow-counterclockwise-16.svg") !important;
+		}
+		&#appMenuClearRecentHistory::before {
+			background-image: url("chrome://global/skin/icons/delete.svg") !important;
+		}
+		&#panelMenuBookmarkThisPage::before {
+			background-image: url("chrome://browser/skin/bookmark-hollow.svg") !important;
+		}
+		&#panelMenu_viewBookmarksToolbar::before {
+			background-image: url("chrome://browser/skin/bookmarks-toolbar.svg") !important;
+		}
+		&#panelMenu_showAllBookmarks::before {
+			background-image: url("chrome://browser/skin/library.svg") !important;
+		}
+
+		/* More Tools, Help and Report */
+		&#appmenu-moreTools-button::before {
+			background-image: url("chrome://browser/skin/customize.svg") !important;
+		}
+		&#appmenu-edit-pdf-button::before {
+			background-image: url("chrome://global/skin/icons/pdf.svg") !important;
+		}
+		&:is([key="key_toggleToolbox"])::before {
+			background-image: url("chrome://global/skin/icons/developer.svg") !important;
+		}
+		&:is([key="key_aboutProcesses"])::before {
+			background-image: url("chrome://global/skin/icons/performance.svg") !important;
+		}
+		&:is([key="key_aboutProcesses"] + .subviewbutton:not([key]))::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M6.01 6.78a1.25 1.25 0 0 0-1.76 0L4.03 7a3.5 3.5 0 0 0-.32 4.58l-2.06 2.07a.5.5 0 0 0 .7.7l2.08-2.07q.92.66 2.03.66c.94 0 1.89-.37 2.6-1.08l.14-.14c.48-.48.48-1.28 0-1.76zm2.48 4.24-.13.13c-1 1-2.6 1.06-3.57.14a2.5 2.5 0 0 1-.06-3.59l.22-.22a.3.3 0 0 1 .18-.07q.1 0 .18.07l3.18 3.18c.1.1.1.26 0 .36m5.86-9.37a.5.5 0 0 0-.7 0l-2.07 2.07a3.6 3.6 0 0 0-4.64.42l-.13.14a1.25 1.25 0 0 0 0 1.76l3.18 3.19a1.24 1.24 0 0 0 1.77 0l.22-.22a3.47 3.47 0 0 0 .31-4.6l2.06-2.06a.5.5 0 0 0 0-.7M11.27 8.3l-.22.22c-.1.1-.26.1-.36 0L7.51 5.34a.25.25 0 0 1 0-.36l.13-.13a2.7 2.7 0 0 1 1.9-.79c.61 0 1.21.21 1.67.65a2.5 2.5 0 0 1 .06 3.59'/%3E%3C/svg%3E") !important;
+		}
+		&:is([key="key_browserConsole"])::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M1 3.5A2.5 2.5 0 0 1 3.5 1h7A2.5 2.5 0 0 1 13 3.5v1.53a5 5 0 0 0-1 0V5H2v5.5c0 .83.67 1.5 1.5 1.5h2.95l-.72.72q-.13.13-.24.28H3.5A2.5 2.5 0 0 1 1 10.5zm7.93 3.22-.58-.57a.5.5 0 1 0-.7.7l.74.75q.21-.46.54-.88M2 4h10v-.5c0-.83-.67-1.5-1.5-1.5h-7C2.67 2 2 2.67 2 3.5zm4.35 2.85a.5.5 0 1 0-.7-.7l-2 2a.5.5 0 0 0 0 .7l2 2a.5.5 0 0 0 .7-.7L4.71 8.5zm6.54-.83c.37.05.47.48.21.75l-.97.97a1.5 1.5 0 1 0 2.13 2.13l.97-.97c.27-.26.7-.16.75.2a3.5 3.5 0 0 1-4.68 3.73l-2.73 2.73a1.5 1.5 0 1 1-2.13-2.13l2.73-2.73a3.52 3.52 0 0 1 3.72-4.68'/%3E%3C/svg%3E") !important;
+		}
+		&:is([key="key_responsiveDesignMode"])::before {
+			background-image: url("chrome://browser/skin/device-tablet.svg") !important;
+		}
+		&:is([key="key_responsiveDesignMode"] + .subviewbutton:not([key]))::before {
+			background-image: url("chrome://global/skin/icons/color-picker-20.svg") !important;
+		}
+		&:is([key="key_viewSource"])::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M10.03 1.32a.5.5 0 0 1 .94.36l-5 13a.5.5 0 0 1-.94-.36zM3.65 4.65a.5.5 0 0 1 .7.7L1.71 8l2.64 2.65a.5.5 0 0 1-.7.7l-3-3a.5.5 0 0 1 0-.7zm8 0c.2-.2.5-.2.7 0l3 3c.2.2.2.5 0 .7l-3 3a.5.5 0 0 1-.7-.7L14.29 8l-2.64-2.65a.5.5 0 0 1 0-.7'/%3E%3C/svg%3E") !important;
+		}
+		&#appMenu_help_reportBrokenSite::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M4 9V3h8.03l-1.94 2.7a.5.5 0 0 0 0 .6L12.03 9zm0 1h9a.5.5 0 0 0 .4-.8L11.12 6l2.3-3.2A.5.5 0 0 0 13 2H3.5a.5.5 0 0 0-.5.5v11a.5.5 0 0 0 1 0z'/%3E%3C/svg%3E") !important;
+		}
+		&:is(#appMenu_menu_HelpPopup_reportPhishingtoolmenu, #appMenu_menu_HelpPopup_reportPhishingErrortoolmenu)::before {
+			background-image: url("chrome://global/skin/icons/security-warning.svg") !important;
+		}
+		&#appMenu_helpSafeMode::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M7 5a4 4 0 0 1 5.45-3.73.5.5 0 0 1 .17.82L10.7 4 12 5.3l1.91-1.92a.5.5 0 0 1 .82.17 4 4 0 0 1-4.83 5.3l-5 5.07a1.99 1.99 0 0 1-2.85-2.77L7.1 5.9Q7 5.46 7 5m4-3a3 3 0 0 0-2.86 3.9.5.5 0 0 1-.12.5l-5.25 5.44a.99.99 0 0 0 1.41 1.38l5.23-5.3a.5.5 0 0 1 .53-.11 3 3 0 0 0 4.05-3.09l-1.64 1.63a.5.5 0 0 1-.7 0l-2-2a.5.5 0 0 1 0-.7L11.28 2z'/%3E%3C/svg%3E") !important;
+		}
+		&#appMenu_troubleShooting::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M6.5 1c-.65 0-1.2.42-1.41 1H4.5C3.67 2 3 2.67 3 3.5v10c0 .83.67 1.5 1.5 1.5h7c.83 0 1.5-.67 1.5-1.5v-10c0-.83-.67-1.5-1.5-1.5h-.59c-.2-.58-.76-1-1.41-1zM6 2.5c0-.28.22-.5.5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5M4.5 3h.59c.2.58.76 1 1.41 1h3c.65 0 1.2-.42 1.41-1h.59c.28 0 .5.22.5.5v10a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5v-10c0-.28.22-.5.5-.5m1 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zM5 9c0-.28.22-.5.5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 5 9m.5 2a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1z'/%3E%3C/svg%3E") !important;
+		}
+		&#appMenu_feedbackPage::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M9.5 1C8.67 1 8 1.67 8 2.5v2c0 .65.42 1.2 1 1.41V7a.5.5 0 0 0 .82.38L11.48 6h2.02c.83 0 1.5-.67 1.5-1.5v-2c0-.83-.67-1.5-1.5-1.5zM9 2.5c0-.28.22-.5.5-.5h4c.28 0 .5.22.5.5v2a.5.5 0 0 1-.5.5h-2.2a.5.5 0 0 0-.32.12l-.98.81V5.5a.5.5 0 0 0-.5-.5.5.5 0 0 1-.5-.5zM3 6a2 2 0 1 1 4 0 2 2 0 0 1-4 0m2-1a1 1 0 1 0 0 2 1 1 0 0 0 0-2M2.5 9h5c.83 0 1.5.67 1.5 1.5 0 1.12-.46 2.01-1.21 2.61-.74.6-1.74.89-2.79.89a4.4 4.4 0 0 1-2.79-.89A3.3 3.3 0 0 1 1 10.5C1 9.67 1.67 9 2.5 9m5 1h-5a.5.5 0 0 0-.5.5c0 .82.32 1.42.84 1.83.52.43 1.28.67 2.16.67s1.64-.24 2.16-.67c.52-.4.84-1.01.84-1.83a.5.5 0 0 0-.5-.5'/%3E%3C/svg%3E") !important;
+		}
+		&#appMenu_helpSwitchDevice::before {
+			background-image: url("chrome://browser/skin/device-desktop.svg") !important;
+		}
+		&#appMenu_aboutName::before {
+			background-image: url("chrome://global/skin/icons/info.svg") !important;
+		}
+	}
+
+	/* 4px further left here as well. The History and Bookmarks pages keep them in
+	   line with the site icons below. */
+	:is(#appMenu-mainView, #appmenu-moreTools, #PanelUI-helpView) .subviewbutton::before {
+		position: relative !important;
+		inset-inline-start: -4px !important;
 	}
 }
 
