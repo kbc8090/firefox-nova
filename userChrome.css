@@ -2991,12 +2991,12 @@ toolbarbutton[part="scrollbutton-down"] {
 
 /* ── "Open or save this file?" ── */
 :root[uc-theme="dialog"]#unknownContentTypeWindow {
-	#mode { gap: 4px !important; }
+	#mode { gap: 2px !important; margin-top: 3px !important; }
+	#openHandler, #chooseButton { min-height: 24px !important; margin-block: 0 !important; } /* low, so the two choices stay close together */
 	/* The list of apps to open it with */
 	#openHandler {
 		appearance: none !important;
 		box-sizing: border-box !important;
-		min-height: 30px !important;
 		padding: 0 10px !important;
 		border: 0 !important;
 		border-radius: var(--uc-lib-radius) !important;
