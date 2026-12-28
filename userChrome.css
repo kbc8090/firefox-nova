@@ -308,6 +308,20 @@
     margin-bottom: 0px !important;
 }
 
+/* 4. A tab keeps following the mouse over the address bar's row. Firefox does this for 15px with the
+   padding that's removed above; this invisible strip below the tabs does the same without moving
+   anything. Past it, letting go puts the tab in a new window, as always. */
+#tabbrowser-tabs[orient="horizontal"][movingtab] {
+	position: relative !important;
+}
+#tabbrowser-tabs[orient="horizontal"][movingtab]::after {
+	content: "" !important;
+	position: absolute !important;
+	top: 100% !important;
+	inset-inline: -100vw !important;
+	height: 40px !important; /* how far down it reaches */
+}
+
 #tabbrowser-tabs {
   &[orient="horizontal"] {
     --tab-max-width: 209px !important;
