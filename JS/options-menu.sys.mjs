@@ -75,10 +75,10 @@ const PANEL = [
     shown: win => !!colorsSidebar(win),
     run: win => win.SidebarController.toggle(colorsSidebar(win)),
   },
-  { label: 'Loading spinner', current: spinner, choices: [['Firefox', ''], ['Chrome', CHROME_SPINNER], ['Edge', EDGE_SPINNER]] },
-  { label: 'Rounded frame', pref: FRAME },
   { label: 'Color on the selected tab', pref: BLEND, shown: () => look() === CHROME },
   { label: 'Vibrant colors', pref: VIBRANT, shown: () => look() === HELIUM },
+  { label: 'Loading spinner', current: spinner, choices: [['Firefox', ''], ['Chrome', CHROME_SPINNER], ['Edge', EDGE_SPINNER]] },
+  { label: 'Rounded frame', pref: FRAME },
   {
     label: 'Reduce motion',
     tooltip: 'Less movement in Firefox, and on websites that support it',
@@ -108,7 +108,7 @@ const STYLE = `
     transition: background-color .12s;
     &:focus-visible { outline: 2px solid var(--_accent); outline-offset: -1px; }
   }
-  .uc-group + .uc-run { margin-top: -6px; } /* belongs to the buttons above it */
+  .uc-group + .uc-run, .uc-run + .uc-switches { margin-top: -6px; } /* belong to the buttons above them */
   .uc-choices { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--_tint); }
   .uc-choices button {
     flex: 1 1 0; padding: 6px 0;
@@ -116,6 +116,7 @@ const STYLE = `
     &[aria-checked="true"] { background: var(--_picked); }
   }
   .uc-switches { display: flex; flex-direction: column; margin-inline: -4px; }
+  .uc-switches:not(:has(> button:not([hidden]))) { display: none; }
   .uc-switches button {
     display: flex; align-items: center; justify-content: space-between; padding: 6px; text-align: start;
     &[hidden] { display: none; }
@@ -148,7 +149,7 @@ function buildView(doc) {
   const view = doc.createXULElement('panelview');
   view.id = VIEW;
   view.setAttribute('tooltip', 'aHTMLTooltip'); // Firefox's tooltip for HTML titles
-  const body = html('div', 'uc-body'), switches = html('div', 'uc-switches');
+  const body = html('div', 'uc-body');
   // The same heading as Firefox's own panels. In the overflow menu, Firefox adds a back arrow to it.
   view.setAttribute('mainview-with-header', 'true');
   const header = doc.createXULElement('box'), h1 = html('h1');
@@ -188,8 +189,9 @@ function buildView(doc) {
         el.setAttribute('aria-checked', on(doc.defaultView));
         el.hidden = entry.shown ? !entry.shown() : false;
       });
-      if (!switches.parentNode) body.append(switches);
-      switches.append(el);
+      // Switches that follow each other share a block
+      if (!body.lastElementChild?.matches('.uc-switches')) body.append(html('div', 'uc-switches'));
+      body.lastElementChild.append(el);
     } else {
       const { label, shown } = entry;
       const el = button('', '', () => {
