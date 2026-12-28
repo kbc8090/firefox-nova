@@ -3650,6 +3650,15 @@ toolbarbutton[part="scrollbutton-down"] {
 		}
 	}
 
+	/* Dragged tabs: Nova themes have a see-through nav bar colour, so the tabs
+	   they pass over showed through. Blur what's behind, like in Helium mode. */
+	#tabbrowser-tabs[orient="horizontal"] :is(
+		.tabbrowser-tab:is([dragtarget], [tabdrop-samewindow]) > .tab-stack > .tab-background:is([selected], [multiselected]),
+		tab-split-view-wrapper:is([dragtarget], [tabdrop-samewindow]) > .tabbrowser-tab > .tab-stack > .tab-background
+	) {
+		backdrop-filter: blur(16px) !important;
+	}
+
 	/* Nova themes + userChrome.ui-chrome-mode.tab-blend: a 1px outline in the
 	   theme's own selected-tab colour around the selected tab (top, sides and
 	   both curves, ending flat against the nav bar), so the tab reads as
