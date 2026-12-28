@@ -270,7 +270,8 @@
 		/* A soft dark glow round each card, like a faint version of the address
 		   bar dropdown's. It reaches 19px at most: the gap between cards is
 		   bigger, so it never shows through the next one. */
-		--uc-page-glow: 0 3px 16px light-dark(rgb(0 0 0 / 0.17), rgb(0 0 0 / 0.5));
+		--uc-page-glow-color: light-dark(rgb(0 0 0 / 0.11), rgb(0 0 0 / 0.3)); /* light themes, dark themes: lower = softer */
+		--uc-page-glow: 0 3px 16px var(--uc-page-glow-color);
 		--card-box-shadow: var(--uc-page-glow) !important;
 		--card-box-shadow-hover: var(--uc-page-glow) !important;
 		--text-color: var(--uc-page-text) !important;
@@ -813,7 +814,7 @@
 	/* A smaller glow than the other boxes', so it ends before the next card.
 	   (Themes have none.) The gear button at the top right gets it too. */
 	.addon.card:not(addon-list[type="theme"] *), .page-options-menu > .more-options-button {
-		--uc-page-glow: 0 2px 8px light-dark(rgb(0 0 0 / 0.17), rgb(0 0 0 / 0.5));
+		--uc-page-glow: 0 2px 8px var(--uc-page-glow-color);
 		--card-box-shadow: var(--uc-page-glow) !important;
 		--card-box-shadow-hover: var(--uc-page-glow) !important;
 	}
