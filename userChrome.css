@@ -4442,6 +4442,21 @@ toolbarbutton[part="scrollbutton-down"] {
 		display: revert !important;
 	}
 
+	/* 14px instead of 16px and 4px further left; the text stays where it is.
+	   Bookmarks, whose own site icons stay 16px, are left alone. */
+	:not(menulist) > menupopup > :is(menu, menuitem):not(.bookmark-item, .menuitem-with-favicon, .openintabs-menuitem) > .menu-icon {
+		box-sizing: border-box !important;
+		padding: 1px !important;
+		position: relative !important;
+		inset-inline-start: -4px !important;
+	}
+
+	/* Menus fade and slide in without growing: while a menu grows, its icons move in
+	   whole-pixel steps and seem to jump next to the text */
+	menupopup {
+		--panel-motion-scale: 1 !important;
+	}
+
 	/* Under a folder's bookmarks: the same padding as they have */
 	.openintabs-menuitem {
 		padding-inline-start: 5px !important;
