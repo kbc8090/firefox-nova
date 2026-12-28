@@ -806,11 +806,15 @@
 		background-position-x: right var(--space-medium) !important;
 	}
 	/* A smaller glow than the other boxes', so it ends before the next card.
-	   (Themes have none.) */
-	.addon.card:not(addon-list[type="theme"] *) {
+	   (Themes have none.) The gear button at the top right gets it too. */
+	.addon.card:not(addon-list[type="theme"] *), .page-options-menu > .more-options-button {
 		--uc-page-glow: 0 2px 8px light-dark(rgb(0 0 0 / 0.17), rgb(0 0 0 / 0.5));
 		--card-box-shadow: var(--uc-page-glow) !important;
 		--card-box-shadow-hover: var(--uc-page-glow) !important;
+	}
+	.page-options-menu > .more-options-button {
+		border-radius: var(--uc-page-radius, 8px) !important;
+		box-shadow: var(--uc-page-glow) !important;
 	}
 	.addon.card {
 		margin-bottom: calc(10px * var(--uc-page-zoom)) !important;
