@@ -885,6 +885,10 @@
 /* ── Grids (about:support and pages like it): one line between cells. Firefox
    gives every cell a border of its own, so each line was two side by side. ── */
 @-moz-document url-prefix("about:support"), url-prefix("about:url-classifier"), url-prefix("about:profiles"), url-prefix("about:serviceworkers"), url-prefix("about:unloads"), url-prefix("about:buildconfig") {
+	/* The box with the Refresh and Troubleshoot Mode buttons */
+	.action-box {
+		border-radius: var(--uc-page-radius, 8px) !important;
+	}
 	:is(th, td) {
 		border-block-end-width: 0 !important;
 		border-inline-end-width: 0 !important;
