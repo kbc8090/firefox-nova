@@ -570,8 +570,8 @@
 		gap: calc(var(--uc-page-nav-gap) - 3px) !important; /* its icon is 3px bigger each side */
 	}
 	.page-nav-heading-wrapper > .page-nav-heading {
-		font-size: calc(25px * var(--uc-page-zoom, 1)) !important;
-		font-weight: 800 !important;
+		font-size: calc(27px * var(--uc-page-zoom, 1)) !important;
+		font-weight: 600 !important;
 		letter-spacing: -0.01em !important;
 		line-height: 1.3 !important;
 		text-shadow: var(--uc-page-title-shadow) !important;
