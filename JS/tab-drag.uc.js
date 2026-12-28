@@ -17,6 +17,9 @@
 // One thing about closing: when you close a tab with the mouse, Firefox keeps every tab as wide as the one
 // you closed until the mouse leaves. Half of a split view is half a tab, so all your tabs would shrink. Not then.
 //
+// Firefox also makes a small picture of the page at the start of every drag, to show beside the mouse.
+// With nglayout.enable_drag_images off it's never shown but still made, so then this skips it.
+//
 // Not stretched: pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's already full.
 // If an update changes the parts of Firefox this needs, it does nothing.
 
@@ -42,6 +45,22 @@
     console.warn('Tab Drag: this Firefox version moves tabs in another way, so the script is off');
     return;
   }
+
+  const { startTabDrag: start } = drag;
+  const { PageThumbs } = ChromeUtils.importESModule('resource://gre/modules/PageThumbs.sys.mjs');
+  if (typeof start === 'function' && typeof PageThumbs?.captureToCanvas === 'function') {
+    drag.startTabDrag = function (...args) {
+      if (Services.prefs.getBoolPref('nglayout.enable_drag_images', true)) return start.apply(this, args);
+      const capture = PageThumbs.captureToCanvas;
+      PageThumbs.captureToCanvas = () => new Promise(() => {}); // a picture that never comes
+      try {
+        return start.apply(this, args);
+      } finally {
+        PageThumbs.captureToCanvas = capture; // other parts of Firefox use it too
+      }
+    };
+  }
+
   const { _animateTabMove: move, finishAnimateTabMove: finish, handle_dragover: over, handle_drop: drop } = drag;
 
   let pushed = 0;        // how far the + button is pushed, in pixels
