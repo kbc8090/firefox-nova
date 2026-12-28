@@ -52,6 +52,9 @@ user_pref("dom.gamepad.extensions.enabled", false);
 user_pref("dom.gamepad.haptic_feedback.enabled", false);
 user_pref("dom.multiple_import_maps.enabled", true);
 user_pref("sidebar.revamp", true);
+user_pref("sidebar.animation.enabled", false);
+user_pref("docshell.shistory.bfcache.allow_unload_listeners", true);
+
 
 /** DISK CACHE ***/
 user_pref("browser.cache.disk.enable", true);

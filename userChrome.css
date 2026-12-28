@@ -2999,6 +2999,17 @@ toolbarbutton[part="scrollbutton-down"] {
 }
 }
 
+/* Smooth download ring: Firefox updates it about every 0.4s, so glide between the steps. */
+@property --download-progress-pcent {
+	syntax: "<percentage>";
+	inherits: true;
+	initial-value: 0%;
+}
+#downloads-button[progress] #downloads-indicator-progress-inner {
+	transition: --download-progress-pcent 400ms linear !important;
+}
+
+
 /* ==========================================================================
    HELIUM MODE
    Turn on in about:config: userChrome.ui-helium-mode = true (applies live,
@@ -3535,7 +3546,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		/* The colour of the gap: the same layer the nav bar puts over the
 		   window's own background, so gradients line up too */
 		--uc-frame-layer: var(--toolbar-background-color);
-		--uc-frame-line: var(--chrome-content-separator-color);
+		--uc-frame-line: color-mix(in srgb, var(--toolbar-background-color), white 14%);
 
 		/* Helium mode: the toolbars are see-through, so the gap gets the same
 		   darkening (or vibrant blend) as the toolbar area, and the same line */
