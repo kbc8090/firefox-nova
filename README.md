@@ -72,6 +72,7 @@ user_pref("userChrome.ui-chrome-mode.tab-blend", true);  // selected tab gets so
 user_pref("userChrome.ui-helium-mode", true);            // Helium-style toolbar area (wins over Chrome mode if both are on)
 user_pref("userChrome.ui-helium-mode-vibrant", true);    // Helium mode: selected tab and address bar take the theme's selected-tab color
 user_pref("userChrome.ui-rounded-corners", true);        // rounded frame around the page, like Edge
+user_pref("userChrome.ui-menu-icons", true);             // icons in the right-click menus, the main menu and panels
 user_pref("userChrome.ui-chrome-throbber", true);        // Chrome / Helium loading spinner
 user_pref("userChrome.ui-edge-throbber", true);          // Edge loading spinner (wins if both are on)
 ```
@@ -83,6 +84,7 @@ user_pref("userChrome.ui-edge-throbber", true);          // Edge loading spinner
 | `userChrome.ui-helium-mode` | Helium-style toolbar area: one color from the tab strip to the bookmarks bar, with floating tab pills. See [Helium mode](#helium-mode). If Chrome mode is also on, Helium mode takes over and Chrome mode switches itself off. |
 | `userChrome.ui-helium-mode-vibrant` | Only with Helium mode on. On Nova's Classic themes and add-on themes, the selected tab and the address bar (and their hovers) are mixed 40% toward the theme's own selected-tab color instead of a plain grey lift, and the toolbar background is blended 35% toward the nav bar color, so the theme's hue comes back. On Nova's Classic themes the address bar text is whitened 55% instead of 60%. The default theme and Nova color themes have no colored tabs to mix in, so there it leaves the gradient at full brightness instead of darkening it. |
 | `userChrome.ui-rounded-corners` | A rounded frame around the page. Works with every mode. See [Rounded page frame](#rounded-page-frame). |
+| `userChrome.ui-menu-icons` | Icons in the right-click menus, the main menu and panels. See [Menu icons](#menu-icons). |
 | `userChrome.ui-chrome-throbber` | Chrome's loading spinner. See [Loading spinner](#loading-spinner). |
 | `userChrome.ui-edge-throbber` | Edge's loading spinner. Takes priority if both spinner prefs are on. |
 
@@ -153,7 +155,7 @@ A paintbrush button on the toolbar that opens a small panel with the theme's [op
 - **Look:** normal, Chrome mode or Helium mode, each with its extra color option.
 - **HeliumFox Colors** opens the [add-on](#heliumfox-colors)'s sidebar, and closes it again. In Chrome mode the button says ChromeFox Colors. It only shows if you have the add-on.
 - **Loading spinner:** Firefox's, Chrome's or Edge's.
-- **Rounded frame** and **Reduce motion** switches. Reduce motion also tells websites you want less movement; the ones that support it will follow.
+- **Rounded frame**, **[Menu icons](#menu-icons)** and **Reduce motion** switches. Reduce motion also tells websites you want less movement; the ones that support it will follow.
 - **Clear startup cache & Restart** makes Firefox pick up changed scripts and CSS. It asks first.
 - **Leave these prefs out of `user.js`** if you use the panel. `user.js` wins at every start, so your choice would be undone.
 - Move or remove the button like any other, with **Customize toolbar**.
@@ -356,7 +358,7 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
   - **Nova themes:** a shared dark surface made from the toolbar's gradient and the accent.
   - **Older themes:** the theme's frame color.
 - **Shape and states:** soft shadows, 8px corners, consistent hover and active states, and disabled items that don't react to the mouse.
-- **Context menus:** cleaned up. No Send to Device, Share, Strip on Share, send image or video, or "Add search engine".
+- **Context menus:** cleaned up. No Send to Device, Share, Strip on Share, send image or video, or "Add search engine". The address bar's "Paste and Go" always has its name, where Firefox sometimes leaves it blank.
 - **Panel headers:** fade from the address bar's color at the top to nothing at the separator, which runs to the panel's edges.
 - **Trust panel (shield icon):** compacted, with an accent border, and a "No trackers blocked on this site" message when the list is empty.
 - **Site permissions popup:** the "Allowed ×" buttons have a soft fill instead of an outline.
@@ -366,6 +368,22 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 | Helium mode | Chrome mode |
 |---|---|
 | ![The bookmark editor in Helium mode](screenshots/helium-bookmark-editor.png) | ![The bookmark editor in Chrome mode](screenshots/chrome-bookmark-editor.png) |
+
+### Menu icons
+
+Turned on with `userChrome.ui-menu-icons` (see [Options](#options)), or the **Menu icons** switch in the [Options Menu](#options-menu). Off by default.
+
+| Right-click menu | Main menu |
+|---|---|
+| <img src="screenshots/menu-icons-context.png" width="242" alt="The right-click menu of a tab in dark blue, with an icon in front of every row"> | <img src="screenshots/menu-icons-main.png" width="336" alt="Firefox's main menu in teal, with an icon in front of every row"> |
+
+- **Where:** the right-click menus, the main menu and its pages, the bookmarks button's menu, and panels such as site information, List all tabs, tab groups and your account.
+- **Lined up:** the text starts at the same place in every row of a right-click menu, with or without an icon. Something that's ticked shows its checkmark instead.
+- **Colors:** the icons take the menu's text color, and fade with it when a row is greyed out.
+- **The icons** are nearly all Firefox's own. The rest are from Microsoft's Fluent set and are written into `userChrome.css`, so there are no extra files. Those need `svg.context-properties.content.enabled`, which `user.js` turns on.
+- **Opening:** with icons on, menus fade and slide in but don't grow, because growing made the icons jump at the end.
+- **Without icons:** the old menu bar (File, Edit, View and so on), and a few rows that had no fitting one.
+- **To change or drop one,** find its `url()` in the Menu icons block in `userChrome.css`. The comment at the top explains how.
 
 ### Sidebars
 - **Search fields** in the Bookmarks and History sidebars match the address bar. For the exact theme colors, add [Theme Everywhere](#theme-everywhere).
@@ -408,7 +426,7 @@ Confirm boxes, website prompts, sign-in boxes, the bookmark dialogs, "Delete bro
 
 - **Shape:** 8px corners, a thin outline and a deeper shadow. The main button takes the accent color.
 - **Opening:** they fade in while settling from slightly too big.
-- **Page Info** gets flat icons instead of the old colored ones, and boxes like the ones in Settings.
+- **Page Info** gets flat icons instead of the old colored ones, and boxes like the ones in Settings. The picture preview on its Media tab takes the theme's color too.
 
 ### Everything else
 - **Icons:** custom back and forward icons (`Back.svg`, `Forward.svg`). Helium mode uses `back-mac.svg` and `forward-mac.svg` instead, plus `reload-helium.svg` (Brave's reload icon, sized to the same 14px so all three line up).
@@ -597,4 +615,5 @@ All in one `:root` rule at the top of the Helium mode block, in this order.
 - [material-fox-updated](https://github.com/edelvarden/material-fox-updated) by edelvarden, and [joshuataylor's fork](https://github.com/joshuataylor/material-fox-updated-fork) for Nova, for the technique behind Chrome mode's tab curves and for reaching the tab strip's clipping edge.
 - Chromium's source code, for Chrome mode's measurements and the Chrome spinner's timing.
 - [Helium](https://github.com/imputnet/helium) by imput, whose source Helium mode's measurements and colors are taken from.
+- [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) by Microsoft (MIT license), for the menu icons Firefox doesn't have.
 - Firefox's own source code, used throughout to track down variable names, theme behavior and tab drag internals.

@@ -80,7 +80,7 @@ const PANEL = [
   { label: 'Vibrant colors', pref: VIBRANT, shown: () => look() === HELIUM },
   { label: 'Loading spinner', current: spinner, choices: [['Firefox', ''], ['Chrome', CHROME_SPINNER], ['Edge', EDGE_SPINNER]] },
   { label: 'Rounded frame', pref: FRAME },
-  { label: 'Menu icons', pref: MENU_ICONS, tooltip: 'Icons in the right-click menus' },
+  { label: 'Menu icons', pref: MENU_ICONS, tooltip: 'Icons in the right-click menus, the main menu and panels' },
   {
     label: 'Reduce motion',
     tooltip: 'Less movement in Firefox, and on websites that support it',

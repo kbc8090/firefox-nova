@@ -4429,11 +4429,11 @@ toolbarbutton[part="scrollbutton-down"] {
 }
 
 /* ── Menu icons ──
-   Icons in the right-click menus, with "Menu icons" on in the options panel
-   (userChrome.ui-menu-icons). Nearly all are Firefox's own, so there are no
-   files to keep. The ones written out below are from Microsoft's Fluent icons
-   (MIT license, © Microsoft Corporation), a touch bolder to match, plus one
-   drawn for "Add Separator".
+   Icons in the right-click menus, the main menu and panels, with "Menu icons"
+   on in the options panel (userChrome.ui-menu-icons). Nearly all are Firefox's
+   own, so there are no files to keep. The ones written out below are from
+   Microsoft's Fluent icons (MIT license, © Microsoft Corporation), a touch
+   bolder to match, plus one drawn for "Add Separator".
 
    Firefox puts an icon and a checkmark in the same place in front of the text
    (.menu-icon), but only makes room for it in menus with something checked. The
