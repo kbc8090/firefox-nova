@@ -4613,6 +4613,40 @@ toolbarbutton[part="scrollbutton-down"] {
 			visibility: inherit !important;
 		}
 
+		/* The Library's "Views" and "Import and Backup" */
+		&:is(#viewColumns) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M3.25 2C4.22 2 5 2.78 5 3.75v8.5C5 13.22 4.22 14 3.25 14H2.5a.5.5 0 0 1 0-1h.75c.41 0 .75-.34.75-.75v-8.5A.75.75 0 0 0 3.25 3H2.5a.5.5 0 0 1 0-1zM8.5 2c.83 0 1.5.67 1.5 1.5v9c0 .83-.67 1.5-1.5 1.5h-1A1.5 1.5 0 0 1 6 12.5v-9C6 2.67 6.67 2 7.5 2zm5 0a.5.5 0 0 1 0 1h-.75a.75.75 0 0 0-.75.75v8.5c0 .41.34.75.75.75h.75a.5.5 0 0 1 0 1h-.75c-.97 0-1.75-.78-1.75-1.75v-8.5c0-.97.78-1.75 1.75-1.75zm-6 1a.5.5 0 0 0-.5.5v9c0 .28.22.5.5.5h1a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5z'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#viewSort) > .menu-icon {
+			content: url("chrome://browser/skin/sort.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#backupBookmarks) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M6.5 8a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1zM1 3.5C1 2.67 1.67 2 2.5 2h11c.83 0 1.5.67 1.5 1.5v1c0 .65-.42 1.2-1 1.41v5.59a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 11.5V5.91c-.58-.2-1-.76-1-1.41zM2.5 3a.5.5 0 0 0-.5.5v1c0 .28.22.5.5.5h11a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5zM3 6v5.5c0 .83.67 1.5 1.5 1.5h7c.83 0 1.5-.67 1.5-1.5V6z'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#fileRestoreMenu) > .menu-icon {
+			content: url("chrome://global/skin/icons/arrow-counterclockwise-16.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#restoreFromFile) > .menu-icon {
+			content: url("chrome://global/skin/icons/folder.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#fileImport) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M13 12.5v-9a.5.5 0 0 1 1-.09v9.09a.5.5 0 0 1-1 .09zM1 8.09V8a.5.5 0 0 1 .41-.5h8.89L7.6 4.82a.5.5 0 0 1-.06-.64l.06-.07a.5.5 0 0 1 .64-.06l.07.06 3.53 3.54a.5.5 0 0 1 .06.63l-.06.07-3.53 3.54a.5.5 0 0 1-.77-.64l.06-.07L10.3 8.5H1.5a.5.5 0 0 1-.5-.41V8z'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#fileExport) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M1.5 3c.28 0 .5.22.5.5V12a.5.5 0 0 1-1 0V3.5c0-.28.22-.5.5-.5m9.15.65c.2-.2.5-.2.7 0l3.5 3.5c.2.2.2.5 0 .7l-3.5 3.5a.5.5 0 0 1-.7-.7L13.29 8H4.5a.5.5 0 0 1 0-1h8.8l-2.65-2.65a.5.5 0 0 1 0-.7'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#browserImport) > .menu-icon {
+			content: url("chrome://browser/skin/import.svg") !important;
+			visibility: inherit !important;
+		}
+
 		/* Copying, saving and editing */
 		&:is(
 			#context-savelink, #context-saveimage, #context-video-saveimage, #context-savevideo, #context-saveaudio,

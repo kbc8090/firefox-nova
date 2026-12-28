@@ -377,7 +377,7 @@ Turned on with `userChrome.ui-menu-icons` (see [Options](#options)), or the **Me
 |---|---|
 | <img src="screenshots/menu-icons-context.png" width="242" alt="The right-click menu of a tab in dark blue, with an icon in front of every row"> | <img src="screenshots/menu-icons-main.png" width="336" alt="Firefox's main menu in teal, with an icon in front of every row"> |
 
-- **Where:** the right-click menus, the main menu and its pages, the bookmarks button's menu, and panels such as site information, List all tabs, tab groups and your account.
+- **Where:** the right-click menus, the main menu and its pages, the bookmarks button's menu, the Library's menus, and panels such as site information, List all tabs, tab groups and your account.
 - **Lined up:** the text starts at the same place in every row of a right-click menu, with or without an icon. Something that's ticked shows its checkmark instead.
 - **Colors:** the icons take the menu's text color, and fade with it when a row is greyed out.
 - **The icons** are nearly all Firefox's own. The rest are from Microsoft's Fluent set and are written into `userChrome.css`, so there are no extra files. Those need `svg.context-properties.content.enabled`, which `user.js` turns on.
