@@ -451,7 +451,8 @@
 		border-bottom: 0 !important;
 	}
 
-	/* ── Search fields: the address bar, 1 to 1 ──
+	/* ── Search fields: the address bar, 1 to 1 (Settings and add-ons have a
+	   taller one, further down) ──
 	   Same height, corners, text size, hover fade, focus ring and tall
 	   selection */
 	:root[uc-theme="page"] {
@@ -559,8 +560,8 @@
 		}
 	}
 
-	/* Title: level with the search field, its icon centred over the list's
-	   icons and its text over their names */
+	/* Title: its icon centred over the list's icons and its text over their
+	   names */
 	.page-nav-heading-wrapper {
 		position: relative !important;
 		z-index: 0 !important;
@@ -664,14 +665,23 @@
 @-moz-document url-prefix("about:preferences"), url-prefix("about:settings"), url-prefix("about:addons") {
 	:root {
 		/* How big everything on these pages is: text, icons, buttons and the space
-		   around them. 1 is the size of the other pages, 1.1 is 10% bigger. */
-		--uc-page-zoom: 1.1;
+		   around them. 1 is the size of the other pages, 1.04 is 4% bigger. */
+		--uc-page-zoom: 1.04;
 		--font-size-root: calc(14px * var(--uc-page-zoom)) !important; /* Firefox: 15px. Most gaps follow this */
-		--page-space-block-start: calc(28px * var(--uc-page-zoom)) !important; /* above the title and search field (Firefox: 64px) */
+		--uc-page-edge: 12px; /* from the box on the left to the window, and from the box to its list */
+		--page-space-block-start: var(--uc-page-edge) !important; /* above the search field, so it's level with the box (Firefox: 64px) */
+		--uc-page-field-height: 36px !important; /* the search field: taller than the address bar */
 		--icon-size-small: calc(16px * var(--uc-page-zoom)) !important;
 		--size-item-small: calc(16px * var(--uc-page-zoom)) !important;
 		--size-sidebar: calc(280px * var(--uc-page-zoom)) !important;
 		--uc-page-icon: url("chrome://global/skin/icons/settings.svg");
+	}
+	/* The search field: the boxes' outline and shadow */
+	#input[type="search"] {
+		font-size: calc(var(--uc-page-field-font-size, 14px) * var(--uc-page-zoom, 1)) !important;
+		border-radius: calc(var(--uc-page-field-radius, 8px) + max(0px, 10 * (var(--uc-page-field-radius, 8px) - 12px))) !important; /* 8px stays 8px; Chrome mode's round ends stay round at this height */
+		box-shadow: var(--uc-page-glow, none) !important;
+		&:not(:focus) { border-color: var(--card-border-color) !important; }
 	}
 	/* The icon: a gear for Settings, a puzzle piece for add-ons, in the accent */
 	.page-nav-heading-wrapper > .logo {
@@ -687,21 +697,20 @@
 	/* The list on the left: in a box like the ones on the right. Only as tall
 	   as the list; in a low window the list scrolls inside it. */
 	moz-page-nav {
-		--_edge: 12px; /* from the box to the window, and from the box to the list */
 		box-sizing: border-box !important;
 		align-self: start !important;
-		top: var(--_edge) !important;
+		top: var(--uc-page-edge) !important;
 		width: fit-content !important;
 		height: auto !important;
-		max-height: calc(100vh - 2 * var(--_edge)) !important;
-		margin-block: var(--_edge) !important;
-		margin-inline: var(--_edge) 0 !important;
-		padding: 0 4px var(--_edge) var(--_edge) !important; /* right: the list keeps 8px free for its scrollbar */
+		max-height: calc(100vh - 2 * var(--uc-page-edge)) !important;
+		margin-block: var(--uc-page-edge) !important;
+		margin-inline: var(--uc-page-edge) 0 !important;
+		padding: 0 4px var(--uc-page-edge) var(--uc-page-edge) !important; /* right: the list keeps 8px free for its scrollbar */
 		border: 1px solid var(--card-border-color) !important;
 		border-radius: var(--uc-page-radius) !important;
 		background: var(--card-background-color) !important;
 		box-shadow: var(--uc-page-glow, none) !important;
-		--page-nav-margin-block-start: calc(var(--page-space-block-start) - var(--_edge) - 1px) !important; /* the title stays level with the search field */
+		--page-nav-margin-block-start: var(--uc-page-edge) !important;
 		@media (min-width: 951px) {
 			width: calc(var(--size-sidebar) - 22px) !important;
 		}
@@ -760,7 +769,7 @@
 		--page-main-content-width: calc(720px * var(--uc-page-zoom)) !important;
 		--card-padding: calc(14px * var(--uc-page-zoom)) !important;
 	}
-	/* Search field across the whole column, level with the title, with the
+	/* Search field across the whole column, with the
 	   magnifying glass inside it on the left. Firefox's own search button is
 	   still there, invisible, on top of that glass, so it can be clicked. */
 	.main-search {
