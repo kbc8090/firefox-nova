@@ -2,7 +2,7 @@
 
 My personal Firefox setup: a tuned `user.js` built on [Betterfox](https://github.com/yokoffing/Betterfox), a `userChrome.css` / `userContent.css` that restyle Firefox's **Nova** interface (Firefox 161+), and seven small [JavaScript tweaks](#scripts) for the things CSS can't do.
 
-The theme follows whatever Firefox theme you use. Nova color themes, the new Classic themes, and older themes from addons.mozilla.org all get matching accents, menus and URL bar styling. On top of that, it fine-tunes the tab strip: separators, animations and drag-and-drop. An optional **Chrome mode** reshapes the tab strip to look like Chrome's, an optional **Helium mode** gives the whole toolbar area the look of the [Helium](https://github.com/imputnet/helium) browser, an optional **rounded page frame** sits the page in a thin frame like Edge does, and the tab loading spinner can be switched to Chrome's or Edge's.
+The theme follows whatever Firefox theme you use. Nova color themes, the new Classic themes, and older themes from addons.mozilla.org all get matching accents, menus and URL bar styling. With one of the scripts, [Theme Everywhere](#theme-everywhere), so do the parts of Firefox that themes normally leave out: Settings, the Library window, dialogs and sidebars. On top of that, it fine-tunes the tab strip: separators, animations and drag-and-drop. An optional **Chrome mode** reshapes the tab strip to look like Chrome's, an optional **Helium mode** gives the whole toolbar area the look of the [Helium](https://github.com/imputnet/helium) browser, an optional **rounded page frame** sits the page in a thin frame like Edge does, and the tab loading spinner can be switched to Chrome's or Edge's.
 
 **Helium mode**, with the rounded page frame:
 
@@ -49,7 +49,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 ├── user.js
 └── chrome/
     ├── userChrome.css     # browser interface
-    ├── userContent.css    # new tab and private browsing pages
+    ├── userContent.css    # Settings, new tab and Firefox's other pages
     ├── Back.svg           # custom back icon (not used in Helium mode)
     ├── Forward.svg        # custom forward icon (not used in Helium mode)
     ├── back-mac.svg       # back icon for Helium mode
@@ -106,7 +106,7 @@ The two modes follow the theme you pick. Here with two themes that come with Fir
 - **Two-color gradients** behind the tab strip and toolbars.
 - **Two looks:** in Chrome mode it switches by itself to **ChromeFox Colors**, a paler palette measured from Chrome's own themes. The rule it needs for that is already in this `userContent.css`.
 
-Get it from its [GitHub page](https://github.com/kbc8090/HeliumFox-Colors), which has the install steps. Two of the scripts below go well with it: [Theme Startup](#theme-startup) starts Firefox in its colors, and [Theme Everywhere](#theme-everywhere) carries them into the sidebars.
+Get it from its [GitHub page](https://github.com/kbc8090/HeliumFox-Colors), which has the install steps. Two of the scripts below go well with it: [Theme Startup](#theme-startup) starts Firefox in its colors, and [Theme Everywhere](#theme-everywhere) carries them into Settings, the Library, dialogs and sidebars.
 
 ---
 
@@ -120,7 +120,7 @@ Seven small scripts in the `JS` folder, for things CSS can't do. They're all opt
 | [`scrollbar-arrows.uc.js`](#scrollbar-arrows) | Edge-style arrows, and hover and pressed shades for the scrollbar | the scrollbar lines in `user.js` |
 | [`menu-animation.uc.js`](#menu-animation) | Right-click menus open with the main menu's animation | |
 | [`urlbar-hover.uc.js`](#address-bar-hover-hold) | No stray hover color on the address bar after you press Enter | this `userChrome.css` |
-| [`theme-everywhere.uc.js`](#theme-everywhere) | Your theme's colors in sidebars, dialogs and the new tab page | this `userChrome.css` and `userContent.css` |
+| [`theme-everywhere.uc.js`](#theme-everywhere) | Your theme's colors in Settings, the Library window, dialogs, sidebars and the new tab page | this `userChrome.css` and `userContent.css` |
 | [`page-hold.uc.js`](#page-hold) | No flash of empty color between two sites | |
 | [`theme-startup.sys.mjs`](#theme-startup) | Firefox starts in your add-on's theme right away | a theme add-on, such as HeliumFox Colors |
 
@@ -179,7 +179,14 @@ If the mouse is resting over the address bar when you press Enter, Firefox makes
 
 ### Theme Everywhere
 
-Firefox barely tells its sidebars and dialogs about your theme, so parts of them stay in the system's blue. This passes the window's colors on to the sidebars and their right-click menus, dialogs, and the new tab page.
+Firefox barely tells the rest of itself about your theme, so sidebars and dialogs keep the system's blue, and Settings and the Library window keep Firefox's standard colors. This passes the window's colors on to all of them, and they change along when you switch themes:
+
+- **Sidebars** and their right-click menus.
+- **[Settings](#settings-add-ons-and-other-firefox-pages)**, add-ons and Firefox's other `about:` pages, including the new tab page.
+- **The [Library window](#library-window)**, with your bookmarks, history and downloads.
+- **[Dialogs](#dialogs)**, such as confirm boxes and website prompts.
+
+The script only hands over the colors. The look itself is in `userChrome.css` and `userContent.css`, so you can change it there. The History sidebar, for example:
 
 | Without | With |
 |---|---|
@@ -285,7 +292,7 @@ Thin 1px separators drawn with pseudo-elements, built to behave like part of the
 - **Fixes:** corrects Firefox's 1px jump when dragging the last tab, and makes the + button keep up when tabs close.
 
 ### Loading spinner
-Three styles, picked with prefs (see [Options](#options)). Both custom spinners use the theme's focus color.
+Three styles, picked with prefs (see [Options](#options)). Both custom spinners use the theme's focus color, and keep turning while a heavy page keeps Firefox busy.
 
 | Chrome / Helium | Edge |
 |---|---|
@@ -342,13 +349,38 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 - **Match count:** the numbers are bold, and the count flashes in the accent color when the search wraps around to the start.
 - **Status panel:** the link and loading label in the bottom-left uses the same styling.
 
+### Library window
+
+The window with your bookmarks, history and downloads (Ctrl+Shift+O). Its colors come from [Theme Everywhere](#theme-everywhere); without the script it keeps Firefox's own.
+
+| Helium mode | Chrome mode |
+|---|---|
+| ![The Library window in Helium mode, in dark blue](screenshots/library-helium.png) | ![The Library window in Chrome mode, in teal](screenshots/library-chrome.png) |
+
+- **Search field:** matches the address bar in every mode: same height, corners, font, hover fade and focus ring.
+- **List on the left:** like the one in Settings, with a short accent bar beside the folder you're in.
+- **Boxes:** the bookmark list and its details sit in rounded boxes with a soft shadow, and the left side has an outline. Drag the gap between the two sides to resize them.
+- **Rows:** compact, with faint stripes, and the icons line up under the column's name.
+- **Details:** the fields match the address bar too.
+- **Sizes:** row heights and spacing are the `--uc-lib-…` values at the top of the Library section in `userChrome.css`.
+
+### Dialogs
+
+Confirm boxes, website prompts, sign-in boxes, the bookmark dialogs, "Delete browsing data" and the print window. The colors need [Theme Everywhere](#theme-everywhere) here as well.
+
+| Helium mode | Chrome mode |
+|---|---|
+| ![A confirm box in Helium mode](screenshots/dialog-helium.png) | ![The Delete browsing data dialog in Chrome mode](screenshots/dialog-chrome.png) |
+
+- **Shape:** 8px corners, a thin outline and a deeper shadow. The main button takes the accent color.
+- **Opening:** they fade in while settling from slightly too big.
+
 ### Everything else
 - **Icons:** custom back and forward icons (`Back.svg`, `Forward.svg`). Helium mode uses `back-mac.svg` and `forward-mac.svg` instead, plus `reload-helium.svg` (Brave's reload icon, sized to the same 14px so all three line up).
 - **Toolbars:** rounded top corners on the navigation bar, and adjusted bookmarks toolbar spacing and separators. Bookmarks toolbar items sit 1px higher, moved without shifting the bar itself, since overlapping the nav bar darkened see-through Nova themes. Its separators are a fixed 16px, matching the icons.
 - **GitHub's icon** is turned white in dark mode in the bookmarks bar, bookmark menus and sidebars, since Firefox keeps the black one.
 - **Mute button:** the tab speaker icons are loaded in advance, so the button doesn't go blank the first time you click it.
 - **Small details:** cleaner add-on badges (such as uBlock Origin's count) and a bolder zoom indicator.
-- **Library window:** the Library window (history, bookmarks, downloads) gets matching menus and selection colors.
 
 ---
 
@@ -484,6 +516,23 @@ All in one `:root` rule at the top of the Helium mode block, in this order.
 
 ## userContent.css
 
+### Settings, add-ons and other Firefox pages
+
+| Helium mode | Chrome mode |
+|---|---|
+| ![The Settings page in Helium mode, in dark blue](screenshots/settings-helium.png) | ![The Settings page in Chrome mode, in teal](screenshots/settings-chrome.png) |
+
+- **Colors:** Settings, add-ons, `about:config`, `about:support` and the other `about:` pages take the theme's background, text and accent colors, and so do the dialogs that open inside them. This needs [Theme Everywhere](#theme-everywhere).
+- **Shape:** 8px corners instead of Nova's big pills, less padding, and a soft shadow round each box. The general idea comes from Edge's settings page.
+- **List on the left:** a short accent bar marks the open page, and slides to the next one you pick.
+- **Search fields:** match the address bar, and change shape with Helium and Chrome mode.
+- **Checkboxes and radio buttons:** bigger, with a bolder tick.
+- **Tables:** one line between cells instead of two, on pages like `about:support`.
+- **Left alone:** the reader view, developer tools, and the red warning page for dangerous sites.
+- **Sizes:** corner and checkbox sizes are the `--uc-page-…` values at the top of that section.
+
+### New tab and private browsing
+
 - **Background:** with [Theme Everywhere](#theme-everywhere) installed, the new tab, home and private browsing pages take the theme's colors, gradients included. Your own wallpaper still shows on top.
 - **New tab page:** the **Customize** button is smaller and slightly see-through until you hover it, it takes the theme's colors with an add-on such as HeliumFox Colors, and the wallpaper credit is hidden.
 - **Private browsing page:** reduced to a single centered logo.
@@ -495,6 +544,7 @@ All in one `:root` rule at the top of the Helium mode block, in this order.
 
 - **Firefox updates can break things.** The CSS relies on Firefox's internal markup (attributes like `movingtab`, `dragtarget` and inline styles set during drags), and any update can change that, as Nova did.
 - **Context menu animation:** Firefox 161 added an open animation to panels like the main menu. Context menus can't get it from CSS alone, so that takes the [Menu Animation](#menu-animation) script.
+- **The Library's title bar** is drawn by Windows, so it doesn't take the theme's color.
 - **Dragging a tab into first place:** with pinned tabs, the divider appears instantly instead of sliding, because the sliding version gets clipped.
 - **Overflowing tab strip:** the drag overshoot is disabled when tabs overflow.
 - **Chrome mode, dragging over pinned tabs:** dragging a normal tab all the way left over your pinned tabs doesn't square the nav bar's corner. Firefox never drops a normal tab before pinned tabs, and CSS can't tell how far the dragged tab has moved.
