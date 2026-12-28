@@ -333,11 +333,11 @@ Thin 1px separators drawn with pseudo-elements, built to behave like part of the
 - **Hover and selection:** they disappear around the selected and hovered tabs and reappear instantly.
 - **Closing:** they stay hidden while a neighboring tab closes, so they never flash.
 - **Pinned divider:** the line between pinned and normal tabs has its own rules, including when the tab strip is overflowing. It hides while the first normal tab is closing or being dragged into first place.
-- **Dragging:** separators slide along with the tabs in both directions, even when you change direction mid-drag. When you drop, they hand back to the normal separators on the exact same pixel, with no flicker.
+- **Dragging:** separators move along with the tabs in both directions, even when you change direction mid-drag. When you drop, they hand back to the normal separators on the exact same pixel, with no flicker.
 
 ### Tab animations
 - **Open and close:** quicker than Firefox's default (85ms and 65ms) on a Material-style curve.
-- **Dragging and dropping:** the other tabs move aside, and a dropped tab slides into place, with Chromium's timing (200ms) and curve.
+- **Dragging and dropping:** like in Chrome and Helium, the other tabs jump straight to their new place, so they keep up however fast you drag. A dropped tab slides into place with Chromium's timing (200ms) and curve.
 - **Drag overshoot:** a 27px overshoot zone lets you drag a tab slightly past the last tab, over the + button. To drag it all the way across, add the [Tab Drag](#tab-drag) script.
 - **Fixes:** corrects Firefox's 1px jump when dragging the last tab, and makes the + button keep up when tabs close.
 

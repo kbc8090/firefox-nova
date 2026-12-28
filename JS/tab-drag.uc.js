@@ -286,12 +286,21 @@
     }
     event.preventDefault(); // no Windows drag
     event.stopPropagation();
+    // The mouse shouldn't light up what it passes on the way
+    const moving = item._dragData.movingTabs ?? [item];
+    direct.passed = [plus, ...strip.dragAndDropElements.filter(el => !moving.includes(el)).map(boxOf)];
+    for (const el of direct.passed) el.style.pointerEvents = 'none';
     listen(true);
   };
 
   function listen(on) {
     const change = on ? 'addEventListener' : 'removeEventListener';
     for (const type of ['mousemove', 'mouseup', 'keydown', 'blur']) window[change](type, follow, true);
+  }
+
+  function letGo() {
+    listen(false);
+    for (const el of direct.passed) el.style.pointerEvents = '';
   }
 
   function follow(event) {
@@ -309,7 +318,7 @@
     } else if (!(event.buttons & 1)) { // let go where Firefox couldn't see it
       stop(event);
     } else if (event.clientX < 0 || event.clientX >= window.innerWidth
-      || event.clientY < 0 || event.clientY >= rect(strip).bottom + REACH) {
+      || event.clientY < 0 || event.clientY >= window.windowUtils.getBoundsWithoutFlushing(strip).bottom + REACH) {
       handOver();
     } else {
       quietly(() => drag.handle_dragover(asDrag(event, direct.transfer)));
@@ -318,7 +327,7 @@
 
   function stop(event, cancelled = false) {
     const { transfer } = direct;
-    listen(false);
+    letGo();
     transfer.mozUserCancelled = cancelled;
     released = event.type !== 'blur';
     try {
@@ -334,7 +343,7 @@
   function handOver() {
     catchUp();
     const { item, transfer } = direct;
-    listen(false);
+    letGo();
     direct = null;
     handing = { item, transfer, data: item._dragData };
     const tab = item.tabs?.find(tab => tab.selected) ?? item;
