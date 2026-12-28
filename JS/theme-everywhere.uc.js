@@ -20,7 +20,8 @@
 //
 // The Library (bookmarks, history and downloads) is a window of its own. It and the dialogs (confirm
 // boxes, website prompts, bookmark editors, Page Info, "open or save"...) get both sets, the window's colours and the
-// --uc-page-... values, and userChrome.css does the rest.
+// --uc-page-... values, and userChrome.css does the rest. The picture preview in Page Info is a small
+// page inside that window, so it gets the colour of the box around it.
 (function () {
   'use strict';
 
@@ -44,6 +45,7 @@
     const LIBRARY = 'chrome://browser/content/places/places.xhtml';
     // Dialogs that are windows of their own when the Library opens them
     const OWN_WINDOW = /^chrome:\/\/(browser\/content\/(places\/bookmarkProperties|pageinfo\/pageInfo)|global\/content\/commonDialog|mozapps\/content\/downloads\/unknownContentType)\.xhtml$/;
+    const PAGE_INFO = 'chrome://browser/content/pageinfo/pageInfo.xhtml';
     const ABOUT_PAGE = /^about:(?!(blank|srcdoc|reader|newtab|home|privatebrowsing|devtools-toolbox|blocked|mozilla|logo)\b)/;
 
     // ── What the pages get ──────────────────────────────────────────────────
@@ -237,13 +239,16 @@
     }
 
     // Runs in each tab's own process, and does nothing except on about: pages. (The ones that run in
-    // Firefox's main process are coloured from here instead, further down.)
-    const PAGE_SCRIPT = 'data:,' + encodeURIComponent('(' + function (ABOUT_PAGE) {
+    // Firefox's main process are coloured from here instead, further down.) It also runs in the
+    // Page Info window, for the picture preview.
+    const pageScript = inPageInfo => 'data:,' + encodeURIComponent('(' + function (ABOUT_PAGE, inPageInfo) {
       const inMain = Services.appinfo.processType === Services.appinfo.PROCESS_TYPE_DEFAULT;
       const paint = (doc, data) => {
         const el = doc?.documentElement, address = doc?.documentURI || '';
         if (!el || !data) return;
-        if (data.newTab && /^about:(newtab|home|privatebrowsing)\b/.test(address)) {
+        if (inPageInfo) {
+          if (data.preview) Object.assign(el.style, data.preview);
+        } else if (data.newTab && /^about:(newtab|home|privatebrowsing)\b/.test(address)) {
           el.setAttribute('uc-theme', '');
           el.style.setProperty('--uc-newtab-color', data.newTab.color);
           el.style.setProperty('--uc-newtab-image', data.newTab.image);
@@ -259,15 +264,15 @@
         try {
           const id = docShell.browserChild.chromeOuterWindowID;
           const theme = Services.cpmm.sharedData.get('theme/' + id);
-          return theme && { newTab: theme.ucNewTab, page: theme.ucPage };
+          return theme && { newTab: theme.ucNewTab, page: theme.ucPage, preview: theme.ucPreview };
         } catch (e) { return null; }
       };
       addEventListener('DOMDocElementInserted', e => {
-        if (e.target.documentURI?.startsWith('about:')) paint(e.target, stored());
+        if (e.target.documentURI?.startsWith('about:') || inPageInfo) paint(e.target, stored());
       }, true);
       addMessageListener('ThemeEverywhere:Colours', msg => paint(content?.document, msg.data));
       if (content?.document) paint(content.document, stored());
-    } + `)(${ABOUT_PAGE})`);
+    } + `)(${ABOUT_PAGE}, ${inPageInfo})`);
 
     // ── about: pages ────────────────────────────────────────────────────────
     // An about: page in one of this window's tabs, or a dialog opened inside one?
@@ -381,6 +386,24 @@
       addThemeSheet(win);
       if (library) colourLibrary(doc);
       else colourDialog(doc);
+      if (win.location.href === PAGE_INFO) {
+        colourPreview(win);
+        win.messageManager.loadFrameScript(pageScript(true), true);
+        const key = previewKey(win);
+        win.addEventListener('unload', () => Services.ppmm.sharedData.delete(key), { once: true });
+      }
+    }
+
+    // The picture preview in Page Info: the colour of its box, worked out on top of the window's
+    const previewKey = win => `theme/${win.docShell.outerWindowID}`;
+    function colourPreview(win) {
+      const tab = readNewTab();
+      if (!tab) return;
+      const shared = Services.ppmm.sharedData;
+      const preview = { background: rgb(over({ ...tab.text, a: 0.06 }, tab.page)), color: rgb(tab.text) };
+      shared.set(previewKey(win), { ucPreview: preview });
+      shared.flush();
+      win.messageManager.broadcastAsyncMessage('ThemeEverywhere:Colours', { preview });
     }
 
     // The accent bar beside the open page in the list on the left: when you pick another page it
@@ -462,7 +485,10 @@
       colourBoxes();
       if (givesColours()) {
         for (const win of Services.wm.getEnumerator('Places:Organizer')) colourLibrary(win.document);
-        for (const win of Services.wm.getEnumerator('Browser:page-info')) colourDialog(win.document);
+        for (const win of Services.wm.getEnumerator('Browser:page-info')) {
+          colourDialog(win.document);
+          colourPreview(win);
+        }
       }
       sendNewTab();
     }
@@ -498,6 +524,6 @@
     }
     for (const win of Services.wm.getEnumerator('Places:Organizer')) onPage(win.document);
     sendNewTab();
-    window.messageManager.loadFrameScript(PAGE_SCRIPT, true);
+    window.messageManager.loadFrameScript(pageScript(false), true);
   }
 })();
