@@ -748,7 +748,7 @@
 	}
 	/* Boxed rows inside a card */
 	moz-box-item, moz-box-button, moz-box-link, moz-box-group {
-		--box-padding: calc(9px * var(--uc-page-zoom)) calc(13px * var(--uc-page-zoom)) !important;
+		--box-padding: calc(11px * var(--uc-page-zoom)) calc(13px * var(--uc-page-zoom)) !important;
 		--box-border-radius: var(--uc-page-radius) !important;
 	}
 }
