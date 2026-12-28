@@ -1,0 +1,200 @@
+// ==UserScript==
+// @name           Options Menu
+// @description    A toolbar button with a small panel to switch this userChrome.css's options: Chrome or Helium mode, the rounded page frame, the loading spinner and reduced motion, and to restart Firefox
+// ==/UserScript==
+//
+// For fx-autoconfig. The .sys.mjs ending matters: it makes the loader run this once for all windows.
+//
+// Each choice sets one of the userChrome.ui-... prefs that userChrome.css reads, so it applies right
+// away, in every window, and Firefox remembers it. Changing the prefs in about:config works too.
+// (Prefs in user.js win at every start, so leave these out of it if you use the panel.)
+//
+// The button is a normal one: right-click it or use "Customize toolbar" to move or remove it.
+
+const BUTTON = 'uc-options-button';
+const VIEW = 'uc-options-view';
+const TITLE = 'Firefox Nova Tweaks'; // the panel's heading, and the button's name
+
+const CHROME = 'userChrome.ui-chrome-mode';
+const HELIUM = 'userChrome.ui-helium-mode';
+const BLEND = 'userChrome.ui-chrome-mode.tab-blend';
+const VIBRANT = 'userChrome.ui-helium-mode-vibrant';
+const FRAME = 'userChrome.ui-rounded-corners';
+const CHROME_SPINNER = 'userChrome.ui-chrome-throbber';
+const EDGE_SPINNER = 'userChrome.ui-edge-throbber';
+const MOTION = 'ui.prefersReducedMotion'; // Firefox's own: 1 or 0, and not set means it follows the system
+
+const isOn = pref => Services.prefs.getBoolPref(pref, false);
+const setTo = (pref, on) => Services.prefs.setBoolPref(pref, on);
+const lessMotion = win => win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// With both of a pair on, the CSS lets Helium mode and the Edge spinner win
+const look = () => (isOn(HELIUM) ? HELIUM : isOn(CHROME) ? CHROME : '');
+const spinner = () => (isOn(EDGE_SPINNER) ? EDGE_SPINNER : isOn(CHROME_SPINNER) ? CHROME_SPINNER : '');
+
+// One of several: switches its pref on and the others off
+function choose(pref, prefs) {
+  // Off first, so two are never on together
+  for (const other of prefs) if (other !== pref && isOn(other)) setTo(other, false);
+  if (pref) setTo(pref, true);
+}
+
+// Restarts the way about:support's "Clear startup cache" does, so changed scripts and CSS are picked
+// up, and with the same question first (Firefox's own text, so it's in your language). Your windows and
+// tabs come back; private windows don't.
+async function restart(win) {
+  const words = new Localization(['branding/brand.ftl', 'toolkit/about/aboutSupport.ftl']);
+  const [title, text, yes] = await words.formatValues(['startup-cache-dialog-title2', 'startup-cache-dialog-body2', 'restart-button-label']
+    .map(id => ({ id })));
+  const P = Services.prompt;
+  const buttons = P.BUTTON_POS_0 * P.BUTTON_TITLE_IS_STRING + P.BUTTON_POS_1 * P.BUTTON_TITLE_CANCEL + P.BUTTON_POS_0_DEFAULT;
+  if (P.confirmEx(win, title || 'Restart Firefox?', text || '', buttons, yes || 'Restart', null, null, null, {}) !== 0) return;
+  // A page with unsaved text, say, can still stop it
+  const cancel = Cc['@mozilla.org/supports-PRBool;1'].createInstance(Ci.nsISupportsPRBool);
+  Services.obs.notifyObservers(cancel, 'quit-application-requested', 'restart');
+  if (cancel.data) return;
+  Services.appinfo.invalidateCachesOnRestart();
+  Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart);
+}
+
+// "shown": only when it does something. A switch sets a pref, unless it has an "isOn" and "set" of its own.
+const PANEL = [
+  { label: 'Look', current: look, choices: [['Normal', ''], ['Chrome', CHROME], ['Helium', HELIUM]] },
+  { label: 'Loading spinner', current: spinner, choices: [['Firefox', ''], ['Chrome', CHROME_SPINNER], ['Edge', EDGE_SPINNER]] },
+  { label: 'Rounded frame', pref: FRAME },
+  { label: 'Color on the selected tab', pref: BLEND, shown: () => look() === CHROME },
+  { label: 'Vibrant colors', pref: VIBRANT, shown: () => look() === HELIUM },
+  {
+    label: 'Reduce motion',
+    tooltip: 'Less movement in Firefox, and on websites that support it',
+    isOn: win => Services.prefs.getIntPref(MOTION, lessMotion(win) ? 1 : 0) === 1,
+    set: on => Services.prefs.setIntPref(MOTION, on ? 1 : 0),
+  },
+  { label: 'Restart Firefox', tooltip: 'Also clears the startup cache', run: restart },
+];
+
+// Everything takes its colours from the panel, so it follows your theme
+const STYLE = `
+#${VIEW} {
+  --_accent: var(--color-accent-primary, AccentColor);
+  --_tint: color-mix(in srgb, currentColor 9%, transparent);
+  --_hover: color-mix(in srgb, currentColor 15%, transparent);
+  --_picked: color-mix(in srgb, currentColor 22%, transparent);
+
+  min-width: 0;
+  .uc-body { display: flex; flex-direction: column; gap: 12px; min-width: 268px; padding: 12px; box-sizing: border-box; font-size: calc(1em + 1px); }
+  .uc-heading { margin: 0 0 6px 2px; font-size: 1em; font-weight: 600; color: var(--_accent); }
+  button {
+    appearance: none; margin: 0; border: none; border-radius: 6px; min-height: 0;
+    font: inherit; color: inherit; background: transparent;
+    transition: background-color .12s;
+    &:focus-visible { outline: 2px solid var(--_accent); outline-offset: -1px; }
+  }
+  .uc-choices { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--_tint); }
+  .uc-choices button {
+    flex: 1 1 0; padding: 6px 0;
+    &:hover { background: var(--_hover); }
+    &[aria-checked="true"] { background: var(--_picked); }
+  }
+  .uc-switches { display: flex; flex-direction: column; margin-inline: -4px; }
+  .uc-switches button {
+    display: flex; align-items: center; justify-content: space-between; padding: 6px; text-align: start;
+    &[hidden] { display: none; }
+    &:hover { background: var(--_tint); }
+    &::after {
+      content: ""; box-sizing: border-box; flex: none; width: 34px; height: 18px; border-radius: 9px;
+      background: radial-gradient(circle closest-side, currentColor 6px, transparent 6.5px) 0 0 / 18px 18px no-repeat var(--_picked);
+      transition: background-position .15s, background-color .15s;
+    }
+    &[aria-checked="true"]::after { color: var(--_knob, Canvas); background-color: var(--_accent); background-position-x: 16px; }
+  }
+  .uc-run { padding: 8px; background: var(--_tint); &:hover { background: var(--_hover); } &:active { background: var(--_picked); } }
+}`;
+
+function buildView(doc) {
+  const html = (tag, className, text) => {
+    const el = doc.createElementNS('http://www.w3.org/1999/xhtml', tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const view = doc.createXULElement('panelview');
+  view.id = VIEW;
+  view.setAttribute('tooltip', 'aHTMLTooltip'); // Firefox's tooltip for HTML titles
+  const body = html('div', 'uc-body'), switches = html('div', 'uc-switches');
+  // The same heading as Firefox's own panels. In the overflow menu, Firefox adds a back arrow to it.
+  view.setAttribute('mainview-with-header', 'true');
+  const header = doc.createXULElement('box'), h1 = html('h1');
+  header.className = 'panel-header';
+  h1.append(html('span', '', TITLE));
+  header.append(h1);
+  view.append(header, doc.createXULElement('toolbarseparator'), html('style', '', STYLE), body);
+
+  const updates = [];
+  const refresh = () => updates.forEach(update => update());
+  const button = (label, role, pick) => {
+    const el = html('button', '', label);
+    if (role) el.setAttribute('role', role);
+    el.addEventListener('click', () => { pick(); refresh(); });
+    return el;
+  };
+
+  for (const entry of PANEL) {
+    if (entry.choices) {
+      const group = html('div'), row = html('div', 'uc-choices');
+      row.setAttribute('role', 'radiogroup');
+      row.setAttribute('aria-label', entry.label);
+      const prefs = entry.choices.map(([, pref]) => pref).filter(Boolean);
+      for (const [label, pref] of entry.choices) {
+        const el = button(label, 'radio', () => choose(pref, prefs));
+        updates.push(() => el.setAttribute('aria-checked', entry.current() === pref));
+        row.append(el);
+      }
+      group.append(html('div', 'uc-heading', entry.label), row);
+      body.append(group);
+    } else if (entry.pref || entry.set) {
+      const { pref, isOn: on = () => isOn(pref), set = value => setTo(pref, value) } = entry;
+      const el = button(entry.label, 'switch', () => set(!on(doc.defaultView)));
+      if (entry.tooltip) el.title = entry.tooltip;
+      updates.push(() => {
+        el.setAttribute('aria-checked', on(doc.defaultView));
+        el.hidden = entry.shown ? !entry.shown() : false;
+      });
+      if (!switches.parentNode) body.append(switches);
+      switches.append(el);
+    } else {
+      const el = button(entry.label, '', () => {
+        view.closest('panel')?.hidePopup();
+        entry.run(doc.defaultView);
+      });
+      el.className = 'uc-run';
+      el.title = entry.tooltip;
+      body.append(el);
+    }
+  }
+  view.addEventListener('ViewShowing', refresh);
+  return view;
+}
+
+function addButton() {
+  const { CustomizableUI } = ChromeUtils.importESModule('moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs');
+  CustomizableUI.createWidget({
+    id: BUTTON,
+    type: 'view',
+    viewId: VIEW,
+    label: TITLE,
+    tooltiptext: TITLE,
+    defaultArea: CustomizableUI.AREA_NAVBAR,
+    // Firefox keeps the panels of its own buttons here until they're first opened
+    onBeforeCreated: doc => { doc.getElementById('appMenu-viewCache').content.append(buildView(doc)); },
+    onCreated: button => { button.style.listStyleImage = 'url("chrome://browser/skin/customize.svg")'; },
+  });
+}
+
+// As soon as there's a first window, before it's drawn
+if (Services.wm.getMostRecentWindow('navigator:browser')) addButton();
+else {
+  const TOPIC = 'browser-window-before-show';
+  const first = () => { Services.obs.removeObserver(first, TOPIC); addButton(); };
+  Services.obs.addObserver(first, TOPIC);
+}

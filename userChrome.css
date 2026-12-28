@@ -4215,7 +4215,7 @@ toolbarbutton[part="scrollbutton-down"] {
 
 		/* The straight line under the toolbars: the frame's own line replaces it */
 		& #navigator-toolbox::after {
-			display: none !important;
+			visibility: hidden !important; /* not display: none, which closes any menu open from a toolbar */
 		}
 
 		/* The page: 1px for the line, plus the gap everywhere but the top */
@@ -4233,5 +4233,20 @@ toolbarbutton[part="scrollbutton-down"] {
 			top: 2px !important;
 			right: calc(18px + var(--uc-frame-gap) + 1px) !important;
 		}
+	}
+}
+
+/* ── Reduced motion ──
+   With "Reduce motion" on (the options panel, Windows' animation setting, or
+   ui.prefersReducedMotion = 1) things jump into place instead of moving.
+   Colours still fade, delays stay, and the loading spinners still turn. */
+@media (prefers-reduced-motion: reduce) {
+	.tabbrowser-tab:not([busy]) .tab-icon-image,
+	#urlbar #identity-box > #identity-permission-box,
+	#urlbar:has(#trust-icon-container[open], #identity-permission-box:is([open], :hover)) #identity-box > #identity-permission-box,
+	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:not([pinned]):not([fadein]),
+	#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) .tabbrowser-tab:not([pinned])[fadein]:not([style*="transition: none"]):not([tabdrop-samewindow]),
+	.tabbrowser-tab[tabdrop-samewindow] {
+		transition-duration: 0s !important;
 	}
 }

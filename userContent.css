@@ -683,6 +683,7 @@
 	.page-nav-heading-wrapper > .logo {
 		rotate: var(--uc-page-turn, 0deg) !important;
 		transition: rotate 500ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+		@media (prefers-reduced-motion: reduce) { transition: none !important; }
 	}
 	.pane-container {
 		width: min(100% - 8px, var(--uc-page-width)) !important; /* 8px: room for the search field's focus ring */

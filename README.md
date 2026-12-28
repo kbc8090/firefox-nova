@@ -1,6 +1,6 @@
 # Firefox Nova Tweaks
 
-My personal Firefox setup: a tuned `user.js` built on [Betterfox](https://github.com/yokoffing/Betterfox), a `userChrome.css` / `userContent.css` that restyle Firefox's **Nova** interface (Firefox 161+), and seven small [JavaScript tweaks](#scripts) for the things CSS can't do.
+My personal Firefox setup: a tuned `user.js` built on [Betterfox](https://github.com/yokoffing/Betterfox), a `userChrome.css` / `userContent.css` that restyle Firefox's **Nova** interface (Firefox 161+), and eight small [JavaScript tweaks](#scripts) for the things CSS can't do.
 
 The theme follows whatever Firefox theme you use. Nova color themes, the new Classic themes, and older themes from addons.mozilla.org all get matching accents, menus and URL bar styling. With one of the scripts, [Theme Everywhere](#theme-everywhere), so do the parts of Firefox that themes normally leave out: Settings, the Library window, dialogs and sidebars. On top of that, it fine-tunes the tab strip: separators, animations and drag-and-drop. An optional **Chrome mode** reshapes the tab strip to look like Chrome's, an optional **Helium mode** gives the whole toolbar area the look of the [Helium](https://github.com/imputnet/helium) browser, an optional **rounded page frame** sits the page in a thin frame like Edge does, and the tab loading spinner can be switched to Chrome's or Edge's.
 
@@ -20,7 +20,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 
 - [Requirements](#requirements) · [Installation](#installation) · [Options](#options)
 - [HeliumFox Colors](#heliumfox-colors), the matching theme add-on
-- [Scripts](#scripts): [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Menu Animation](#menu-animation), [Address Bar Hover Hold](#address-bar-hover-hold), [Theme Everywhere](#theme-everywhere), [Page Hold](#page-hold), [Theme Startup](#theme-startup)
+- [Scripts](#scripts): [Options Menu](#options-menu), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Menu Animation](#menu-animation), [Address Bar Hover Hold](#address-bar-hover-hold), [Theme Everywhere](#theme-everywhere), [Page Hold](#page-hold), [Theme Startup](#theme-startup)
 - [user.js](#userjs) · [userChrome.css](#userchromecss) · [userContent.css](#usercontentcss)
 - [Rounded page frame](#rounded-page-frame) · [Chrome mode](#chrome-mode) · [Helium mode](#helium-mode)
 - [Known limitations](#known-limitations) · [Credits](#credits)
@@ -32,7 +32,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 - **Firefox 161 or newer** with the Nova interface. `user.js` sets `browser.nova.enabled` so the Nova-only rules always apply.
 - **Windows.** Everything was built and tested on Windows 10. Most of it should work elsewhere, but it isn't tested.
 - **`toolkit.legacyUserProfileCustomizations.stylesheets` set to `true`.** `user.js` handles this.
-- **`ui.prefersReducedMotion` set to `0`** for the tab, menu and loading animations. `user.js` handles this too.
+- **For the animations:** Windows' "Animation effects" setting on. If you keep that off but want them in Firefox, set `ui.prefersReducedMotion` to `0`, or use the switch in the [Options Menu](#options-menu).
 - **For the scripts only:** [fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig), a small loader. See [Scripts](#scripts). Everything else works without it.
 - **Optional fonts:** [Inter](https://rsms.me/inter/) for add-on badges and the zoom indicator. Without it, Firefox falls back to the default font.
 
@@ -64,7 +64,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 
 ## Options
 
-Optional features are switched on with prefs. Add any of these to `user.js` (or flip them in `about:config`, where they apply live, without a restart):
+The easiest way is the [Options Menu](#options-menu) script, which puts all of these in a panel on the toolbar. Without it, optional features are switched on with prefs. Add any of these to `user.js` (or flip them in `about:config`, where they apply live, without a restart):
 
 ```js
 user_pref("userChrome.ui-chrome-mode", true);            // Chrome-style tab strip
@@ -112,10 +112,11 @@ Get it from its [GitHub page](https://github.com/kbc8090/HeliumFox-Colors), whic
 
 ## Scripts
 
-Seven small scripts in the `JS` folder, for things CSS can't do. They're all optional and separate, so use only the ones you want.
+Eight small scripts in the `JS` folder, for things CSS can't do. They're all optional and separate, so use only the ones you want.
 
 | Script | What it does | Needs |
 |---|---|---|
+| [`options-menu.sys.mjs`](#options-menu) | A toolbar button with a panel to switch the options in this theme | this `userChrome.css` |
 | [`margin-scrollbar.uc.js`](#margin-scrollbar) | Grab the scrollbar from the window's very edge, through the frame | `userChrome.ui-rounded-corners` |
 | [`scrollbar-arrows.uc.js`](#scrollbar-arrows) | Edge-style arrows, and hover and pressed shades for the scrollbar | the scrollbar lines in `user.js` |
 | [`menu-animation.uc.js`](#menu-animation) | Right-click menus open with the main menu's animation | |
@@ -137,8 +138,23 @@ Firefox doesn't load scripts like these by itself, so they need a loader: [fx-au
 To turn a script off, use **Tools → userScripts** in the menu bar (right-click the tab strip and tick **Menu Bar** to show it), or take its file out of the `JS` folder. Then restart.
 
 > **Good to know**
-> - Scripts like these can do anything Firefox can, so only add ones you trust. None of these seven goes online.
+> - Scripts like these can do anything Firefox can, so only add ones you trust. None of these eight goes online.
 > - They lean on Firefox's internals, so a big update can break one. If something acts up after an update, take them all out, then put them back one at a time.
+
+### Options Menu
+
+| Helium mode | Chrome mode |
+|---|---|
+| <img src="screenshots/options-panel-helium.png" width="380" alt="The options panel open below its toolbar button in Helium mode, with buttons for the look and the loading spinner, and switches"> | <img src="screenshots/options-panel-chrome.png" width="380" alt="The same panel in Chrome mode"> |
+
+A paintbrush button on the toolbar that opens a small panel with the theme's [options](#options). Everything applies right away, in every window.
+
+- **Look:** normal, Chrome mode or Helium mode, each with its extra color option.
+- **Loading spinner:** Firefox's, Chrome's or Edge's.
+- **Rounded frame** and **Reduce motion** switches. Reduce motion also tells websites you want less movement; the ones that support it will follow.
+- **Restart Firefox** also clears the startup cache, so changed scripts and CSS are picked up. It asks first.
+- **Leave these prefs out of `user.js`** if you use the panel. `user.js` wins at every start, so your choice would be undone.
+- Move or remove the button like any other, with **Customize toolbar**.
 
 ### Margin Scrollbar
 
