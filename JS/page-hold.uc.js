@@ -11,10 +11,15 @@
 // thrown away at once, and you see the window's colour until the new page draws.
 //
 // So this takes a picture of the page you're on and puts it BEHIND the page, where the window's
-// colour would show. No load ever waits for it. For links it's taken as the mouse button goes
-// down, since the load only starts when it comes back up. For anything else (the address bar,
-// bookmarks, Back) it's taken as the request goes out, and again if you scroll while waiting. If a
-// site answers before the picture is ready, you get the flash as before.
+// colour would show. No load ever waits for it.
+//
+// For links, bookmarks and the Back and Forward buttons it's taken as the mouse button goes down,
+// since the load only starts when it comes back up. That leaves time to copy the very pixels on
+// screen, so nothing moves when the picture takes over. For anything else (the address bar, the
+// keyboard) there's no head start, and copying would hold Firefox up. Those ask the page to draw
+// itself again instead, as the request goes out. That costs nothing, but things on moving layers or
+// at in-between zoom levels can land up to a pixel off. If a site answers before the picture is
+// ready, you get the flash as before.
 //
 // A link that opens in a new tab has the same gap, as the new tab starts out empty. The picture of
 // the page you clicked on moves over to the new tab to cover it.
@@ -71,7 +76,54 @@
     return 60 / Math.max(1, Math.round(units / browser.fullZoom));
   }
 
-  async function takePicture(browser, page, again = false) {
+  // The page area, in whole screen pixels
+  function areaOf(browser) {
+    const r = browser.getBoundingClientRect(), dpr = window.devicePixelRatio;
+    return { x: Math.round(r.x * dpr), y: Math.round(r.y * dpr), width: Math.round(r.width * dpr), height: Math.round(r.height * dpr) };
+  }
+
+  function newCanvas({ width, height }) {
+    const canvas = document.createElementNS('http://www.w3.org/1999/xhtml', 'canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+
+  // The pixels on screen. These flags are the only combination Firefox does that for.
+  function copyScreen(browser) {
+    const area = areaOf(browser), dpr = window.devicePixelRatio;
+    const canvas = newCanvas(area), ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.drawWindow(window, area.x / dpr, area.y / dpr, area.width / dpr, area.height / dpr, 'transparent',
+      ctx.DRAWWINDOW_USE_WIDGET_LAYERS | ctx.DRAWWINDOW_DRAW_VIEW | ctx.DRAWWINDOW_DRAW_CARET);
+    return isBlank(canvas) ? null : canvas;
+  }
+
+  // All one colour? Then the graphics driver may not have given us anything (or the page really is
+  // blank, and drawing it again is just as good)
+  function isBlank(canvas) {
+    const small = newCanvas({ width: 32, height: 32 }), ctx = small.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(canvas, 0, 0, 32, 32);
+    const px = new Uint32Array(ctx.getImageData(0, 0, 32, 32).data.buffer);
+    return px.every(v => v === px[0]);
+  }
+
+  // The page, drawn again by its own process
+  async function drawAgain(browser, page) {
+    const pinch = pinches.get(page), scale = scaleOf(browser);
+    const image = pinch
+      ? await page.drawSnapshot(new DOMRect(pinch.x, pinch.y, pinch.width, pinch.height), scale * pinch.scale, 'transparent', { drawView: true })
+      : await page.drawSnapshot(null, scale, 'transparent');
+    // Pictures of Firefox's own pages come back bigger, with empty space to the right and below;
+    // that falls outside the canvas
+    const canvas = newCanvas(areaOf(browser));
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    image.close();
+    return canvas;
+  }
+
+  // early: the load hasn't started yet, so there's time to copy the screen
+  async function takePicture(browser, page, { early = false, again = false } = {}) {
     let p = pictures.get(browser);
     if (p && p.page !== page) { remove(browser); p = null; } // of some earlier page
     if (p && !again && performance.now() - p.taken < FRESH) return;
@@ -80,22 +132,15 @@
       browser.messageManager.sendAsyncMessage('PageHold:Watch');
     }
     p.taken = performance.now();
-    const pinch = pinches.get(page), scale = scaleOf(browser);
-    const image = pinch
-      ? await page.drawSnapshot(new DOMRect(pinch.x, pinch.y, pinch.width, pinch.height), scale * pinch.scale, 'transparent', { drawView: true })
-      : await page.drawSnapshot(null, scale, 'transparent');
+    let canvas = null;
+    if (early) try { canvas = copyScreen(browser); } catch (e) {}
+    canvas ??= await drawAgain(browser, page);
     // Too late if the page has already gone
-    if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) { image.close(); return; }
-    const canvas = document.createElementNS('http://www.w3.org/1999/xhtml', 'canvas');
-    // Sized to the page area: pictures of Firefox's own pages come back bigger, with empty space
-    // to the right and below. The size is fixed, and the margins cancel it out, so the picture
-    // neither stretches nor pushes anything if the page area changes size.
-    const { width, height } = browser.getBoundingClientRect();
-    canvas.width = Math.round(width * window.devicePixelRatio);
-    canvas.height = Math.round(height * window.devicePixelRatio);
+    if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) return;
+    // The size is fixed, and the margins cancel it out, so the picture neither stretches nor pushes
+    // anything if the page area changes size
+    const width = canvas.width / window.devicePixelRatio, height = canvas.height / window.devicePixelRatio;
     canvas.style.cssText = `grid-area: 1 / 1; place-self: start; width: ${width}px; height: ${height}px; margin: 0 -${width}px -${height}px 0; pointer-events: none;`;
-    canvas.getContext('2d').drawImage(image, 0, 0);
-    image.close();
     p.canvas?.remove();
     p.canvas = canvas;
     show(browser, p);
@@ -110,17 +155,32 @@
   // ── When to take one ────────────────────────────────────────────────────
   let pressed = null; // the last press on a link: which tab, and when
 
+  // Is this press on a web link in the page?
+  function onLink() {
+    const link = window.XULBrowserWindow?.overLink; // the address in the corner
+    if (!link) return false;
+    return !!URL.parse(/^[a-z-]+:/i.test(link) && !/^[^/]+:\d/.test(link) ? link : `https://${link}`)?.host;
+  }
+
+  // ...or on something in the toolbars that loads a page: a bookmark, Back or Forward
+  const onLoader = target =>
+    !!target.closest?.('#back-button, #forward-button') ||
+    /^https?:/.test(target.closest?.('toolbarbutton, menuitem')?._placesNode?.uri);
+
   function onPress(e) {
     pressed = null;
-    const link = window.XULBrowserWindow?.overLink; // the address in the corner
-    if (e.button > 1 || !link) return; // left or middle button
-    const browser = e.target, page = visiblePage(browser);
+    if (e.button > 1) return; // left or middle button
+    const inPage = visiblePage(e.target);
+    if (!(inPage ? onLink() : onLoader(e.target))) return;
+    const browser = inPage ? e.target : gBrowser.selectedBrowser, page = inPage || visiblePage(browser);
     if (!page) return;
-    const to = URL.parse(/^[a-z-]+:/i.test(link) && !/^[^/]+:\d/.test(link) ? link : `https://${link}`);
-    if (!to?.host) return;
-    pressed = { browser, time: performance.now() };
-    takePicture(browser, page).catch(() => {});
-    removeIn(browser, AFTER_PRESS);
+    if (inPage) pressed = { browser, time: performance.now() };
+    // Let Firefox pass the press on to the page first
+    setTimeout(() => {
+      if (pageOf(browser) !== page) return;
+      takePicture(browser, page, { early: true }).catch(() => {});
+      removeIn(browser, AFTER_PRESS);
+    });
   }
 
   function onRequest(channel) {
@@ -190,7 +250,7 @@
     if (!page) return;
     data.pinch ? pinches.set(page, data.pinch) : pinches.delete(page);
     const p = pictures.get(browser);
-    if (data.again && p?.page === page && !p.gone) takePicture(browser, page, true).catch(() => {});
+    if (data.again && p?.page === page && !p.gone) takePicture(browser, page, { again: true }).catch(() => {});
   }
 
   // A new page has drawn, so the picture of the one before it is done
