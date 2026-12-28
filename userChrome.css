@@ -4422,6 +4422,12 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 }
 
+/* "Paste and Go" in the address bar's right-click menu: Firefox leaves it blank until
+   the menu has been opened once with some text to paste. This fills it in until then. */
+#paste-and-go:not([label]) > .menu-text::before {
+	content: "Paste and Go";
+}
+
 /* ── Menu icons ──
    Icons in the right-click menus, with "Menu icons" on in the options panel
    (userChrome.ui-menu-icons). Nearly all are Firefox's own, so there are no
