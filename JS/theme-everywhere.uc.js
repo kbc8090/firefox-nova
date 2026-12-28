@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name           Theme Everywhere
-// @description    Passes the window's theme colours to the pages Firefox leaves out: sidebars, their right-click menus, dialogs and the new tab page
+// @description    Passes the window's theme colours to the places Firefox leaves out: sidebars, their right-click menus, dialogs, the Library window, the new tab page, Settings, add-ons and the other about: pages
 // @include        main
 // ==/UserScript==
 //
@@ -12,7 +12,15 @@
 //
 // The new tab page runs in another process, so it gets its colours the way Firefox sends a theme's
 // own new tab colours, plus --uc-newtab-color and --uc-newtab-image, which userContent.css paints.
-
+//
+// Settings, add-ons and the other about: pages, and the dialogs that open inside them, get a short
+// list of values (--uc-page-...): the new tab page's colours, the accent, and the address bar's
+// colours, size and selection. userContent.css does the rest there too. Lists on the left of those
+// pages also get their accent bar moved here, because a style sheet can't tell where it came from.
+//
+// The Library (bookmarks, history and downloads) is a window of its own. It and the dialogs (confirm
+// boxes, website prompts, bookmark editors...) get both sets, the window's colours and the
+// --uc-page-... values, and userChrome.css does the rest.
 (function () {
   'use strict';
 
@@ -31,6 +39,12 @@
   function start() {
     const root = document.documentElement;
     const MARK = 'uc-theme';
+    // The about: pages to theme. Not: empty pages and frames inside websites, the reader (it has its
+    // own colours), the new tab pages (done separately), developer tools, and the red warning page.
+    const LIBRARY = 'chrome://browser/content/places/places.xhtml';
+    // Dialogs that are windows of their own when the Library opens them
+    const OWN_WINDOW = /^chrome:\/\/(browser\/content\/places\/bookmarkProperties|global\/content\/commonDialog)\.xhtml$/;
+    const ABOUT_PAGE = /^about:(?!(blank|srcdoc|reader|newtab|home|privatebrowsing|devtools-toolbox|blocked|mozilla|logo)\b)/;
 
     // ── What the pages get ──────────────────────────────────────────────────
     // Attributes that Firefox's and your own CSS use to tell themes apart
@@ -100,6 +114,8 @@
 
     // ── Sidebars and dialogs ────────────────────────────────────────────────
     const pages = new Set();   // pages we've coloured, to keep up to date
+    const aboutPages = new Set(); // about: pages and their dialogs
+    const sheets = new WeakMap(); // our own stylesheet in each page that has one
     let theme = readTheme();
 
     // One of this window's own sidebar or dialog pages? (Not web pages, and not developer tools.)
@@ -110,7 +126,23 @@
              (frame.id === 'sidebar' || frame.classList.contains('dialogFrame'));
     }
 
-    function colour(doc) {
+    // A normal dialog? (Not the big welcome and "what's new" screens, which have a look of their own.)
+    const isDialog = win => !!win.browsingContext.embedderElement?.closest('.dialogBox:not(.spotlightBox)');
+
+    // Values in a stylesheet of our own, for pages whose style="" gets replaced when they're
+    // translated, as many dialogs' are
+    function setSheet(doc, values, where = ':root') {
+      let sheet = sheets.get(doc);
+      if (!sheet) {
+        sheet = new doc.defaultView.CSSStyleSheet();
+        doc.adoptedStyleSheets.push(sheet);
+        sheets.set(doc, sheet);
+      }
+      sheet.replaceSync(!values ? '' : `${where} { ${Object.entries(values).filter(([, value]) => value)
+        .map(([name, value]) => `${name}: ${value};`).join(' ')} }`);
+    }
+
+    function colour(doc, mark = '') {
       const el = doc.documentElement;
       for (const [name, value] of Object.entries(theme.attrs)) {
         if (value === null) el.removeAttribute(name);
@@ -120,24 +152,42 @@
         if (theme.vars[name]) el.style.setProperty(name, theme.vars[name]);
         else el.style.removeProperty(name);
       }
-      el.setAttribute(MARK, '');
+      el.setAttribute(MARK, mark);
+    }
+
+    // Dialogs also get what the about: pages get
+    function colourDialog(doc) {
+      const values = readAbout();
+      colour(doc, values ? 'dialog' : '');
+      setSheet(doc, values && { ...theme.vars, ...values });
+    }
+
+    const colourOurs = doc => isDialog(doc.defaultView) ? colourDialog(doc) : colour(doc);
+
+    // The box a dialog sits in is part of this window
+    const colourBoxes = () => setSheet(document, readAbout(), '.dialogOverlay');
+
+    // Dialogs, the Library and add-on sidebars don't load Firefox's theme variables
+    function addThemeSheet(win) {
+      try {
+        win.windowUtils.loadSheetUsingURIString('chrome://browser/skin/browser-colors.css',
+                                                win.windowUtils.AUTHOR_SHEET);
+      } catch (e) {}
     }
 
     function adopt(doc) {
       const win = doc?.defaultView;
       if (!isOurs(win) || !doc.documentElement) return;
-      try {
-        // Dialogs and add-on sidebars don't load Firefox's theme variables; the rest do already
-        win.windowUtils.loadSheetUsingURIString('chrome://browser/skin/browser-colors.css',
-                                                win.windowUtils.AUTHOR_SHEET);
-      } catch (e) {}
-      colour(doc);
+      addThemeSheet(win);
+      colourOurs(doc);
       pages.add(doc);
       win.addEventListener('unload', () => pages.delete(doc), { once: true });
     }
 
     // Fires before the page is drawn, so there's no flash of the wrong colours
-    const onPage = doc => { try { adopt(doc); } catch (e) { console.error('Theme Everywhere:', e); } };
+    const onPage = doc => {
+      try { adopt(doc); adoptAbout(doc); adoptWindow(doc); } catch (e) { console.error('Theme Everywhere:', e); }
+    };
     Services.obs.addObserver(onPage, 'document-element-inserted');
 
     // ── New tab page ────────────────────────────────────────────────────────
@@ -177,44 +227,241 @@
       const shared = Services.ppmm.sharedData;
       const next = { ...(shared.get(themeKey) || { hasTheme: true }),
                      ntp_background: tab.page, ntp_card_background: tab.card, ntp_text: tab.text,
-                     ucNewTab: { color: tab.color, image: tab.image } };
+                     ucNewTab: { color: tab.color, image: tab.image }, ucPage: readAbout(tab) };
       const key = JSON.stringify(next);
       if (key === sent && shared.get(themeKey)?.ucNewTab) return;
       sent = key;
       shared.set(themeKey, next);
       shared.flush();
-      window.messageManager.broadcastAsyncMessage('ThemeEverywhere:NewTab', next.ucNewTab);
+      window.messageManager.broadcastAsyncMessage('ThemeEverywhere:Colours', { newTab: next.ucNewTab, page: next.ucPage });
     }
 
-    // Runs in each tab's own process, and does nothing except on the three pages below
-    const PAGE_SCRIPT = 'data:,' + encodeURIComponent('(' + function () {
-      const isNewTab = doc => /^about:(newtab|home|privatebrowsing)\b/.test(doc?.documentURI || '');
+    // Runs in each tab's own process, and does nothing except on about: pages. (The ones that run in
+    // Firefox's main process are coloured from here instead, further down.)
+    const PAGE_SCRIPT = 'data:,' + encodeURIComponent('(' + function (ABOUT_PAGE) {
+      const inMain = Services.appinfo.processType === Services.appinfo.PROCESS_TYPE_DEFAULT;
       const paint = (doc, data) => {
-        if (!data || !isNewTab(doc) || !doc.documentElement) return;
-        const el = doc.documentElement;
-        el.setAttribute('uc-theme', '');
-        el.style.setProperty('--uc-newtab-color', data.color);
-        el.style.setProperty('--uc-newtab-image', data.image);
+        const el = doc?.documentElement, address = doc?.documentURI || '';
+        if (!el || !data) return;
+        if (data.newTab && /^about:(newtab|home|privatebrowsing)\b/.test(address)) {
+          el.setAttribute('uc-theme', '');
+          el.style.setProperty('--uc-newtab-color', data.newTab.color);
+          el.style.setProperty('--uc-newtab-image', data.newTab.image);
+        } else if (data.page && !inMain && ABOUT_PAGE.test(address)) {
+          el.setAttribute('uc-theme', 'page');
+          for (const name in data.page) {
+            if (data.page[name]) el.style.setProperty(name, data.page[name]);
+            else el.style.removeProperty(name);
+          }
+        }
       };
       const stored = () => {
         try {
           const id = docShell.browserChild.chromeOuterWindowID;
-          return Services.cpmm.sharedData.get('theme/' + id)?.ucNewTab;
+          const theme = Services.cpmm.sharedData.get('theme/' + id);
+          return theme && { newTab: theme.ucNewTab, page: theme.ucPage };
         } catch (e) { return null; }
       };
       addEventListener('DOMDocElementInserted', e => {
-        if (isNewTab(e.target)) paint(e.target, stored());
+        if (e.target.documentURI?.startsWith('about:')) paint(e.target, stored());
       }, true);
-      addMessageListener('ThemeEverywhere:NewTab', msg => paint(content?.document, msg.data));
-      if (isNewTab(content?.document)) paint(content.document, stored());
-    } + ')()');
+      addMessageListener('ThemeEverywhere:Colours', msg => paint(content?.document, msg.data));
+      if (content?.document) paint(content.document, stored());
+    } + `)(${ABOUT_PAGE})`);
+
+    // ── about: pages ────────────────────────────────────────────────────────
+    // An about: page in one of this window's tabs, or a dialog opened inside one?
+    function isAboutPage(win) {
+      const frame = win?.browsingContext?.embedderElement;
+      if (!frame) return false;
+      if (ABOUT_PAGE.test(win.document.documentURI)) return frame.ownerDocument === document;
+      return win.location.href.startsWith('chrome://') && aboutPages.has(frame.ownerDocument);
+    }
+
+    function readAbout(tab = readNewTab()) {
+      if (!tab) return null; // userChrome.css without the new tab settings: leave the pages alone
+      const style = styleOf(root), scheme = style.colorScheme;
+      const get = name => style.getPropertyValue(name).trim();
+      const bar = document.getElementById('urlbar'), barStyle = bar && styleOf(bar);
+      const ofBar = name => barStyle?.getPropertyValue(name).trim() || '';
+      const on = pref => Services.prefs.getBoolPref('userChrome.' + pref, false);
+      const helium = on('ui-helium-mode'), chrome = on('ui-chrome-mode') && !helium;
+      const light = c => c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+      // Helium mode has its own, softer accent
+      const soft = get('--uc-he-accent');
+      const ring = settle(soft || ofBar('--toolbar-field-border-color-focus') ||
+                          get('--focus-outline-color'), scheme);
+      // A length worked out to pixels
+      const px = (value, fallback) => {
+        probe.style.height = '';
+        probe.style.height = value;
+        const size = parseFloat(styleOf(probe).height);
+        probe.style.height = '';
+        return size > 0 ? size : fallback;
+      };
+      const height = px(ofBar('--urlbar-height'), 28);
+      const mix = (colour, amount, other) =>
+        settle(`color-mix(in srgb, ${colour} ${amount}%, ${other})`, scheme);
+      const accent = settle(soft || get('--color-accent-primary'), scheme);
+      // A solid colour a little lighter (or darker) than the page, for menus. On the gradient themes
+      // the page's own colour is a plain grey, so there it gets some of the accent.
+      let card = mix(rgb(tab.text), 9, rgb(tab.page));
+      if (tab.image && tab.image !== 'none') card = mix(accent, 16, card);
+      // The address bar's hover colour is see-through. Where the toolbar has a colour of its own, work
+      // out how it looks on top of that, so it's the same here.
+      let hover = settle(helium ? get('--uc-he-field-hovered')
+        : `color-mix(in oklab, ${get('--_uc-tint') || rgb(tab.text)} 14%, transparent)`, scheme);
+      const toolbar = !helium && tab.image === 'none' && toRGBA(styleOf(document.getElementById('nav-bar')).backgroundColor);
+      if (toolbar?.a === 1 && toRGBA(hover)) hover = rgb(over(toRGBA(hover), toolbar));
+      return {
+        '--uc-page-color': tab.color,
+        '--uc-page-image': tab.image,
+        '--uc-page-text': rgb(tab.text),
+        '--uc-page-card': card,
+        '--uc-page-accent': accent,
+        '--uc-page-scheme': light(tab.text) > light(tab.page) ? 'dark' : 'light',
+        // The address bar
+        '--uc-page-ring': ring,
+        '--uc-page-field': settle(ofBar('--toolbar-field-background-color'), scheme),
+        '--uc-page-field-text': settle(ofBar('--toolbar-field-text-color'), scheme),
+        '--uc-page-field-hover': hover,
+        // Always outlined, except in Helium mode. The gradient themes' own line is very faint, so
+        // there it's the accent, as strong as in the outline of the menus.
+        '--uc-page-field-line': helium ? 'transparent'
+          : tab.image && tab.image !== 'none' ? mix(ring, 35, 'transparent')
+          : settle(get('--chrome-content-separator-color'), scheme),
+        '--uc-page-field-height': `${height}px`,
+        '--uc-page-field-radius': `${chrome ? height / 2 : px(ofBar('--urlbar-border-radius'), 8)}px`,
+        '--uc-page-field-font-size': window.gURLBar?.inputField && styleOf(gURLBar.inputField).fontSize,
+        '--uc-page-select': mix(ring, 78, get('--color-violet-desaturated-10') || 'white'),
+        '--uc-page-select-text': mix(ring, 6, 'black'),
+      };
+    }
+
+    function colourAbout(doc) {
+      const values = readAbout(), el = doc.documentElement;
+      aboutPages.add(doc);
+      setSheet(doc, values);
+      if (values) el.setAttribute(MARK, 'page');
+      else el.removeAttribute(MARK); // back to Firefox's own, for now
+    }
+
+    function adoptAbout(doc) {
+      const win = doc?.defaultView;
+      if (!isAboutPage(win) || !doc.documentElement) return;
+      colourAbout(doc);
+      win.addEventListener('unload', () => aboutPages.delete(doc), { once: true });
+      win.addEventListener('DOMContentLoaded', () => slideBar(doc), { once: true });
+      if (doc.readyState !== 'loading') slideBar(doc);
+    }
+
+    // ── The Library window, and dialogs with a window of their own ──────────
+    // They belong to no browser window, so they take their colours from the one used last
+    const givesColours = () => Services.wm.getMostRecentWindow('navigator:browser') === window;
+
+    function colourLibrary(doc) {
+      const values = readAbout(), style = doc.documentElement.style;
+      if (!values) { // no usable colours (high contrast, say): back to Firefox's own
+        doc.documentElement.removeAttribute(MARK);
+        for (const name of [...style]) if (name.startsWith('--')) style.removeProperty(name);
+        return;
+      }
+      colour(doc, 'library');
+      for (const name in values) {
+        if (values[name]) style.setProperty(name, values[name]);
+        else style.removeProperty(name);
+      }
+    }
+
+    function adoptWindow(doc) {
+      const win = doc?.defaultView;
+      if (!win || win.browsingContext.embedderElement || !givesColours()) return;
+      const library = win.location.href === LIBRARY;
+      if (!library && !(OWN_WINDOW.test(win.location.href) && readAbout())) return;
+      addThemeSheet(win);
+      if (library) colourLibrary(doc);
+      else colourDialog(doc);
+    }
+
+    // The accent bar beside the open page in the list on the left: when you pick another page it
+    // stretches from the old place to the new one, then lets go
+    function slideBar(doc) {
+      const win = doc.defaultView;
+      const watched = new win.WeakSet();
+      let last = null;
+      // Lengths, so they can be animated
+      for (const name of ['--uc-bar-top', '--uc-bar-bottom']) {
+        try {
+          win.CSS.registerProperty({ name, syntax: '<length>', inherits: false, initialValue: '0px' });
+        } catch {} // already done for this page
+      }
+      const placeOf = item => {
+        const nav = item.closest('moz-page-nav').getBoundingClientRect(), box = item.getBoundingClientRect();
+        return { item, middle: box.top + box.height / 2 - nav.top, height: box.height };
+      };
+      const buttonOf = item => item.shadowRoot?.querySelector('button[selected]');
+      const onSelect = new win.MutationObserver(changes => {
+        const item = changes.map(change => change.target.getRootNode().host).find(buttonOf);
+        if (!item) return;
+        const from = last, to = last = placeOf(item);
+        if (!from || from.item === item || !from.height || !to.height) return;
+        if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const far = from.middle - to.middle;
+        if (!far) return;
+        // Its top and bottom edge move separately, so the round ends keep their shape however long
+        // it gets (scaling it would stretch them into points). userContent.css adds these two up.
+        const edges = (top, bottom) => ({ '--uc-bar-top': `${top}px`, '--uc-bar-bottom': `${bottom}px` });
+        buttonOf(item).animate([
+          { ...edges(far, -far), easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+          { ...edges(Math.min(far, 0), Math.min(-far, 0)), offset: 0.4, easing: 'cubic-bezier(0.1, 0.8, 0.2, 1)' },
+          edges(0, 0),
+        ], { duration: 340, pseudoElement: '::before' });
+        // The gear beside the title turns the way the bar went
+        const nav = item.closest('moz-page-nav');
+        const turn = (parseFloat(nav.style.getPropertyValue('--uc-page-turn')) || 0) + (far > 0 ? -90 : 90);
+        nav.style.setProperty('--uc-page-turn', `${turn}deg`);
+      });
+      const watch = () => {
+        for (const item of doc.querySelectorAll('moz-page-nav-button')) {
+          if (watched.has(item) || !item.shadowRoot) continue;
+          watched.add(item);
+          onSelect.observe(item.shadowRoot, { subtree: true, attributes: true, attributeFilter: ['selected'] });
+          if (buttonOf(item)) last = placeOf(item);
+        }
+      };
+      watch();
+      // Lists that are filled in later (add-ons), and items that show up later
+      const nav = doc.querySelector('moz-page-nav, categories-box');
+      if (nav) new win.MutationObserver(watch).observe(nav, { childList: true, subtree: true });
+    }
+
+    // Dropdown lists opened on these pages (userChrome.css colours the ones marked here)
+    function onDropdown(e) {
+      const popup = e.target;
+      if (popup.id !== 'ContentSelectDropdownPopup' && popup.parentNode?.id !== 'ContentSelectDropdown') return;
+      const values = ABOUT_PAGE.test(gBrowser.selectedBrowser.currentURI?.spec) && readAbout();
+      popup.toggleAttribute(MARK, !!values);
+      for (const name of ['--uc-page-color', '--uc-page-text', '--uc-page-card', '--uc-page-accent', '--uc-page-scheme']) {
+        if (values) popup.style.setProperty(name, values[name]);
+        else popup.style.removeProperty(name);
+      }
+    }
+    window.addEventListener('popupshowing', onDropdown, true);
 
     // ── Keeping up with changes ─────────────────────────────────────────────
     function refresh() {
       theme = readTheme();
       for (const doc of pages) {
-        if (doc.defaultView) colour(doc);
+        if (doc.defaultView) colourOurs(doc);
         else pages.delete(doc);
+      }
+      for (const doc of aboutPages) {
+        if (doc.defaultView) colourAbout(doc);
+        else aboutPages.delete(doc);
+      }
+      colourBoxes();
+      if (givesColours()) {
+        for (const win of Services.wm.getEnumerator('Places:Organizer')) colourLibrary(win.document);
       }
       sendNewTab();
     }
@@ -235,13 +482,20 @@
       clearTimeout(timer);
       Services.obs.removeObserver(onPage, 'document-element-inserted');
       Services.prefs.removeObserver('userChrome.', onPref);
+      window.removeEventListener('popupshowing', onDropdown, true);
       pages.clear();
+      aboutPages.clear();
     }, { once: true });
 
-    // Anything already open, then the new tab page
+    colourBoxes();
+    // Anything already open (after a restart the Library can be first), then the new tab page
     for (const frame of document.querySelectorAll('#sidebar, .dialogFrame')) {
       if (frame.contentDocument) onPage(frame.contentDocument);
     }
+    for (const browser of gBrowser.browsers) {
+      if (!browser.isRemoteBrowser && browser.contentDocument) onPage(browser.contentDocument);
+    }
+    for (const win of Services.wm.getEnumerator('Places:Organizer')) onPage(win.document);
     sendNewTab();
     window.messageManager.loadFrameScript(PAGE_SCRIPT, true);
   }

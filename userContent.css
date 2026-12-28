@@ -100,3 +100,729 @@
 		background-color: transparent !important;
 	}
 }
+
+/* =========================================================
+   SETTINGS, ADD-ONS AND THE OTHER about: PAGES, plus the
+   dialogs that open inside them
+   Shaped and coloured like the rest of the browser. The colours (and the
+   address bar's size, for the search fields) come from the theme that's on,
+   through theme-everywhere.uc.js; without it Firefox's own colours stay.
+   Left alone: empty pages and frames inside websites, the reader, developer
+   tools, and the red warning page for dangerous sites.
+   ========================================================= */
+
+/* The address bar's tall selection, for these pages' search fields */
+@font-face {
+	font-family: "PageTallSelection";
+	src: local("Segoe UI");
+	ascent-override: 111%;
+	descent-override: 41%;
+	line-gap-override: 0%;
+}
+
+@-moz-document regexp("about:(?!(blank|srcdoc|reader|newtab|home|privatebrowsing|devtools-toolbox|blocked|mozilla|logo)\\b).*"),
+               url-prefix("chrome://browser/content/"), url-prefix("chrome://mozapps/content/"),
+               url-prefix("chrome://pippki/content/"), url-prefix("chrome://formautofill/content/"),
+               url-prefix("chrome://global/content/") {
+	/* ── Shapes ── */
+	:root:is(#preferences-root, [uc-theme="page"]) {
+		--uc-page-radius: 8px;        /* buttons, fields, cards, lists, dialogs */
+		--uc-page-radius-small: 4px;  /* checkboxes, menu rows, small things */
+		--uc-page-check: 18px;        /* checkboxes and radio buttons */
+
+		--border-radius-small: var(--uc-page-radius-small) !important;
+		--border-radius-medium: var(--uc-page-radius) !important;
+		--border-radius-large: var(--uc-page-radius) !important;
+		--border-radius-xlarge: var(--uc-page-radius) !important;
+		--button-border-radius: var(--uc-page-radius) !important;
+		--input-border-radius: var(--uc-page-radius) !important;
+		--input-search-border-radius: var(--uc-page-radius) !important;
+		--card-border-radius: var(--uc-page-radius) !important;
+		--popup-border-radius: var(--uc-page-radius) !important;
+		--panel-border-radius: var(--uc-page-radius) !important;
+		--panel-menuitem-border-radius: var(--uc-page-radius-small) !important;
+		--badge-border-radius: var(--uc-page-radius-small) !important;
+
+		--button-min-height: 30px !important;   /* Firefox: 32px */
+		--button-padding-inline: 14px !important;
+	}
+	moz-segmented-control {
+		--segmented-control-border-radius: calc(var(--uc-page-radius) + 4px) !important; /* follows the 8px buttons inside it */
+	}
+	moz-badge {
+		--badge-border-radius: var(--uc-page-radius-small) !important;
+	}
+	/* No underlined letters in labels */
+	label span.accesskey {
+		text-decoration: none !important;
+	}
+
+	/* ── Checkboxes and radio buttons ──
+	   Firefox paints the empty ones in one fixed grey that ignores themes, so
+	   these are drawn here instead */
+	input:is([type="checkbox"], [type="radio"]),
+	checkbox > .checkbox-check,
+	radio > .radio-check {
+		appearance: none !important;
+		box-sizing: border-box !important;
+		width: var(--uc-page-check, 18px) !important;
+		height: var(--uc-page-check, 18px) !important;
+		min-width: var(--uc-page-check, 18px) !important;
+		min-height: var(--uc-page-check, 18px) !important;
+		border: 1px solid color-mix(in srgb, var(--uc-page-text, currentColor) 45%, transparent) !important;
+		border-radius: var(--uc-page-radius-small, 4px) !important;
+		background: color-mix(in srgb, var(--uc-page-text, currentColor) 6%, transparent) center / 12px no-repeat !important;
+		-moz-context-properties: fill !important;
+		fill: var(--_on-accent, var(--button-text-color-primary, white)) !important;
+		transition: background-color 120ms, border-color 120ms, border-width 120ms !important;
+	}
+	/* Firefox lines the labels up by these */
+	:root {
+		--checkbox-size: var(--uc-page-check, 18px) !important;
+	}
+	moz-checkbox, moz-radio {
+		--input-width: var(--uc-page-check, 18px) !important;
+		--input-height: var(--uc-page-check, 18px) !important;
+	}
+	input[type="radio"],
+	radio > .radio-check {
+		border-radius: 50% !important;
+	}
+	input:is([type="checkbox"], [type="radio"]):enabled:hover,
+	checkbox:not([disabled]):hover > .checkbox-check,
+	radio:not([disabled]):hover > .radio-check {
+		border-color: color-mix(in srgb, var(--uc-page-text, currentColor) 75%, transparent) !important;
+		background-color: color-mix(in srgb, var(--uc-page-text, currentColor) 14%, transparent) !important;
+	}
+	input[type="checkbox"]:is(:checked, :indeterminate),
+	checkbox[checked]:not([checked="false"]) > .checkbox-check {
+		border-color: transparent !important;
+		background-color: var(--color-accent-primary, AccentColor) !important;
+		/* The developer tools' tick: straight strokes and a sharp corner. The usual
+		   icon has a flattened corner since Nova. (Only Firefox's own images are
+		   allowed on many of these pages.) */
+		background-image: url("chrome://devtools/skin/images/check.svg") !important;
+		background-size: 14px !important;
+		background-clip: border-box !important;
+		background-origin: border-box !important;
+	}
+	input[type="checkbox"]:indeterminate {
+		background-image: url("chrome://global/skin/icons/check-partial.svg") !important;
+		background-size: 12px !important;
+	}
+	input[type="checkbox"]:is(:checked, :indeterminate):enabled:hover,
+	checkbox[checked]:not([checked="false"], [disabled]):hover > .checkbox-check {
+		background-color: var(--color-accent-primary-hover, AccentColor) !important;
+	}
+	/* Radio: an accent ring round a dot */
+	input[type="radio"]:checked,
+	radio[selected]:not([selected="false"]) > .radio-check {
+		border: 5px solid var(--color-accent-primary, AccentColor) !important;
+		background: var(--_on-accent, var(--button-text-color-primary, white)) !important;
+	}
+	input[type="radio"]:checked:enabled:hover,
+	radio[selected]:not([selected="false"]):not([disabled]):hover > .radio-check {
+		border-width: 4px !important;
+		border-color: var(--color-accent-primary-hover, AccentColor) !important;
+	}
+	input:is([type="checkbox"], [type="radio"]):focus-visible,
+	checkbox:focus-visible > .checkbox-check,
+	radiogroup:focus-visible radio[focused] > .radio-check {
+		outline: 2px solid var(--uc-page-ring, var(--focus-outline-color, AccentColor)) !important;
+		outline-offset: 2px !important;
+	}
+	input:is([type="checkbox"], [type="radio"]):disabled,
+	checkbox[disabled] > .checkbox-check,
+	radio[disabled] > .radio-check {
+		opacity: 0.4 !important;
+	}
+
+	/* ── Colours ── */
+	:root[uc-theme="page"] {
+		color-scheme: var(--uc-page-scheme) !important;
+		--_line: color-mix(in srgb, var(--uc-page-text) 14%, transparent);
+		/* What sits on the accent (ticks, switch dots, button labels): white on
+		   a dark accent, a very dark shade of the accent itself on a light one */
+		--_on-accent: oklch(from var(--uc-page-accent) clamp(0.27, (0.6 - l) * 1000, 1) clamp(0, (l - 0.6) * 1000, min(c, 0.05)) h);
+		/* The accent, toned down for icons */
+		--_soft-accent: color-mix(in oklab, var(--uc-page-accent) 60%, var(--uc-page-text));
+		/* The page itself, and a raised sheet of it (dialogs, menus). Both show
+		   the gradient on the gradient themes; the sheet has its own copy, so it
+		   can move and scale. */
+		--_page: var(--uc-page-image, none) center / cover no-repeat fixed, var(--uc-page-color);
+		--_lift: linear-gradient(color-mix(in srgb, var(--uc-page-text) 9%, transparent) 0 100%);
+		--_sheet: var(--_lift), var(--uc-page-image, none) center / cover no-repeat, var(--uc-page-color);
+
+		/* Page, cards, dialogs and menus */
+		--background-color-canvas: var(--uc-page-color) !important;
+		--background-color-box: color-mix(in srgb, var(--uc-page-text) 9%, transparent) !important;
+		--background-color-box-info: color-mix(in srgb, var(--uc-page-text) 6%, transparent) !important;
+		--popup-background-color: var(--uc-page-card) !important;
+		--panel-background-color: var(--uc-page-card) !important;
+		--dialog-border-color: var(--_line) !important;
+		/* Cards are a see-through lift, so gradients show through them */
+		--card-background-color: color-mix(in srgb, var(--uc-page-text) 6%, transparent) !important;
+		--card-header-background-color: transparent !important;
+		--card-header-background-color-hover: color-mix(in srgb, var(--uc-page-text) 6%, transparent) !important;
+		--card-header-background-color-active: color-mix(in srgb, var(--uc-page-text) 10%, transparent) !important;
+		--card-border-color: color-mix(in srgb, var(--uc-page-text) 6%, transparent) !important;
+		/* A soft dark glow round each card, like a faint version of the address
+		   bar dropdown's. It reaches 19px at most: the gap between cards is
+		   bigger, so it never shows through the next one. */
+		--uc-page-glow: 0 3px 16px light-dark(rgb(0 0 0 / 0.17), rgb(0 0 0 / 0.5));
+		--card-box-shadow: var(--uc-page-glow) !important;
+		--card-box-shadow-hover: 0 0 0 1px color-mix(in srgb, var(--uc-page-accent) 45%, transparent), var(--uc-page-glow) !important;
+		--text-color: var(--uc-page-text) !important;
+		--text-color-deemphasized: color-mix(in srgb, var(--uc-page-text) 70%, transparent) !important;
+
+		/* Lines */
+		--border-color: var(--_line) !important;
+		--border-color-deemphasized: var(--_line) !important;
+		--popup-border-color: var(--_line) !important;
+		--panel-border-color: var(--_line) !important;
+		--border-color-interactive: color-mix(in srgb, var(--uc-page-text) 38%, transparent) !important;
+		--border-color-interactive-hover: color-mix(in srgb, var(--uc-page-text) 60%, transparent) !important;
+		--border-color-interactive-active: color-mix(in srgb, var(--uc-page-text) 60%, transparent) !important;
+		--border-color-interactive-disabled: var(--_line) !important;
+
+		/* Accent: switches, links, focus rings, main buttons */
+		--color-accent-primary: var(--uc-page-accent) !important;
+		--color-accent-primary-hover: color-mix(in srgb, var(--uc-page-accent), white 15%) !important;
+		--color-accent-primary-active: color-mix(in srgb, var(--uc-page-accent), white 30%) !important;
+		--color-accent-primary-selected: var(--uc-page-accent) !important;
+		--text-color-accent-primary-selected: var(--_on-accent) !important;
+		--button-text-color-primary: var(--_on-accent) !important;
+		--button-background-color-primary-disabled: color-mix(in srgb, var(--uc-page-accent) 50%, transparent) !important;
+		--focus-outline-color: var(--uc-page-ring) !important;
+		--link-color: var(--uc-page-accent) !important;
+		--link-color-hover: var(--color-accent-primary-hover) !important;
+		--link-color-active: var(--color-accent-primary-active) !important;
+		--link-color-visited: var(--uc-page-accent) !important;
+
+		/* Buttons and dropdowns: a soft fill, no outline */
+		--button-text-color: var(--uc-page-text) !important;
+		--button-border-color: transparent !important;
+		--button-background-color: color-mix(in srgb, var(--uc-page-text) 10%, transparent) !important;
+		--button-background-color-hover: color-mix(in srgb, var(--uc-page-text) 17%, transparent) !important;
+		--button-background-color-active: color-mix(in srgb, var(--uc-page-text) 24%, transparent) !important;
+		--button-background-color-muted: var(--button-background-color) !important;
+		--button-background-color-muted-hover: var(--button-background-color-hover) !important;
+		--button-background-color-muted-active: var(--button-background-color-active) !important;
+		--button-background-color-ghost: transparent !important;
+		--button-background-color-ghost-hover: color-mix(in srgb, var(--uc-page-text) 10%, transparent) !important;
+		--button-background-color-ghost-active: color-mix(in srgb, var(--uc-page-text) 17%, transparent) !important;
+
+		/* Text fields: the address bar's colour */
+		--input-background-color: var(--uc-page-field, var(--button-background-color)) !important;
+		--input-border-color: var(--_line) !important;
+
+		/* Lists, tables, notices */
+		--background-color-list-item-hover: color-mix(in srgb, var(--uc-page-text) 10%, transparent) !important;
+		--background-color-list-item-selected: color-mix(in srgb, var(--uc-page-accent) 35%, transparent) !important;
+		--table-row-background-color: transparent !important;
+		--table-row-background-color-alternate: color-mix(in srgb, var(--uc-page-text) 4%, transparent) !important;
+		--table-background-color: color-mix(in srgb, var(--uc-page-text) 4%, transparent) !important;
+		--table-border-color: var(--_line) !important;
+		--table-header-background-color: color-mix(in srgb, var(--uc-page-text) 9%, transparent) !important;
+		--table-header-text-color: var(--uc-page-text) !important;
+		--background-color-information: color-mix(in srgb, var(--uc-page-accent) 25%, transparent) !important;
+		--icon-color-information: var(--uc-page-accent) !important;
+
+		accent-color: var(--uc-page-accent) !important;
+		color: var(--uc-page-text) !important;
+		scrollbar-color: auto !important;
+	}
+
+	/* These parts keep their own copies of the values, so they're set on the
+	   parts themselves */
+	moz-select {
+		--select-border-color: transparent !important;
+		--select-border-color-hover: transparent !important;
+		--select-border-color-disabled: transparent !important;
+	}
+	:root[uc-theme="page"] moz-toggle {
+		--toggle-dot-background-color-on-pressed: var(--_on-accent) !important; /* the dot of a switch that's on */
+	}
+	:root[uc-theme="page"] moz-visual-picker-item {
+		--background-color-box: transparent !important; /* picture choices (tab layout...) */
+	}
+	:root[uc-theme="page"] moz-promo {
+		--promo-background-color: var(--background-color-box-info) !important;
+		--promo-background-color-vibrant: var(--background-color-box-info) !important;
+		--promo-message-text-color-vibrant: var(--text-color) !important;
+	}
+	:root[uc-theme="page"] .ai-controls-description {
+		--ai-controls-description-background-color: var(--background-color-box-info) !important;
+	}
+
+	/* The page's background. The strips that stay put while the page scrolls
+	   under them get the same one. */
+	:root[uc-theme="page"]:not([dialogroot]),
+	:root[uc-theme="page"] :is(#search-container, .sticky-container, .main-search, .main-heading) {
+		background: var(--_page) !important;
+	}
+	/* Those strips are only as wide as the cards, so the cards' shadows would
+	   show on both sides of them. This makes them wider, with a soft lower edge
+	   that the cards fade out under. */
+	@media (min-height: 420px) {
+		:root[uc-theme="page"] :is(#search-container, .sticky-container)::before {
+			content: "" !important;
+			position: absolute !important;
+			z-index: -1 !important;
+			inset: 0 -20px -8px !important;
+			background: var(--_page) !important;
+			mask: linear-gradient(to top, transparent, black 8px) !important;
+			pointer-events: none !important;
+		}
+	}
+	:root[uc-theme="page"] > body {
+		background-color: transparent !important;
+	}
+
+	/* Dialogs and menus. (Inside the box is a page of its own, which stays
+	   see-through.) */
+	:root[uc-theme="page"] :is(.dialogBox, dialog[open], panel-list) {
+		background: var(--_sheet) !important;
+	}
+	:root[uc-theme="page"][dialogroot],
+	:root[uc-theme="page"][dialogroot] > body,
+	:root[uc-theme="page"] dialog:not([open]) {
+		background: none !important;
+	}
+	:root[uc-theme="page"] .dialogBox {
+		box-shadow: 0 12px 40px rgb(0 0 0 / 0.45) !important;
+	}
+	/* Menus on pages (the gear and "..." on add-ons): the same shape as the
+	   right-click menus */
+	panel-list {
+		--panel-list-border-radius: var(--uc-page-radius, 8px) !important;
+		--panel-list-padding-block: 4px !important;
+		--panel-list-box-shadow: 0 3px 8px -2px light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.55)),
+			0 1px 4px -1px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.35)) !important;
+		--panel-separator-padding: 4px 0 !important;
+		padding-inline: 4px !important;
+	}
+	:root[uc-theme="page"] panel-list {
+		--panel-separator-color: var(--_line) !important;
+	}
+	panel-item {
+		--panel-menuitem-padding-inline: 1em !important;
+		--panel-item-button-margin: 0 !important;
+		--panel-item-button-padding: calc(0.5em + 1px) 1em !important;
+		--panel-item-button-border-radius: var(--uc-page-radius-small, 4px) !important;
+	}
+	/* Lists and tables in dialogs: see-through, so gradients carry on behind
+	   them, with a soft accent on the selected row */
+	:root[uc-theme="page"] :is(tree, richlistbox:not(#categories), listheader) {
+		background-color: color-mix(in srgb, var(--uc-page-text) 5%, transparent) !important;
+		--color-accent-primary-selected: color-mix(in srgb, var(--uc-page-accent) 35%, transparent) !important;
+		--text-color-accent-primary-selected: var(--uc-page-text) !important;
+	}
+	:root[uc-theme="page"] :is(treecols, treecol, treecolpicker, listheader) {
+		border-color: var(--_line) !important;
+	}
+	:root[uc-theme="page"] listheader > treecol {
+		box-shadow: none !important; /* a second, brighter line under the header */
+	}
+	/* They fade in while settling from slightly too big, with the same curve as
+	   the menus. Firefox loads a dialog hidden and then nearly see-through, so
+	   this waits for the moment it's really shown. */
+	@media (prefers-reduced-motion: no-preference) {
+		.dialogOverlay[style*="visibility: inherit"]:not([style*="opacity"]) > .dialogBox,
+		dialog[open] {
+			animation: uc-page-dialog 285ms var(--panel-motion-easing, cubic-bezier(0.2, 0, 0, 1)) !important;
+		}
+	}
+	@keyframes uc-page-dialog {
+		from { opacity: 0; transform: scale(1.08); }
+	}
+	/* Dividers in dialogs: one thin line (Firefox: two, light and dark) */
+	:root[uc-theme="page"] separator.groove:not([orient="vertical"]) {
+		border-top: 1px solid var(--_line) !important;
+		border-bottom: 0 !important;
+	}
+
+	/* ── Search fields: the address bar, 1 to 1 ──
+	   Same height, corners, text size, hover fade, focus ring and tall
+	   selection */
+	:root[uc-theme="page"] {
+		--_glass: color-mix(in oklab, var(--uc-page-ring) 70%, var(--uc-page-text));
+	}
+	#input[type="search"], #about-config-search, input.search-field {
+		box-sizing: border-box !important;
+		height: var(--uc-page-field-height, 28px) !important;
+		min-height: var(--uc-page-field-height, 28px) !important;
+		max-height: var(--uc-page-field-height, 28px) !important;
+		padding-block: 0 !important;
+		padding-inline-end: 0 !important; /* the clear button sits 2px from the edge */
+		border: 1px solid var(--uc-page-field-line, transparent) !important;
+		border-radius: var(--uc-page-field-radius, 8px) !important;
+		background-color: var(--uc-page-field, var(--button-background-color)) !important;
+		color: var(--uc-page-field-text, currentColor) !important;
+		font-family: "PageTallSelection", "Segoe UI", system-ui !important;
+		font-size: var(--uc-page-field-font-size, 14px) !important;
+		line-height: calc(var(--uc-page-field-height, 28px) - 2px) !important;
+		outline: 2px solid transparent !important;
+		outline-offset: -1px !important;
+		-moz-context-properties: fill !important;
+		fill: var(--_glass, currentColor) !important;
+		transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
+	}
+	#input[type="search"].with-icon {
+		background-image: url("chrome://global/skin/icons/search-glass.svg") !important; /* the other one is always grey */
+	}
+	:is(#input[type="search"], #about-config-search, input.search-field)::placeholder {
+		color: color-mix(in srgb, currentColor 55%, transparent) !important;
+		opacity: 1 !important;
+	}
+	:is(#input[type="search"], #about-config-search, input.search-field):not(:focus):hover {
+		background-color: var(--uc-page-field-hover, var(--button-background-color-hover)) !important;
+	}
+	:is(#input[type="search"], #about-config-search, input.search-field):focus {
+		border-color: transparent !important;
+		outline-color: var(--uc-page-ring, var(--focus-outline-color)) !important;
+	}
+	#input[type="search"]::-moz-search-clear-button {
+		border-radius: calc(var(--uc-page-field-radius, 8px) - 2px) !important;
+	}
+	/* Plain text fields: the same colour, so they match the search fields */
+	:root[uc-theme="page"] :is(input:is([type="text"], [type="url"], [type="number"], [type="password"], [type="email"], [type="tel"], :not([type])), textarea):not(.search-field, #about-config-search) {
+		background-color: var(--uc-page-field) !important;
+	}
+	/* Selected text in every field, like the address bar's */
+	:is(input, textarea)::selection {
+		background-color: var(--uc-page-select, Highlight) !important;
+		color: var(--uc-page-select-text, HighlightText) !important;
+	}
+
+	/* ── The title and the list on the left ── */
+	:root {
+		--uc-page-nav-gap: 16px; /* between the icons and the names, like Chrome */
+		--uc-page-heading-space: 20px; /* extra room between the search field and the heading */
+		--uc-page-title-shadow: 1px 1px 3px light-dark(rgb(0 0 0 / 0.35), #000); /* lighter on light themes */
+	}
+	moz-page-nav, moz-page-nav-button {
+		--page-nav-button-border-radius: var(--uc-page-radius, 8px) !important;
+		--page-nav-button-border-radius-focused: var(--uc-page-radius, 8px) !important;
+		--page-nav-button-gap: 2px !important; /* between items */
+		--page-nav-gap: 10px !important;
+		--page-nav-margin-inline-start: 24px !important;
+	}
+	:root[uc-theme="page"] :is(moz-page-nav, moz-page-nav-button) {
+		--page-nav-button-background-color-hover: color-mix(in srgb, var(--uc-page-text) 8%, transparent) !important;
+		--page-nav-button-background-color-active: color-mix(in srgb, var(--uc-page-text) 12%, transparent) !important;
+		--page-nav-button-background-color-selected: color-mix(in srgb, var(--uc-page-text) 15%, transparent) !important; /* like the selected tab */
+		--page-nav-button-text-color-selected: var(--uc-page-text) !important;
+		--page-nav-button-indicator-background-color: var(--uc-page-accent) !important;
+	}
+	/* No scrollbar in the list when it doesn't fit; the wheel still scrolls it */
+	nav:has(> .primary-nav-group) {
+		scrollbar-width: none !important;
+	}
+	button[selected]:has(> .page-nav-icon) {
+		font-weight: normal !important;
+	}
+	.page-nav-icon {
+		transition: fill 200ms !important;
+	}
+	/* The open page's icon: a hint of the accent */
+	button[selected] > .page-nav-icon {
+		fill: var(--_soft-accent, currentColor) !important;
+	}
+
+	/* Wide enough for the names to show (narrower, it's only icons) */
+	@media (min-width: 951px) {
+		moz-page-nav-button {
+			--page-nav-button-padding: 0 16px !important;
+		}
+		:is(a, button):has(> .page-nav-icon) {
+			min-height: 36px !important; /* Firefox: 42px */
+			padding-inline-start: 18px !important;
+			gap: var(--uc-page-nav-gap) !important;
+		}
+		/* The open page: a short accent bar at the left. The script slides it. */
+		button[selected]:has(> .page-nav-icon)::before {
+			inset-block: calc(9px + var(--uc-bar-top, 0px)) calc(9px + var(--uc-bar-bottom, 0px)) !important;
+			inset-inline-start: 7px !important;
+			width: 4px !important;
+			border-radius: 20px !important; /* round ends */
+			background-color: var(--uc-page-accent, var(--color-accent-primary)) !important;
+		}
+	}
+
+	/* Title: level with the search field, its icon centred over the list's
+	   icons and its text over their names */
+	.page-nav-heading-wrapper {
+		position: relative !important;
+		z-index: 0 !important;
+		height: var(--uc-page-field-height, 28px) !important;
+		margin-block-end: 10px !important; /* on top of the 10px between all parts of the column */
+		gap: calc(var(--uc-page-nav-gap) - 3px) !important; /* its icon is 3px bigger each side */
+	}
+	.page-nav-heading-wrapper > .page-nav-heading {
+		font-size: 25px !important;
+		font-weight: 800 !important;
+		letter-spacing: -0.01em !important;
+		line-height: 1.3 !important;
+		text-shadow: var(--uc-page-title-shadow) !important;
+	}
+	#search-container {
+		margin-block-end: calc(4px + var(--uc-page-heading-space)) !important;
+	}
+	/* The heading of the open page: nearly as big, with the same shadow */
+	moz-page-header {
+		--icon-size: 20px !important; /* the icon before it, was 16px */
+	}
+	.heading > #heading,
+	#search-query-header,
+	h1.header-name {
+		font-size: 24px !important;
+		font-weight: 700 !important;
+		letter-spacing: -0.01em !important;
+		line-height: 1.3 !important;
+		text-shadow: var(--uc-page-title-shadow) !important;
+	}
+
+	/* ── Older pages ── */
+	:root[uc-theme="page"] {
+		/* Firefox View: links, cards, hovered rows */
+		--fxview-primary-action-background: var(--uc-page-accent) !important;
+		--fxview-background-color-secondary: color-mix(in srgb, var(--uc-page-text) 6%, transparent) !important;
+		--fxview-element-background-hover: color-mix(in srgb, var(--uc-page-text) 10%, transparent) !important;
+		--fxview-element-background-active: color-mix(in srgb, var(--uc-page-text) 17%, transparent) !important;
+	}
+	/* The process list's header, which rows scroll under */
+	:root[uc-theme="page"] #process-thead > tr, :root[uc-theme="page"] #process-thead {
+		background: var(--_lift) fixed, var(--_page) !important;
+	}
+	:root[uc-theme="page"] panel[type="autocomplete-richlistbox"] {
+		background-color: var(--uc-page-card) !important;
+	}
+	/* Firefox View's top part, which cards scroll under */
+	.sticky-container.bottom-fade {
+		background: var(--_page, var(--background-color-canvas)) !important;
+	}
+	/* The strip along the top of Passwords */
+	:root[uc-theme="page"] > body > header {
+		background-color: transparent !important;
+	}
+	/* Buttons on pages that never got Firefox's own button style */
+	:root[uc-theme="page"] :is(#enableToggleButton, #flushReportsButton, #rewindButton, #stepBackButton, #pauseButton, #stopButton, #forwardButton, #stepForwardButton),
+	button.export {
+		appearance: none !important;
+		min-height: 24px !important;
+		padding: 0 10px !important;
+		border: 0 !important;
+		border-radius: var(--uc-page-radius, 8px) !important;
+		background-color: var(--button-background-color, ButtonFace) !important;
+		color: var(--button-text-color, ButtonText) !important;
+		font: menu !important;
+	}
+	button.export:hover {
+		background-color: var(--button-background-color-hover, ButtonFace) !important;
+	}
+	/* Their lists on the left: like the one on Settings */
+	:root[uc-theme="page"] #categories:not(moz-page-nav) > .category {
+		min-height: 36px !important;
+		margin-block-end: 2px !important;
+		border-color: transparent !important;
+		border-radius: var(--uc-page-radius) !important;
+		color: var(--uc-page-text) !important;
+	}
+	:root[uc-theme="page"] #categories:not(moz-page-nav) > .category:hover {
+		background-color: color-mix(in srgb, var(--uc-page-text) 8%, transparent) !important;
+	}
+	:root[uc-theme="page"] #categories:not(moz-page-nav) > :is(.category[selected], .category.selected) {
+		position: relative !important;
+		background: color-mix(in srgb, var(--uc-page-text) 15%, transparent) !important;
+	}
+	:root[uc-theme="page"] #categories:not(moz-page-nav) > :is(.category[selected], .category.selected)::before {
+		content: "" !important;
+		position: absolute !important;
+		inset-block: calc(50% - 9px) !important;
+		inset-inline-start: 7px !important;
+		width: 4px !important;
+		border-radius: 20px !important;
+		background-color: var(--uc-page-accent) !important;
+	}
+	:root[uc-theme="page"] :is(#toolbar, .toolbar) {
+		background-color: transparent !important;
+	}
+}
+
+/* The icon beside the title: a gear for Settings, a puzzle piece for add-ons,
+   in the accent colour */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings"), url-prefix("about:addons") {
+	:root {
+		--uc-page-icon: url("chrome://global/skin/icons/settings.svg");
+	}
+	.page-nav-heading-wrapper > .logo {
+		width: 22px !important;
+		height: 22px !important;
+		margin-inline-start: 15px !important; /* centred over the 16px icons below */
+		@media (max-width: 950px) {
+			margin-inline-start: 4px !important; /* only icons there, and further left */
+		}
+		background: var(--uc-page-accent, var(--color-accent-primary)) !important;
+		mask: var(--uc-page-icon) center / contain no-repeat !important;
+	}
+}
+
+/* ── Settings: spacing, like Edge's settings page ── */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+	:root {
+		--font-size-root: 14px !important;          /* Firefox: 15px. Most gaps follow this */
+		--page-space-block-start: 28px !important;  /* above the title and search field (Firefox: 64px) */
+		--uc-page-width: 720px;                     /* the settings column (Firefox: 600px) */
+		--uc-page-gap: 20px;                        /* between cards */
+		--card-padding: 14px !important;
+		--card-padding-inline: 18px !important;     /* inside a card, left and right (Firefox: 24px) */
+		--card-padding-block: 15px !important;      /* and top and bottom */
+	}
+	/* The gear turns as you move through the list */
+	.page-nav-heading-wrapper > .logo {
+		rotate: var(--uc-page-turn, 0deg) !important;
+		transition: rotate 500ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+	}
+	.pane-container {
+		width: min(100% - 8px, var(--uc-page-width)) !important; /* 8px: room for the search field's focus ring */
+	}
+	#searchInput { /* exactly as wide as the cards */
+		width: auto !important;
+		margin-inline: 2px !important;
+	}
+	.main-content {
+		padding-block-end: 28px !important;
+	}
+	setting-pane > section {
+		gap: var(--uc-page-gap) !important;
+	}
+	setting-group[data-category], groupbox[data-category] {
+		margin-block-end: var(--uc-page-gap) !important;
+	}
+	/* Inside a card: between its options, and under its heading */
+	moz-fieldset {
+		--space-large: 12px;
+	}
+	/* Boxed rows inside a card */
+	moz-box-item, moz-box-button, moz-box-link, moz-box-group {
+		--box-padding: 9px 13px !important;
+		--box-border-radius: var(--uc-page-radius) !important;
+	}
+}
+
+/* ── Add-ons: laid out like Settings ── */
+@-moz-document url-prefix("about:addons") {
+	:root {
+		--uc-page-icon: url("chrome://mozapps/skin/extensions/extension.svg");
+		--font-size-root: 14px !important;
+		--page-space-block-start: 28px !important;
+		--page-main-content-width: 720px !important;
+		--card-padding: 14px !important;
+	}
+	/* Search field across the whole column, level with the title, with the
+	   magnifying glass inside it on the left. Firefox's own search button is
+	   still there, invisible, on top of that glass, so it can be clicked. */
+	.main-search {
+		padding-block: 28px calc(11px + var(--uc-page-heading-space)) !important; /* the heading ends up level with the one on Settings */
+	}
+	.search-label {
+		display: none !important;
+	}
+	search-addons {
+		position: relative !important;
+	}
+	search-addons, search-addons > moz-input-search {
+		flex: 1 !important;
+		width: auto !important;
+	}
+	search-addons > moz-button {
+		position: absolute !important;
+		z-index: 1 !important;
+		inset-block: 0 !important;
+		inset-inline-start: 0 !important;
+		width: 34px !important;
+		margin: 0 !important;
+		overflow: hidden !important;
+		opacity: 0 !important;
+	}
+	#input[type="search"] {
+		padding-inline-start: calc(2 * var(--space-medium) + 16px) !important;
+		background-image: url("chrome://global/skin/icons/search-glass.svg") !important;
+		background-repeat: no-repeat !important;
+		background-size: 16px !important;
+		background-position: var(--space-medium) center !important;
+	}
+	#input[type="search"]:dir(rtl) {
+		background-position-x: right var(--space-medium) !important;
+	}
+	.addon.card {
+		margin-bottom: 20px !important;
+	}
+}
+
+/* ── about:config: 8px corners all round, on the list and on the row under it
+   for adding a setting. Firefox makes both out of one table with a strip over
+   the join, which leaves the corners there square. Here that row is taken out
+   of the table and sits under it as a box of its own. (Rounding the first and
+   last visible row instead makes searching the full list several times
+   slower.) ── */
+@-moz-document url-prefix("about:config") {
+	body {
+		display: flow-root !important;
+		position: relative !important;
+	}
+	/* The search bar stays put while the list scrolls under it */
+	:root[uc-theme="page"] #toolbar {
+		background: var(--_page) !important;
+	}
+	#prefs {
+		border-radius: var(--uc-page-radius, 8px) !important;
+		overflow: clip !important; /* the rows' stripes stay inside the corners */
+	}
+	#prefs[has-visible-prefs] {
+		margin-block-end: 64px !important; /* 12px, the 40px row, 12px */
+	}
+	#prefs[has-visible-prefs] > .add {
+		position: absolute !important;
+		inset-block-start: calc(100% - 52px) !important; /* of the page, so the list doesn't clip it */
+		inset-inline: 10px !important; /* the list's side margins */
+		display: flex !important;
+		align-items: center !important;
+		box-sizing: border-box !important;
+		min-height: 40px !important;
+		border: 1px solid var(--border-color) !important;
+		border-radius: var(--uc-page-radius, 8px) !important;
+	}
+	#prefs[has-visible-prefs] > .add > :is(th, td) {
+		box-sizing: border-box !important;
+		flex: none !important;
+		width: 40px !important;
+		border: 0 !important;
+		padding-block: 0 !important;
+	}
+	#prefs[has-visible-prefs] > .add > :is(th, .cell-value) {
+		width: calc((100% - 80px) / 2) !important; /* the list's columns */
+		padding-block: 4px !important;
+	}
+	#prefs[has-visible-prefs] > .add > :is(th, td)::before {
+		display: none !important;
+	}
+}
+
+/* ── Grids (about:support and pages like it): one line between cells. Firefox
+   gives every cell a border of its own, so each line was two side by side. ── */
+@-moz-document url-prefix("about:support"), url-prefix("about:url-classifier"), url-prefix("about:profiles"), url-prefix("about:serviceworkers"), url-prefix("about:unloads"), url-prefix("about:buildconfig") {
+	:is(th, td) {
+		border-block-end-width: 0 !important;
+		border-inline-end-width: 0 !important;
+	}
+	/* The outer edge is the table's own border */
+	:is(th, td):first-child {
+		border-inline-start-width: 0 !important;
+	}
+	table > :first-child > :is(th, td),
+	table > :first-child > tr:first-child > :is(th, td) {
+		border-block-start-width: 0 !important;
+	}
+}

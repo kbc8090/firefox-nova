@@ -703,6 +703,30 @@ menuitem[disabled] {
     color: HighlightText !important;
 }
 
+/* The same lists on Settings and the other about: pages: the theme's colours
+   (theme-everywhere.uc.js marks them) */
+#ContentSelectDropdownPopup[uc-theme] {
+	color-scheme: var(--uc-page-scheme) !important;
+	--panel-background-color: var(--uc-page-card) !important;
+	--panel-text-color: var(--uc-page-text) !important;
+	--panel-border-color: color-mix(in srgb, var(--uc-page-text) 14%, transparent) !important;
+	background-color: transparent !important;
+	color: var(--uc-page-text) !important;
+}
+#ContentSelectDropdownPopup[uc-theme] menuitem {
+	background-color: transparent !important;
+	color: var(--uc-page-text) !important;
+}
+#ContentSelectDropdownPopup[uc-theme] menuitem[selected="true"] {
+	background-color: color-mix(in srgb, var(--uc-page-accent) 28%, transparent) !important;
+}
+#ContentSelectDropdownPopup[uc-theme] menuitem[_moz-menuactive]:not([disabled]) {
+	background-color: color-mix(in srgb, var(--uc-page-text) 14%, transparent) !important;
+}
+#ContentSelectDropdownPopup[uc-theme] menuitem[_moz-menuactive]:not([disabled]) label {
+	color: inherit !important;
+}
+
 /* Hide all tab tooltips */
 #tab-tooltip {
     display: none !important;
@@ -1325,8 +1349,12 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 }
 
 /* Shared setup for both custom styles: ::before is cleared (Firefox slides
-   it left as a frame strip), ::after is a block in the focus colour that
-   each style cuts to shape with its own animated SVG mask */
+   it left as a frame strip), ::after is a block in the focus colour, cut to
+   shape by a sheet of ready-drawn frames, 60 a second. The sheet slides
+   along under a 16px window, one frame at a time, like Firefox's own
+   spinner, so it keeps moving while Firefox is busy. (An animated SVG has to
+   be redrawn by Firefox itself, so it froze whenever a page kept it busy.)
+   Frames are 20px apart: the 16px picture plus 2px of clearance all round. */
 @media -moz-pref("userChrome.ui-chrome-throbber"), -moz-pref("userChrome.ui-edge-throbber") {
 	.tab-throbber,
 	.tab-throbber[connecting],
@@ -1335,6 +1363,7 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	}
 	.tab-throbber[busy] {
 		position: relative !important;
+		overflow: clip !important; /* the 16px window */
 	}
 	.tab-throbber[busy]::before {
 		content: "" !important;
@@ -1349,10 +1378,8 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	.tab-throbber[busy]::after {
 		content: "" !important;
 		position: absolute !important;
-		inset: 0 !important;
-		width: 16px !important;
-		height: 16px !important;
-		margin: auto !important;
+		inset: -2px auto auto -2px !important;
+		margin: 0 !important;
 		pointer-events: none !important;
 		background-color: rgb(from var(--toolbar-field-border-color-focus, var(--focus-outline-color)) r g b / 1) !important;
 	}
@@ -1361,17 +1388,23 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 /* Chrome / Helium (ui/gfx/paint_throbber.cc, tab_icon.cc): the whole thing
    turns at a steady 1568ms per turn while the arc grows to 270° and shrinks
    back to 5° every 1333ms with Material's ease (cubic-bezier(0.4, 0, 0.2, 1)),
-   stepping 270° each cycle; that easing is the "weighted" feel. 2px stroke on
+   stepping 270° each cycle; that easing is the "weighted" feel. It repeats
+   exactly every 5 cycles, so 5 rows of frames cover it. 2px stroke on
    a 14px circle = 16px ring. The favicon shows inside it while loading (it can
    briefly be the previous site's: Firefox keeps the old icon until the new
    page names its own or finishes). */
 @media -moz-pref("userChrome.ui-chrome-throbber") {
 	.tab-throbber[busy]::after {
-		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3Eg{transform-origin:8px 8px;animation:r 1568ms linear infinite}circle{fill:none;stroke:black;stroke-width:2;stroke-linecap:round;animation:a 5333.33ms infinite}%40keyframes r{from{transform:rotate(270deg)}to{transform:rotate(630deg)}}%40keyframes a{0%25{stroke-dasharray:32.987 10.996;stroke-dashoffset:32.987;animation-timing-function:cubic-bezier(.4,0,.2,1)}12.5%25{stroke-dasharray:0.611 43.371;stroke-dashoffset:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}25%25{stroke-dasharray:32.987 10.996;stroke-dashoffset:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}37.5%25{stroke-dasharray:0.611 43.371;stroke-dashoffset:-32.987;animation-timing-function:cubic-bezier(.4,0,.2,1)}50%25{stroke-dasharray:32.987 10.996;stroke-dashoffset:-32.987;animation-timing-function:cubic-bezier(.4,0,.2,1)}62.5%25{stroke-dasharray:0.611 43.371;stroke-dashoffset:-65.973;animation-timing-function:cubic-bezier(.4,0,.2,1)}75%25{stroke-dasharray:32.987 10.996;stroke-dashoffset:-65.973;animation-timing-function:cubic-bezier(.4,0,.2,1)}87.5%25{stroke-dasharray:0.611 43.371;stroke-dashoffset:-98.960;animation-timing-function:cubic-bezier(.4,0,.2,1)}100%25{stroke-dasharray:32.987 10.996;stroke-dashoffset:-98.960}}%3C/style%3E%3Cg%3E%3Ccircle cx='8' cy='8' r='7'/%3E%3C/g%3E%3C/svg%3E") center / 16px 16px no-repeat !important;
+		width: 1600px !important;  /* 80 frames across, 5 rows */
+		height: 100px !important;
+		animation: uc-ring-frames 1333.4ms steps(80, end) infinite, uc-ring-rows 6667ms steps(5, end) infinite !important;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 100'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' d='M17 10.24a7 7 0 1 1 -6.76 -7.24M36.95 10.8a7 7 0 1 1 -6.25 -7.77M56.85 11.46a7 7 0 1 1 -5.68 -8.36M76.64 12.23a7 7 0 1 1 -5 -9.04M96.27 13.1a7 7 0 1 1 -4.18 -9.78M115.7 14.07a7 7 0 1 1 -3.15 -10.59M134.82 15.07a7 7 0 1 1 -1.83 -11.41M153.56 16.03a7 7 0 1 1 -.14 -12.13M171.85 16.75a7 7 0 1 1 2 -12.6M189.71 16.99a7 7 0 1 1 4.54 -12.56M207.34 16.47a7 7 0 1 1 7.3 -11.72M225.14 15.04a7 7 0 1 1 9.87 -9.93M243.6 12.82a7 7 0 0 1 11.75 -7.34M263 10.24a7 7 0 0 1 12.66 -4.36M283.37 7.75a7 7 0 0 1 12.57 -1.45M304.48 5.7a7 7 0 0 1 11.72 1.04M326.03 4.23a7 7 0 0 1 10.38 2.95M347.78 3.36a7 7 0 0 1 8.81 4.29M369.53 3.02a7 7 0 0 1 7.21 5.1M391.17 3.1a7 7 0 0 1 5.69 5.49M412.62 3.51a7 7 0 0 1 4.32 5.56M433.85 4.15a7 7 0 0 1 3.14 5.4M454.85 4.95a7 7 0 0 1 2.15 5.08M475.64 5.85a7 7 0 0 1 1.34 4.66M496.23 6.8a7 7 0 0 1 .7 4.19M516.63 7.76a7 7 0 0 1 .21 3.7M536.88 8.7a7 7 0 0 1 -.15 3.22M556.99 9.61a7 7 0 0 1 -.41 2.76M576.98 10.48a7 7 0 0 1 -.58 2.34M596.88 11.29a7 7 0 0 1 -.68 1.96M616.7 12.03a7 7 0 0 1 -.73 1.62M636.45 12.72a7 7 0 0 1 -.74 1.33M656.15 13.34a7 7 0 0 1 -.73 1.08M675.81 13.9a7 7 0 0 1 -.7 .88M695.44 14.4a7 7 0 0 1 -.66 .71M715.05 14.85a7 7 0 0 1 -.62 .57M734.64 15.24a7 7 0 0 1 -.59 .47M754.23 15.58a7 7 0 0 1 -.56 .38M773.81 15.87a7 7 0 0 1 -.55 .32M793.39 16.13a7 7 0 0 1 -.55 .27M812.97 16.34a7 7 0 0 1 -.57 .24M832.54 16.52a7 7 0 0 1 -.68 .22M852.1 16.68a7 7 0 0 1 -.88 .22M871.65 16.8a7 7 0 0 1 -1.22 .18M891.19 16.9a7 7 0 0 1 -1.7 .08M910.73 16.96a7 7 0 0 1 -2.33 -.15M930.26 17a7 7 0 0 1 -3.12 -.6M949.79 17a7 7 0 0 1 -3.99 -1.4M969.33 16.97a7 7 0 0 1 -4.84 -2.65M988.86 16.91a7 7 0 0 1 -5.42 -4.44M1008.41 16.82a7 7 0 0 1 -5.4 -6.7M1027.95 16.69a7 7 0 0 1 -4.52 -9.12M1047.51 16.54a7 7 0 0 1 -2.7 -11.24M1067.08 16.36a7 7 0 0 1 -.18 -12.64M1086.66 16.15a7 7 0 0 1 2.61 -13.12M1106.26 15.92a7 7 0 0 1 5.31 -12.74M1125.87 15.66a7 7 0 0 1 7.65 -11.7M1145.51 15.37a7 7 0 1 1 9.54 -10.22M1165.16 15.06a7 7 0 1 1 10.94 -8.5M1184.83 14.72a7 7 0 1 1 11.89 -6.67M1204.53 14.37a7 7 0 1 1 12.45 -4.86M1224.25 13.99a7 7 0 1 1 12.69 -3.11M1244 13.6a7 7 0 1 1 12.67 -1.48M1263.77 13.19a7 7 0 1 1 12.45 .02M1283.57 12.77a7 7 0 1 1 12.07 1.38M1303.4 12.33a7 7 0 1 1 11.57 2.6M1323.26 11.89a7 7 0 1 1 10.98 3.68M1343.15 11.43a7 7 0 1 1 10.33 4.64M1363.07 10.97a7 7 0 1 1 9.65 5.48M1383.02 10.51a7 7 0 1 1 8.93 6.21M1403 10.04a7 7 0 1 1 8.21 6.85M1423.01 9.57a7 7 0 1 1 7.48 7.41M1443.06 9.11a7 7 0 1 1 6.75 7.89M1463.13 8.65a7 7 0 1 1 6.02 8.3M1483.24 8.19a7 7 0 1 1 5.3 8.65M1503.37 7.75a7 7 0 1 1 4.6 8.95M1523.54 7.31a7 7 0 1 1 3.9 9.21M1543.73 6.88a7 7 0 1 1 3.21 9.41M1563.95 6.47a7 7 0 1 1 2.54 9.59M1584.2 6.08a7 7 0 1 1 1.88 9.72M4.48 25.69a7 7 0 1 1 1.21 9.83M24.85 25.26a7 7 0 1 1 .49 9.96M45.32 24.79a7 7 0 1 1 -.32 10.1M65.94 24.3a7 7 0 1 1 -1.26 10.25M86.75 23.8a7 7 0 1 1 -2.37 10.37M107.78 23.36a7 7 0 1 1 -3.67 10.42M129.08 23.06a7 7 0 1 1 -5.22 10.31M150.66 23.03a7 7 0 1 1 -7.02 9.9M172.47 23.45a7 7 0 1 1 -9.02 9.02M194.35 24.51a7 7 0 1 1 -11.06 7.49M215.96 26.33a7 7 0 1 1 -12.79 5.19M236.89 28.78a7 7 0 1 1 -13.82 2.24M256.84 31.48a7 7 0 0 1 -13.82 -.97M275.8 33.92a7 7 0 0 1 -12.8 -3.91M294.04 35.71a7 7 0 0 1 -11.03 -6.22M311.94 36.73a7 7 0 0 1 -8.87 -7.73M329.82 37a7 7 0 0 1 -6.66 -8.49M347.89 36.68a7 7 0 0 1 -4.61 -8.65M366.27 35.93a7 7 0 0 1 -2.83 -8.36M385 34.9a7 7 0 0 1 -1.37 -7.79M404.07 33.72a7 7 0 0 1 -.23 -7.04M423.45 32.47a7 7 0 0 1 .63 -6.21M443.11 31.23a7 7 0 0 1 1.25 -5.37M463 30.04a7 7 0 0 1 1.65 -4.56M483.08 28.93a7 7 0 0 1 1.89 -3.8M503.32 27.92a7 7 0 0 1 2 -3.12M523.67 27.01a7 7 0 0 1 2.01 -2.52M544.12 26.2a7 7 0 0 1 1.95 -2M564.63 25.51a7 7 0 0 1 1.84 -1.55M585.19 24.92a7 7 0 0 1 1.7 -1.19M605.78 24.42a7 7 0 0 1 1.54 -.88M626.38 24.01a7 7 0 0 1 1.38 -.64M646.99 23.68a7 7 0 0 1 1.22 -.45M667.59 23.43a7 7 0 0 1 1.08 -.3M688.19 23.24a7 7 0 0 1 .95 -.19M708.76 23.11a7 7 0 0 1 .84 -.1M729.32 23.03a7 7 0 0 1 .75 -.03M749.86 23a7 7 0 0 1 .68 .02M770.37 23.01a7 7 0 0 1 .63 .06M790.86 23.05a7 7 0 0 1 .6 .1M811.33 23.13a7 7 0 0 1 .6 .14M831.78 23.23a7 7 0 0 1 .68 .22M852.23 23.36a7 7 0 0 1 .84 .35M872.67 23.53a7 7 0 0 1 1.09 .57M893.09 23.72a7 7 0 0 1 1.42 .93M913.5 23.94a7 7 0 0 1 1.8 1.49M933.9 24.19a7 7 0 0 1 2.17 2.32M954.28 24.46a7 7 0 0 1 2.41 3.48M974.64 24.76a7 7 0 0 1 2.36 4.99M994.98 25.08a7 7 0 0 1 1.77 6.78M1015.3 25.42a7 7 0 0 1 .44 8.6M1035.59 25.79a7 7 0 0 1 -1.71 10.04M1055.86 26.17a7 7 0 0 1 -4.43 10.68M1076.1 26.57a7 7 0 0 1 -7.28 10.33M1096.32 26.98a7 7 0 0 1 -9.82 9.08M1116.5 27.41a7 7 0 0 1 -11.78 7.19M1136.66 27.85a7 7 0 0 1 -13.07 4.97M1156.79 28.3a7 7 0 1 1 -13.72 2.66M1176.89 28.76a7 7 0 1 1 -13.84 .45M1196.96 29.22a7 7 0 1 1 -13.54 -1.59M1216.99 29.68a7 7 0 1 1 -12.93 -3.39M1237 30.15a7 7 0 1 1 -12.1 -4.95M1256.97 30.62a7 7 0 1 1 -11.12 -6.26M1276.92 31.08a7 7 0 1 1 -10.06 -7.34M1296.83 31.54a7 7 0 1 1 -8.95 -8.21M1316.71 31.99a7 7 0 1 1 -7.83 -8.9M1336.56 32.44a7 7 0 1 1 -6.72 -9.43M1356.39 32.87a7 7 0 1 1 -5.63 -9.83M1376.18 33.29a7 7 0 1 1 -4.58 -10.1M1395.95 33.69a7 7 0 1 1 -3.57 -10.28M1415.69 34.08a7 7 0 1 1 -2.61 -10.37M1435.4 34.45a7 7 0 1 1 -1.69 -10.39M1455.09 34.8a7 7 0 1 1 -.82 -10.35M1474.76 35.13a7 7 0 1 1 .01 -10.25M1494.41 35.44a7 7 0 1 1 .8 -10.12M1514.04 35.72a7 7 0 1 1 1.54 -9.94M1533.65 35.98a7 7 0 1 1 2.26 -9.74M1553.24 36.21a7 7 0 1 1 2.93 -9.51M1572.82 36.41a7 7 0 1 1 3.58 -9.25M1592.38 36.58a7 7 0 1 1 4.2 -8.97M11.93 56.73a7 7 0 1 1 4.8 -8.67M31.38 56.86a7 7 0 1 1 5.46 -8.35M50.72 56.96a7 7 0 1 1 6.2 -7.98M69.93 57a7 7 0 1 1 7.05 -7.55M88.99 56.93a7 7 0 1 1 8.01 -7M107.89 56.67a7 7 0 1 1 9.1 -6.27M126.66 56.15a7 7 0 1 1 10.28 -5.27M145.37 55.25a7 7 0 1 1 11.5 -3.88M164.15 53.84a7 7 0 1 1 12.6 -2M183.26 51.88a7 7 0 1 1 13.35 .44M203.02 49.47a7 7 0 1 1 13.4 3.32M223.71 46.94a7 7 0 1 1 12.49 6.31M245.33 44.78a7 7 0 0 1 10.61 8.91M267.61 43.42a7 7 0 0 1 8.06 10.69M290.09 43a7 7 0 0 1 5.27 11.51M312.38 43.42a7 7 0 0 1 2.64 11.46M334.26 44.44a7 7 0 0 1 .4 10.78M355.63 45.84a7 7 0 0 1 -1.35 9.71M376.5 47.4a7 7 0 0 1 -2.62 8.43M396.92 48.98a7 7 0 0 1 -3.47 7.11M416.98 50.48a7 7 0 0 1 -3.96 5.83M436.75 51.85a7 7 0 0 1 -4.17 4.65M456.3 53.05a7 7 0 0 1 -4.17 3.61M475.69 54.08a7 7 0 0 1 -4.02 2.72M494.97 54.93a7 7 0 0 1 -3.77 1.96M514.18 55.61a7 7 0 0 1 -3.46 1.35M533.36 56.14a7 7 0 0 1 -3.11 .85M552.53 56.53a7 7 0 0 1 -2.75 .47M571.7 56.79a7 7 0 0 1 -2.4 .18M590.9 56.94a7 7 0 0 1 -2.07 -.04M610.14 57a7 7 0 0 1 -1.77 -.19M629.41 56.97a7 7 0 0 1 -1.49 -.29M648.72 56.88a7 7 0 0 1 -1.25 -.36M668.08 56.73a7 7 0 0 1 -1.05 -.39M687.49 56.54a7 7 0 0 1 -.88 -.41M706.95 56.3a7 7 0 0 1 -.74 -.41M726.45 56.03a7 7 0 0 1 -.62 -.41M746 55.74a7 7 0 0 1 -.54 -.42M765.59 55.44a7 7 0 0 1 -.47 -.42M785.22 55.11a7 7 0 0 1 -.43 -.44M804.89 54.78a7 7 0 0 1 -.4 -.47M824.58 54.43a7 7 0 0 1 -.42 -.57M844.3 54.06a7 7 0 0 1 -.48 -.77M864.04 53.67a7 7 0 0 1 -.55 -1.1M883.81 53.26a7 7 0 0 1 -.6 -1.59M903.6 52.84a7 7 0 0 1 -.58 -2.26M923.43 52.41a7 7 0 0 1 -.39 -3.15M943.28 51.97a7 7 0 0 1 .09 -4.23M963.17 51.51a7 7 0 0 1 1.03 -5.42M983.08 51.05a7 7 0 0 1 2.55 -6.52M1003.02 50.59a7 7 0 0 1 4.7 -7.21M1023 50.12a7 7 0 0 1 7.28 -7.12M1043.01 49.66a7 7 0 0 1 9.86 -6.04M1063.05 49.19a7 7 0 0 1 11.96 -4.08M1083.12 48.73a7 7 0 0 1 13.28 -1.57M1103.22 48.27a7 7 0 0 1 13.76 1.11M1123.35 47.82a7 7 0 0 1 13.49 3.66M1143.51 47.38a7 7 0 1 1 12.67 5.91M1163.7 46.96a7 7 0 1 1 11.46 7.78M1183.91 46.54a7 7 0 1 1 10.02 9.25M1204.16 46.15a7 7 0 1 1 8.47 10.34M1224.43 45.76a7 7 0 1 1 6.88 11.11M1244.72 45.4a7 7 0 1 1 5.32 11.6M1265.04 45.06a7 7 0 1 1 3.82 11.85M1285.38 44.74a7 7 0 1 1 2.41 11.9M1305.74 44.44a7 7 0 1 1 1.1 11.8M1326.12 44.17a7 7 0 1 1 -.11 11.58M1346.52 43.93a7 7 0 1 1 -1.22 11.26M1366.93 43.71a7 7 0 1 1 -2.23 10.87M1387.36 43.52a7 7 0 1 1 -3.15 10.42M1407.8 43.36a7 7 0 1 1 -3.98 9.92M1428.25 43.22a7 7 0 1 1 -4.74 9.4M1448.7 43.12a7 7 0 1 1 -5.42 8.85M1469.16 43.05a7 7 0 1 1 -6.03 8.29M1489.63 43.01a7 7 0 1 1 -6.59 7.72M1510.1 43a7 7 0 1 1 -7.09 7.14M1530.56 43.02a7 7 0 1 1 -7.55 6.55M1551.03 43.08a7 7 0 1 1 -7.96 5.97M1571.49 43.16a7 7 0 1 1 -8.33 5.38M1591.94 43.27a7 7 0 1 1 -8.67 4.79M12.39 63.42a7 7 0 1 1 -8.98 4.19M32.91 63.63a7 7 0 1 1 -9.32 3.55M53.51 63.94a7 7 0 1 1 -9.71 2.81M74.17 64.38a7 7 0 1 1 -10.14 1.97M94.89 64.99a7 7 0 1 1 -10.6 .95M115.63 65.84a7 7 0 1 1 -11.05 -.27M136.32 66.98a7 7 0 1 1 -11.41 -1.78M156.83 68.48a7 7 0 1 1 -11.58 -3.62M176.99 70.33a7 7 0 1 1 -11.37 -5.79M196.56 72.44a7 7 0 1 1 -10.54 -8.2M215.33 74.53a7 7 0 1 1 -8.89 -10.56M233.29 76.18a7 7 0 1 1 -6.4 -12.45M250.71 76.96a7 7 0 0 1 -3.35 -13.45M268.07 76.73a7 7 0 0 1 -.23 -13.38M285.81 75.61a7 7 0 0 1 2.51 -12.41M304.2 73.93a7 7 0 0 1 4.61 -10.82M323.29 71.99a7 7 0 0 1 6.02 -8.96M343 70.06a7 7 0 0 1 6.8 -7.06M363.21 68.29a7 7 0 0 1 7.08 -5.28M383.8 66.76a7 7 0 0 1 6.98 -3.71M404.63 65.51a7 7 0 0 1 6.63 -2.39M425.63 64.53a7 7 0 0 1 6.11 -1.32M446.7 63.83a7 7 0 0 1 5.5 -.47M467.8 63.36a7 7 0 0 1 4.85 .16M488.88 63.09a7 7 0 0 1 4.2 .63M509.92 63a7 7 0 0 1 3.59 .94M530.89 63.06a7 7 0 0 1 3.02 1.14M551.79 63.23a7 7 0 0 1 2.5 1.24M572.61 63.51a7 7 0 0 1 2.05 1.27M593.35 63.85a7 7 0 0 1 1.65 1.25M614 64.26a7 7 0 0 1 1.32 1.19M634.58 64.71a7 7 0 0 1 1.04 1.12M655.08 65.18a7 7 0 0 1 .81 1.03M675.51 65.68a7 7 0 0 1 .62 .93M695.87 66.19a7 7 0 0 1 .47 .85M716.17 66.7a7 7 0 0 1 .35 .77M736.42 67.2a7 7 0 0 1 .26 .7M756.61 67.7a7 7 0 0 1 .19 .65M776.76 68.2a7 7 0 0 1 .14 .62M796.87 68.67a7 7 0 0 1 .09 .61M816.95 69.14a7 7 0 0 1 .05 .62M836.99 69.6a7 7 0 0 1 0 .71M857 70.07a7 7 0 0 1 -.07 .91M876.98 70.54a7 7 0 0 1 -.2 1.22M896.93 71a7 7 0 0 1 -.44 1.64M916.85 71.46a7 7 0 0 1 -.86 2.17M936.73 71.91a7 7 0 0 1 -1.54 2.78M956.59 72.36a7 7 0 0 1 -2.56 3.37M976.42 72.79a7 7 0 0 1 -4.02 3.78M996.22 73.21a7 7 0 0 1 -5.9 3.78M1015.99 73.62a7 7 0 0 1 -8.04 3.07M1035.73 74.01a7 7 0 0 1 -10.07 1.48M1055.45 74.39a7 7 0 0 1 -11.53 -.91M1075.15 74.74a7 7 0 0 1 -12.08 -3.73M1094.82 75.07a7 7 0 0 1 -11.67 -6.54M1114.47 75.38a7 7 0 0 1 -10.48 -8.98M1134.1 75.67a7 7 0 0 1 -8.76 -10.9M1153.72 75.93a7 7 0 1 1 -6.77 -12.23M1173.31 76.17a7 7 0 1 1 -4.7 -13.03M1192.89 76.37a7 7 0 1 1 -2.67 -13.37M1212.46 76.55a7 7 0 1 1 -.77 -13.35M1232.02 76.7a7 7 0 1 1 .97 -13.03M1251.57 76.82a7 7 0 1 1 2.51 -12.51M1271.11 76.91a7 7 0 1 1 3.87 -11.83M1290.65 76.97a7 7 0 1 1 5.04 -11.05M1310.18 77a7 7 0 1 1 6.05 -10.2M1329.71 76.99a7 7 0 1 1 6.9 -9.3M1349.25 76.96a7 7 0 1 1 7.61 -8.39M1368.78 76.89a7 7 0 1 1 8.19 -7.48M1388.33 76.8a7 7 0 1 1 8.67 -6.58M1407.88 76.67a7 7 0 1 1 9.05 -5.69M1427.44 76.51a7 7 0 1 1 9.36 -4.82M1447.01 76.33a7 7 0 1 1 9.59 -3.98M1466.59 76.11a7 7 0 1 1 9.75 -3.16M1486.19 75.87a7 7 0 1 1 9.87 -2.37M1505.81 75.61a7 7 0 1 1 9.93 -1.6M1525.44 75.31a7 7 0 1 1 9.96 -.86M1545.1 75a7 7 0 1 1 9.95 -.15M1564.78 74.66a7 7 0 1 1 9.9 .55M1584.48 74.3a7 7 0 1 1 9.83 1.22M4.2 93.91a7 7 0 1 1 9.73 1.88M23.9 93.44a7 7 0 1 1 9.62 2.61M43.6 92.84a7 7 0 1 1 9.51 3.43M63.32 92.1a7 7 0 1 1 9.36 4.37M83.1 91.18a7 7 0 1 1 9.14 5.46M103 90.06a7 7 0 1 1 8.78 6.71M123.12 88.73a7 7 0 1 1 8.19 8.15M143.58 87.22a7 7 0 1 1 7.24 9.74M164.54 85.62a7 7 0 1 1 5.79 11.37M186.13 84.17a7 7 0 1 1 3.71 12.83M208.35 83.2a7 7 0 1 1 .98 13.77M230.97 83.07a7 7 0 1 1 -2.14 13.83M253.52 83.95a7 7 0 0 1 -5.19 12.85M275.52 85.69a7 7 0 0 1 -7.68 10.96M296.68 87.92a7 7 0 0 1 -9.32 8.56M317 90.23a7 7 0 0 1 -10.09 6.05M336.6 92.33a7 7 0 0 1 -10.13 3.71M355.7 94.07a7 7 0 0 1 -9.65 1.71M374.48 95.38a7 7 0 0 1 -8.83 .11M393.11 96.27a7 7 0 0 1 -7.83 -1.1M411.7 96.79a7 7 0 0 1 -6.77 -1.96M430.33 96.99a7 7 0 0 1 -5.71 -2.52M449.04 96.93a7 7 0 0 1 -4.72 -2.85M467.88 96.67a7 7 0 0 1 -3.83 -2.98M486.84 96.25a7 7 0 0 1 -3.03 -2.98M505.95 95.71a7 7 0 0 1 -2.35 -2.87M525.2 95.09a7 7 0 0 1 -1.77 -2.69M544.57 94.42a7 7 0 0 1 -1.3 -2.47M564.07 93.72a7 7 0 0 1 -.91 -2.23M583.68 93a7 7 0 0 1 -.6 -1.98M603.39 92.29a7 7 0 0 1 -.36 -1.74M623.18 91.59a7 7 0 0 1 -.18 -1.51M643.06 90.91a7 7 0 0 1 -.05 -1.3M663 90.26a7 7 0 0 1 .05 -1.12M683.01 89.64a7 7 0 0 1 .12 -.96M703.07 89.05a7 7 0 0 1 .17 -.83M723.16 88.49a7 7 0 0 1 .2 -.72M743.3 87.97a7 7 0 0 1 .23 -.64M763.47 87.48a7 7 0 0 1 .25 -.58M783.66 87.03a7 7 0 0 1 .28 -.54M803.87 86.62a7 7 0 0 1 .32 -.53M824.11 86.21a7 7 0 0 1 .42 -.58M844.38 85.83a7 7 0 0 1 .59 -.69M864.67 85.46a7 7 0 0 1 .88 -.86M884.98 85.12a7 7 0 0 1 1.32 -1.07M905.32 84.79a7 7 0 0 1 1.97 -1.25M925.68 84.49a7 7 0 0 1 2.88 -1.34M946.05 84.22a7 7 0 0 1 4.05 -1.22M966.45 83.97a7 7 0 0 1 5.47 -.7M986.86 83.74a7 7 0 0 1 6.99 .41M1007.28 83.55a7 7 0 0 1 8.31 2.24M1027.72 83.38a7 7 0 0 1 9.02 4.72M1048.17 83.24a7 7 0 0 1 8.79 7.51M1068.62 83.14a7 7 0 0 1 7.58 10.12M1089.08 83.06a7 7 0 0 1 5.6 12.15M1109.55 83.01a7 7 0 0 1 3.19 13.43M1130.01 83a7 7 0 0 1 .69 13.96M1150.48 83.02a7 7 0 1 1 -1.71 13.88M1170.95 83.06a7 7 0 1 1 -3.85 13.3M1191.41 83.14a7 7 0 1 1 -5.7 12.39M1211.86 83.25a7 7 0 1 1 -7.22 11.25M1232.31 83.39a7 7 0 1 1 -8.44 9.98M1252.74 83.56a7 7 0 1 1 -9.39 8.64M1273.17 83.76a7 7 0 1 1 -10.09 7.3M1293.58 83.98a7 7 0 1 1 -10.57 5.97M1313.97 84.23a7 7 0 1 1 -10.89 4.69M1334.34 84.51a7 7 0 1 1 -11.05 3.47M1354.7 84.81a7 7 0 1 1 -11.09 2.32M1375.04 85.14a7 7 0 1 1 -11.02 1.24M1395.35 85.49a7 7 0 1 1 -10.88 .22M1415.64 85.85a7 7 0 1 1 -10.67 -.72M1435.9 86.24a7 7 0 1 1 -10.4 -1.6M1456.14 86.64a7 7 0 1 1 -10.09 -2.42M1476.35 87.06a7 7 0 1 1 -9.75 -3.18M1496.53 87.49a7 7 0 1 1 -9.38 -3.88M1516.69 87.93a7 7 0 1 1 -8.98 -4.54M1536.81 88.38a7 7 0 1 1 -8.56 -5.16M1556.9 88.84a7 7 0 1 1 -8.13 -5.73M1576.96 89.3a7 7 0 1 1 -7.69 -6.26M1597 89.77a7 7 0 1 1 -7.23 -6.76'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat !important;
 	}
 	.tabbrowser-tab[busy] .tab-icon-image {
 		opacity: 1 !important;
 	}
+	@keyframes uc-ring-frames { to { transform: translateX(-1600px); } }
+	@keyframes uc-ring-rows { to { translate: 0 -100px; } }
 }
 
 /* Edge: five dots on the Windows progress ring's timing. Each starts 0.167s
@@ -1383,11 +1416,16 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
    Comes after the Chrome style, so it wins if both prefs are on. */
 @media -moz-pref("userChrome.ui-edge-throbber") {
 	.tab-throbber[busy]::after {
-		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3Ecircle{fill:black;transform-origin:8px 8px;animation:d 3.8s infinite backwards}%40keyframes d{0.0%25{transform:rotate(-176deg);opacity:1;animation-timing-function:cubic-bezier(.02,.33,.38,.77)}10.023%25{transform:rotate(-56deg);opacity:1;animation-timing-function:linear}27.778%25{transform:rotate(27deg);opacity:1;animation-timing-function:cubic-bezier(.57,.17,.95,.75)}37.431%25{transform:rotate(139deg);opacity:1;animation-timing-function:cubic-bezier(0,.19,.07,.72)}46.69%25{transform:rotate(291deg);opacity:1;animation-timing-function:linear}64.421%25{transform:rotate(373deg);opacity:1;animation-timing-function:cubic-bezier(0,0,.95,.37)}74.468%25{transform:rotate(519deg);opacity:1}74.478%25,100%25{transform:rotate(519deg);opacity:0}}%3C/style%3E%3Ccircle style='animation-delay:0.0s' cx='8' cy='1.5' r='1.375'/%3E%3Ccircle style='animation-delay:0.147s' cx='8' cy='1.5' r='1.375'/%3E%3Ccircle style='animation-delay:0.294s' cx='8' cy='1.5' r='1.375'/%3E%3Ccircle style='animation-delay:0.441s' cx='8' cy='1.5' r='1.375'/%3E%3Ccircle style='animation-delay:0.588s' cx='8' cy='1.5' r='1.375'/%3E%3C/svg%3E") center / 16px 16px no-repeat !important;
+		width: 1520px !important;  /* 76 frames across, 3 rows */
+		height: 60px !important;
+		animation: uc-dots-frames 1266.667ms steps(76, end) infinite, uc-dots-rows 3800ms steps(3, end) infinite !important;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1520 60'%3E%3Cpath fill='none' stroke='black' stroke-width='2.75' stroke-linecap='round' d='M7.9 16.15h0M26.49 15.47h0M45.61 14.79h0M64.97 14.12h0M84.51 13.47h0M104.16 12.85h0M123.9 12.26h0M143.72 11.69h0M163.6 11.15h0M183.53 10.65h0M187.58 16.03h0M203.5 10.17h0M206.31 15.35h0M223.51 9.72h0M225.48 14.67h0M243.54 9.31h0M244.88 14h0M263.59 8.91h0M264.44 13.36h0M283.66 8.55h0M284.11 12.74h0M303.75 8.21h0M303.87 12.15h0M323.85 7.89h0M323.7 11.59h0M343.96 7.6h0M343.59 11.06h0M364.08 7.33h0M363.52 10.56h0M367.29 15.91h0M384.2 7.07h0M383.5 10.09h0M386.13 15.23h0M404.32 6.84h0M403.51 9.65h0M405.36 14.55h0M424.44 6.63h0M423.55 9.23h0M424.79 13.89h0M444.57 6.43h0M443.6 8.85h0M444.37 13.25h0M464.7 6.24h0M463.68 8.48h0M464.06 12.63h0M484.83 6.05h0M483.77 8.15h0M483.83 12.05h0M504.98 5.87h0M503.87 7.84h0M503.67 11.49h0M525.13 5.69h0M523.98 7.55h0M523.57 10.97h0M529.26 16.46h0M545.29 5.52h0M544.1 7.28h0M543.52 10.47h0M547.04 15.79h0M565.45 5.36h0M564.22 7.03h0M563.5 10.01h0M565.97 15.1h0M585.62 5.2h0M584.34 6.8h0M583.51 9.57h0M585.24 14.43h0M605.79 5.04h0M604.47 6.59h0M603.55 9.16h0M604.7 13.77h0M625.97 4.9h0M624.59 6.4h0M623.62 8.78h0M624.31 13.13h0M646.16 4.76h0M644.72 6.21h0M643.69 8.42h0M644.01 12.53h0M666.35 4.62h0M664.86 6.02h0M663.79 8.09h0M663.8 11.95h0M686.54 4.49h0M685.01 5.84h0M683.89 7.78h0M683.65 11.4h0M706.74 4.37h0M705.16 5.66h0M704 7.5h0M703.56 10.88h0M708.56 16.34h0M726.95 4.26h0M725.32 5.49h0M724.12 7.23h0M723.51 10.39h0M726.81 15.66h0M747.15 4.16h0M745.48 5.33h0M744.24 6.99h0M743.5 9.93h0M745.82 14.98h0M767.36 4.06h0M765.65 5.17h0M764.36 6.76h0M763.52 9.49h0M765.13 14.31h0M787.58 3.97h0M785.83 5.02h0M784.49 6.55h0M783.56 9.09h0M784.62 13.65h0M807.8 3.88h0M806.01 4.87h0M804.61 6.36h0M803.63 8.71h0M804.25 13.02h0M828.02 3.81h0M826.19 4.73h0M824.75 6.17h0M823.71 8.36h0M823.97 12.42h0M848.24 3.74h0M846.38 4.6h0M844.89 5.99h0M843.8 8.03h0M843.77 11.85h0M868.46 3.68h0M866.58 4.47h0M865.03 5.81h0M863.91 7.73h0M863.63 11.3h0M888.69 3.63h0M886.78 4.35h0M885.19 5.63h0M884.02 7.45h0M883.55 10.79h0M908.92 3.59h0M906.98 4.24h0M905.35 5.46h0M904.14 7.19h0M903.51 10.3h0M929.15 3.56h0M927.19 4.14h0M925.51 5.3h0M924.26 6.95h0M923.5 9.85h0M949.38 3.53h0M947.4 4.04h0M945.68 5.14h0M944.39 6.72h0M943.53 9.42h0M969.61 3.51h0M967.62 3.95h0M965.86 4.99h0M964.51 6.52h0M963.57 9.02h0M989.85 3.5h0M987.84 3.87h0M986.04 4.85h0M984.64 6.33h0M983.64 8.65h0M1010.08 3.5h0M1008.06 3.8h0M1006.23 4.71h0M1004.77 6.14h0M1003.73 8.3h0M1030.31 3.51h0M1028.28 3.73h0M1026.42 4.58h0M1024.91 5.95h0M1023.82 7.98h0M1050.54 3.52h0M1048.51 3.67h0M1046.62 4.45h0M1045.06 5.78h0M1043.93 7.68h0M1070.77 3.55h0M1068.73 3.62h0M1066.82 4.33h0M1065.21 5.6h0M1064.04 7.4h0M1091 3.58h0M1088.96 3.58h0M1087.02 4.22h0M1085.37 5.43h0M1084.16 7.14h0M1111.23 3.62h0M1109.19 3.55h0M1107.23 4.12h0M1105.54 5.27h0M1104.28 6.91h0M1131.46 3.67h0M1129.42 3.53h0M1127.44 4.02h0M1125.71 5.11h0M1124.41 6.69h0M1151.69 3.72h0M1149.65 3.51h0M1147.66 3.94h0M1145.89 4.96h0M1144.53 6.48h0M1171.91 3.79h0M1169.89 3.5h0M1167.88 3.86h0M1166.07 4.82h0M1164.66 6.29h0M1192.13 3.86h0M1190.12 3.5h0M1188.1 3.78h0M1186.26 4.68h0M1184.8 6.11h0M1212.35 3.94h0M1210.35 3.51h0M1208.32 3.72h0M1206.45 4.55h0M1204.94 5.92h0M1232.56 4.03h0M1230.58 3.53h0M1228.55 3.66h0M1226.65 4.43h0M1225.09 5.74h0M1252.78 4.12h0M1250.82 3.55h0M1248.77 3.62h0M1246.85 4.31h0M1245.24 5.57h0M1272.98 4.22h0M1271.05 3.58h0M1269 3.58h0M1267.06 4.2h0M1265.4 5.4h0M1293.14 4.31h0M1291.27 3.63h0M1289.23 3.55h0M1287.27 4.1h0M1285.57 5.24h0M1313.33 4.42h0M1311.5 3.68h0M1309.46 3.52h0M1307.48 4.01h0M1305.74 5.09h0M1333.53 4.54h0M1331.73 3.73h0M1329.7 3.51h0M1327.7 3.92h0M1325.92 4.94h0M1353.75 4.69h0M1351.95 3.8h0M1349.93 3.5h0M1347.91 3.84h0M1346.11 4.79h0M1373.99 4.87h0M1372.17 3.87h0M1370.16 3.5h0M1368.14 3.77h0M1366.3 4.66h0M1394.24 5.07h0M1392.39 3.95h0M1390.39 3.51h0M1388.36 3.71h0M1386.49 4.53h0M1414.5 5.31h0M1412.6 4.04h0M1410.63 3.53h0M1408.59 3.66h0M1406.69 4.41h0M1434.77 5.58h0M1432.81 4.14h0M1430.86 3.56h0M1428.81 3.61h0M1426.89 4.29h0M1455.03 5.89h0M1453.01 4.24h0M1451.09 3.59h0M1449.04 3.57h0M1447.1 4.19h0M1475.3 6.24h0M1473.18 4.33h0M1471.32 3.63h0M1469.27 3.54h0M1467.31 4.08h0M1495.56 6.64h0M1493.36 4.44h0M1491.54 3.69h0M1489.51 3.52h0M1487.52 3.99h0M1515.81 7.08h0M1513.57 4.57h0M1511.77 3.74h0M1509.74 3.51h0M1507.74 3.91h0M16.03 27.58h0M13.8 24.72h0M11.99 23.81h0M9.97 23.5h0M7.95 23.83h0M36.23 28.13h0M34.03 24.9h0M32.21 23.89h0M30.2 23.5h0M28.18 23.76h0M56.38 28.75h0M54.29 25.11h0M52.43 23.97h0M50.44 23.51h0M48.4 23.7h0M76.47 29.42h0M74.55 25.35h0M72.64 24.06h0M70.67 23.53h0M68.63 23.65h0M96.5 30.16h0M94.81 25.63h0M92.85 24.16h0M90.9 23.56h0M88.86 23.6h0M116.43 30.95h0M115.08 25.95h0M113.03 24.25h0M111.13 23.6h0M109.09 23.56h0M136.24 31.82h0M135.35 26.31h0M133.21 24.35h0M131.36 23.64h0M129.32 23.54h0M155.88 32.76h0M155.61 26.71h0M153.4 24.46h0M151.58 23.7h0M149.55 23.52h0M175.28 33.8h0M175.85 27.17h0M173.61 24.6h0M171.81 23.76h0M169.78 23.5h0M192.72 35.9h0M196.07 27.68h0M193.84 24.75h0M192.03 23.83h0M190.01 23.5h0M209.7 36.49h0M216.26 28.24h0M214.08 24.94h0M212.25 23.9h0M210.25 23.5h0M228 36.18h0M236.4 28.86h0M234.33 25.15h0M232.47 23.99h0M230.48 23.52h0M246.8 35.66h0M256.48 29.55h0M254.59 25.4h0M252.68 24.08h0M250.71 23.54h0M265.91 35.05h0M276.49 30.29h0M274.86 25.69h0M272.89 24.18h0M270.94 23.57h0M285.24 34.42h0M296.41 31.11h0M295.13 26.01h0M293.06 24.27h0M291.17 23.61h0M304.73 33.8h0M316.19 31.98h0M315.4 26.38h0M313.24 24.37h0M311.4 23.65h0M324.34 33.19h0M335.8 32.94h0M335.65 26.79h0M333.44 24.48h0M331.62 23.71h0M344.05 32.61h0M355.12 34h0M355.89 27.26h0M353.65 24.62h0M351.85 23.77h0M363.83 32.06h0M371.93 36.21h0M376.11 27.77h0M373.88 24.79h0M372.07 23.84h0M383.68 31.54h0M389.34 36.47h0M396.29 28.35h0M394.12 24.98h0M392.29 23.92h0M403.59 31.05h0M407.75 36.1h0M416.42 28.98h0M414.38 25.2h0M412.5 24h0M423.53 30.59h0M426.62 35.55h0M436.49 29.68h0M434.64 25.45h0M432.72 24.1h0M443.5 30.16h0M445.77 34.94h0M456.49 30.44h0M454.91 25.74h0M452.93 24.2h0M463.5 29.77h0M465.13 34.31h0M476.38 31.26h0M475.18 26.07h0M473.09 24.28h0M483.53 29.39h0M484.65 33.69h0M496.13 32.15h0M495.44 26.45h0M493.28 24.39h0M503.57 29.05h0M504.28 33.09h0M515.7 33.12h0M515.7 26.87h0M513.47 24.51h0M523.63 28.73h0M524 32.51h0M534.95 34.22h0M535.93 27.34h0M533.69 24.65h0M543.69 28.43h0M543.8 31.96h0M551.31 36.37h0M556.14 27.87h0M553.92 24.82h0M563.77 28.15h0M563.66 31.45h0M569.01 36.42h0M576.31 28.46h0M574.17 25.01h0M583.85 27.9h0M583.57 30.97h0M587.52 36.01h0M596.44 29.1h0M594.43 25.24h0M603.94 27.66h0M603.52 30.51h0M606.45 35.44h0M616.5 29.81h0M614.69 25.5h0M624.02 27.45h0M623.5 30.09h0M625.65 34.83h0M636.47 30.58h0M634.96 25.8h0M644.12 27.24h0M643.51 29.7h0M645.04 34.2h0M656.34 31.41h0M655.23 26.14h0M664.22 27.03h0M663.53 29.33h0M664.57 33.58h0M676.07 32.32h0M675.49 26.52h0M684.33 26.83h0M683.58 28.99h0M684.22 32.98h0M695.6 33.3h0M695.74 26.95h0M704.44 26.63h0M703.64 28.67h0M703.96 32.41h0M714.74 34.44h0M715.97 27.44h0M724.57 26.43h0M723.71 28.38h0M723.77 31.87h0M730.79 36.45h0M736.18 27.97h0M744.69 26.24h0M743.78 28.11h0M743.64 31.36h0M748.7 36.37h0M756.34 28.57h0M764.83 26.06h0M763.86 27.85h0M763.56 30.88h0M767.3 35.91h0M776.45 29.23h0M784.97 25.88h0M783.95 27.62h0M783.51 30.43h0M786.29 35.34h0M796.5 29.94h0M805.12 25.7h0M804.04 27.41h0M803.5 30.02h0M805.52 34.71h0M816.46 30.72h0M825.28 25.53h0M824.13 27.2h0M823.51 29.63h0M824.94 34.08h0M836.31 31.57h0M845.44 25.37h0M844.24 26.99h0M843.54 29.27h0M844.5 33.47h0M856 32.49h0M865.61 25.21h0M864.35 26.79h0M863.59 28.93h0M864.17 32.87h0M875.48 33.49h0M885.78 25.06h0M884.46 26.59h0M883.65 28.62h0M883.92 32.31h0M894.49 34.7h0M905.96 24.91h0M904.59 26.4h0M903.72 28.33h0M903.75 31.77h0M910.33 36.49h0M926.14 24.77h0M924.72 26.21h0M923.8 28.06h0M923.63 31.27h0M928.41 36.3h0M946.33 24.64h0M944.86 26.03h0M943.88 27.81h0M943.55 30.8h0M947.1 35.82h0M966.52 24.51h0M965 25.85h0M963.97 27.58h0M963.51 30.36h0M966.13 35.23h0M986.71 24.39h0M985.15 25.67h0M984.06 27.37h0M983.5 29.95h0M985.41 34.6h0M1006.91 24.28h0M1005.31 25.5h0M1004.15 27.16h0M1003.51 29.56h0M1004.85 33.97h0M1027.12 24.17h0M1025.47 25.34h0M1024.26 26.96h0M1023.55 29.21h0M1024.44 33.36h0M1047.33 24.07h0M1045.64 25.18h0M1044.37 26.76h0M1043.6 28.87h0M1044.12 32.77h0M1067.54 23.98h0M1065.81 25.03h0M1064.49 26.56h0M1063.66 28.56h0M1063.89 32.21h0M1087.75 23.9h0M1085.99 24.89h0M1084.61 26.37h0M1083.73 28.28h0M1083.72 31.68h0M1107.97 23.83h0M1106.17 24.75h0M1104.74 26.18h0M1103.81 28.01h0M1103.61 31.18h0M1128.19 23.76h0M1126.36 24.61h0M1124.88 25.99h0M1123.9 27.77h0M1123.54 30.72h0M1148.41 23.7h0M1146.55 24.49h0M1145.03 25.81h0M1143.98 27.55h0M1143.51 30.28h0M1168.64 23.64h0M1166.75 24.37h0M1165.18 25.64h0M1164.07 27.33h0M1163.5 29.87h0M1188.86 23.6h0M1186.95 24.26h0M1185.34 25.47h0M1184.17 27.13h0M1183.52 29.5h0M1209.09 23.56h0M1207.16 24.16h0M1205.5 25.31h0M1204.28 26.92h0M1203.56 29.14h0M1229.32 23.54h0M1227.36 24.06h0M1225.67 25.15h0M1224.39 26.72h0M1223.61 28.82h0M1249.55 23.52h0M1247.58 23.97h0M1245.84 25h0M1244.51 26.52h0M1243.67 28.51h0M1269.78 23.5h0M1267.79 23.89h0M1266.02 24.86h0M1264.63 26.33h0M1263.75 28.23h0M1290.01 23.5h0M1288.01 23.81h0M1286.21 24.72h0M1284.77 26.14h0M1283.83 27.97h0M1310.24 23.5h0M1308.23 23.75h0M1306.39 24.59h0M1304.91 25.96h0M1303.91 27.72h0M1330.47 23.52h0M1328.45 23.69h0M1326.59 24.47h0M1325.05 25.78h0M1324 27.51h0M1350.7 23.54h0M1348.68 23.64h0M1346.79 24.35h0M1345.21 25.61h0M1344.09 27.3h0M1370.92 23.57h0M1368.9 23.59h0M1366.99 24.24h0M1365.36 25.44h0M1364.19 27.09h0M1391.15 23.6h0M1389.13 23.56h0M1387.19 24.14h0M1385.53 25.28h0M1384.3 26.88h0M1411.38 23.65h0M1409.36 23.53h0M1407.4 24.04h0M1405.7 25.13h0M1404.41 26.68h0M1431.64 23.71h0M1429.59 23.51h0M1427.62 23.95h0M1425.87 24.98h0M1424.53 26.49h0M1451.95 23.8h0M1449.82 23.5h0M1447.83 23.87h0M1446.05 24.84h0M1444.66 26.3h0M1472.27 23.91h0M1470.05 23.5h0M1468.05 23.8h0M1466.24 24.7h0M1464.79 26.11h0M1492.59 24.04h0M1490.28 23.51h0M1488.27 23.73h0M1486.43 24.57h0M1484.93 25.93h0M1512.93 24.2h0M1510.51 23.52h0M1508.49 23.68h0M1506.62 24.45h0M1505.08 25.75h0M13.27 44.38h0M10.74 43.54h0M8.72 43.63h0M6.82 44.33h0M5.23 45.58h0M33.61 44.6h0M30.97 43.57h0M28.94 43.59h0M27.02 44.22h0M25.39 45.41h0M53.95 44.84h0M51.19 43.61h0M49.17 43.55h0M47.23 44.12h0M45.56 45.25h0M74.3 45.12h0M71.42 43.66h0M69.4 43.53h0M67.44 44.02h0M65.73 45.1h0M94.63 45.44h0M91.7 43.73h0M89.63 43.51h0M87.65 43.94h0M85.91 44.95h0M114.96 45.8h0M112 43.82h0M109.86 43.5h0M107.87 43.86h0M106.09 44.81h0M135.27 46.2h0M132.32 43.93h0M130.09 43.5h0M128.09 43.79h0M126.27 44.67h0M155.57 46.65h0M152.65 44.07h0M150.32 43.51h0M148.31 43.72h0M146.46 44.55h0M175.84 47.15h0M172.99 44.23h0M170.55 43.52h0M168.53 43.67h0M166.66 44.42h0M196.08 47.71h0M193.33 44.42h0M190.78 43.55h0M188.76 43.62h0M186.86 44.31h0M216.28 48.33h0M213.67 44.64h0M211.01 43.58h0M208.98 43.58h0M207.06 44.2h0M236.43 49.02h0M234.02 44.89h0M231.23 43.62h0M229.21 43.55h0M227.27 44.1h0M256.5 49.78h0M254.36 45.18h0M251.46 43.67h0M249.44 43.52h0M247.48 44.01h0M276.47 50.63h0M274.69 45.5h0M271.75 43.74h0M269.67 43.51h0M267.69 43.92h0M296.3 51.58h0M295.02 45.87h0M292.06 43.84h0M289.9 43.5h0M287.91 43.85h0M315.93 52.65h0M315.33 46.28h0M312.38 43.95h0M310.13 43.5h0M308.13 43.78h0M335.21 53.88h0M335.62 46.74h0M332.71 44.09h0M330.36 43.51h0M328.35 43.71h0M353.59 55.42h0M355.89 47.25h0M353.05 44.26h0M350.59 43.53h0M348.57 43.66h0M376.12 47.82h0M373.39 44.45h0M370.82 43.55h0M368.8 43.61h0M396.31 48.45h0M393.73 44.68h0M391.05 43.58h0M389.03 43.57h0M416.44 49.15h0M414.08 44.94h0M411.27 43.63h0M409.25 43.54h0M436.5 49.93h0M434.42 45.23h0M431.51 43.68h0M429.48 43.52h0M456.45 50.79h0M454.75 45.56h0M451.81 43.76h0M449.71 43.51h0M476.26 51.76h0M475.07 45.94h0M472.12 43.85h0M469.94 43.5h0M495.84 52.86h0M495.38 46.36h0M492.44 43.98h0M490.17 43.5h0M515.02 54.13h0M515.67 46.82h0M512.77 44.12h0M510.4 43.51h0M532.96 55.79h0M535.93 47.34h0M533.11 44.29h0M530.63 43.53h0M556.16 47.92h0M553.45 44.49h0M550.86 43.56h0M576.34 48.57h0M573.8 44.72h0M571.09 43.59h0M596.46 49.28h0M594.14 44.99h0M591.31 43.63h0M616.5 50.08h0M614.48 45.29h0M611.56 43.69h0M636.43 50.96h0M634.81 45.63h0M631.86 43.77h0M656.2 51.95h0M655.13 46.01h0M652.18 43.87h0M675.73 53.07h0M675.44 46.44h0M672.5 44h0M694.8 54.39h0M695.72 46.91h0M692.83 44.15h0M715.98 47.44h0M713.17 44.33h0M736.2 48.04h0M733.51 44.53h0M756.37 48.69h0M753.86 44.77h0M776.47 49.42h0M774.2 45.04h0M796.5 50.23h0M794.54 45.35h0M816.4 51.13h0M814.87 45.69h0M836.14 52.14h0M835.19 46.08h0M855.6 53.29h0M855.49 46.52h0M874.54 54.65h0M875.77 47h0M896.02 47.55h0M916.23 48.15h0M936.39 48.82h0M956.49 49.56h0M976.49 50.38h0M996.37 51.3h0M1016.06 52.34h0M1035.47 53.52h0M1054.23 54.94h0'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat !important;
 	}
 	.tabbrowser-tab[busy] .tab-icon-image {
 		opacity: 0 !important;
 	}
+	@keyframes uc-dots-frames { to { transform: translateX(-1520px); } }
+	@keyframes uc-dots-rows { to { translate: 0 -60px; } }
 }
 
 
@@ -1530,16 +1568,23 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 
 /* --- BACK BUTTONS --- */
 #back-button .toolbarbutton-icon,
-#context-back .menu-iconic-icon,
 .subviewbutton-back .toolbarbutton-icon,
 .identity-popup-expander .toolbarbutton-icon {
 	list-style-image: url("Back.svg") !important;
 }
 
 /* --- FORWARD BUTTONS --- */
-#forward-button .toolbarbutton-icon,
-#context-forward .menu-iconic-icon {
+#forward-button .toolbarbutton-icon {
 	list-style-image: url("Forward.svg") !important;
+}
+
+/* Right-click menu: Firefox draws these two as pictures of their own now
+   (.menu-icon), which take "content", not "list-style-image" */
+#context-back .menu-icon {
+	content: url("Back.svg") !important;
+}
+#context-forward .menu-icon {
+	content: url("Forward.svg") !important;
 }
 
 /* --- BACK/FORWARD HISTORY DROPDOWN ITEMS (LTR / RTL) --- */
@@ -1565,15 +1610,22 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 }
 
 #back-button .toolbarbutton-icon,
-#context-back .menu-iconic-icon,
 .subviewbutton-back .toolbarbutton-icon,
 .identity-popup-expander .toolbarbutton-icon {
 	list-style-image: url("back-mac.svg") !important;
 }
 
-#forward-button .toolbarbutton-icon,
-#context-forward .menu-iconic-icon {
+#forward-button .toolbarbutton-icon {
 	list-style-image: url("forward-mac.svg") !important;
+}
+
+/* Right-click menu: Firefox draws these two as pictures of their own now
+   (.menu-icon), which take "content", not "list-style-image" */
+#context-back .menu-icon {
+	content: url("back-mac.svg") !important;
+}
+#context-forward .menu-icon {
+	content: url("forward-mac.svg") !important;
 }
 
 .unified-nav-back:dir(ltr) .menu-iconic-icon,
@@ -2125,7 +2177,7 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
    rule at all: the one for every text field (near the top of the file, and
    its Helium version) now gives the same colours here too.
    Placeholder text is the field's text at 55%; the magnifying glass is the
-   sidebar text colour. Firefox's own magnifying glass here has its grey baked
+   focus ring's colour, toned down with the text colour. Firefox's own magnifying glass here has its grey baked
    into the file, so it's swapped for its other one (search-glass.svg), which
    takes a colour.
    The field is the <input> inside Firefox's moz-input-search element. */
@@ -2157,7 +2209,7 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 		border-radius: 8px !important;
 		background-color: var(--uc-sb-field) !important;
 		color: var(--toolbar-field-text-color, currentColor) !important;
-		fill: var(--sidebar-text-color, currentColor) !important;
+		fill: color-mix(in oklab, var(--uc-sb-ring) 70%, var(--toolbar-field-text-color, white)) !important;
 		outline: 2px solid transparent !important;
 		outline-offset: -1px !important;
 		transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
@@ -2322,88 +2374,672 @@ toolbarbutton[part="scrollbutton-down"] {
 	display: none !important;
 }
 
-/* --------------------------------------------- Downloads/History/Bookmarks Window ----------------------------------------------- */
+/* =========================================================
+   LIBRARY WINDOW (bookmarks, history and downloads)
+   Coloured with the theme that's on and shaped like the Settings page. The
+   values (--uc-page-...) come from theme-everywhere.uc.js; without it Firefox's
+   own colours stay, apart from the few rules at the top.
+   ========================================================= */
 
-  @-moz-document url(chrome://browser/content/places/places.xhtml) {
-
-	/* Re-mapped root variables utilizing native Firefox System Colors */
-	:root { 
-		--default-focusring-width: 0px !important;
-		--default-focusring: var(--default-focusring-width) solid !important;
+@-moz-document url("chrome://browser/content/places/places.xhtml") {
+	:root {
 		--focus-outline-width: 0px !important;
-		--focus-outline-color: AccentColor !important; 
-		--focus-outline: var(--focus-outline-width) solid var(--focus-outline-color) !important; 
-    }
-	
-	#downloadsListBox:focus > richlistitem[selected] {
-		border: 0px !important;
-		outline: none !important;
-		border-radius: 0px !important;
-		background-image: none !important;
-		background-color: #00DDFF !important;
-		color: #1C1B22 !important;
-    }
-	
-        #downloadsRichListBox > richlistitem[selected] {
-		outline: 0px !important;
-		outline-offset: 0px !important;
-		-moz-outline-radius: 0 !important;
-		border: 0px !important;
-    }
-	
-	/* Clear Downloads Button */
-	#clearDownloadsButton[disabled] {
-		color: color-mix(in srgb, currentColor 60%, transparent) !important;
-		opacity: 1 !important;
-    } 
- 
+		--focus-outline: var(--focus-outline-width) solid var(--focus-outline-color) !important;
+	}
+	/* "Clear Downloads": with a bin icon */
 	#clearDownloadsButton {
 		list-style-image: url("chrome://global/skin/icons/delete.svg") !important;
 		color: currentColor !important;
-		padding-left: 5px !important;
-		padding-right: 7px !important;
-		padding-top: 8px !important;
-		padding-bottom: 8px !important;
-    }
- 
+	}
 	#clearDownloadsButton > .toolbarbutton-icon {
-		display: -moz-inline-box !important;
+		display: flex !important;
 		margin-inline-end: 4px !important;
-    }
-	
-	richlistbox {
+	}
+	#clearDownloadsButton[disabled] {
+		color: color-mix(in srgb, currentColor 60%, transparent) !important;
+		opacity: 1 !important;
+	}
+	#downloadsListBox {
 		border: none !important;
 	}
-	
-	/* Strip native window frame (pointer-events left untouched) */
-	menupopup, panel {
-		-moz-appearance: none !important;
-		background: transparent !important;
-		border: none !important;
-		box-shadow: none !important;
+	#downloadsListBox > richlistitem[selected] {
+		border: 0 !important;
+		outline: none !important;
+		background-image: none !important; /* Windows' old glassy highlight */
+	}
+	:root:not([uc-theme]) {
+		#downloadsListBox:focus > richlistitem[selected] {
+			background-color: #00DDFF !important;
+			color: #1C1B22 !important;
+		}
+		menupopup, panel {
+			--panel-background-color: Menu !important;
+		}
 	}
 
-	/* More consistent context menus with the current theme */
-	:root:root:root menupopup, :root:root:root panel {
-		--panel-background-color: Menu !important;
-		--panel-border-color: var(--chrome-content-separator-color, ThreeDShadow) !important;
+	/* ── Settings ── */
+	:root[uc-theme="library"] {
+		--uc-lib-left-row: 28px;    /* row height, list on the left */
+		--uc-lib-row: 26px;         /* row height, list on the right */
+		--uc-lib-gap: 8px;          /* round and between the boxes */
+		--uc-lib-row-radius: 6px;   /* rows */
+
+		--_box: color-mix(in srgb, var(--_text) 6%, transparent);
+
+		appearance: none !important;
+		background: var(--uc-page-image, none) center / cover no-repeat, var(--uc-page-color) !important;
+
+		/* Firefox's own names for this window's colours (Windows) */
+		--organizer-color: var(--_text) !important;
+		--organizer-deemphasized-color: color-mix(in srgb, var(--_text) 70%, transparent) !important;
+		--organizer-toolbar-background: transparent !important;
+		--organizer-pane-background: transparent !important;
+		--organizer-content-background: transparent !important;
+		--organizer-hover-background: var(--_hover) !important;
+		--organizer-hover-color: var(--_text) !important;
+		--organizer-selected-background: var(--_picked-idle) !important;
+		--organizer-selected-color: var(--_text) !important;
+		--organizer-focus-selected-background: var(--_picked) !important;
+		--organizer-focus-selected-color: var(--_text) !important;
+		--organizer-outline-color: var(--uc-page-ring) !important;
+		--organizer-separator-color: var(--_line) !important;
+		--organizer-border-color: var(--_line) !important;
+		--organizer-pane-field-border-color: var(--_line) !important;
 	}
 
-	menu, menuitem {
-	  &:where([_moz-menuactive]:not([disabled])) {
-		/* background-color: var(--toolbarbutton-background-color-hover, color-mix(in srgb, currentColor 17%, transparent)) !important; */
-		background-color: var(--toolbarbutton-background-color-hover) !important;
-		
-	  }
+	:root[uc-theme="library"] {
+		/* ── Toolbar ── */
+		#placesToolbox, #placesToolbar, #placesMenu {
+			appearance: none !important;
+			border: 0 !important;
+			background: none !important;
+			color: inherit !important;
+		}
+		#placesToolbar {
+			padding: var(--uc-lib-gap) var(--uc-lib-gap) 0 !important;
+		}
+		#placesMenu {
+			margin-inline-start: 6px !important;
+			padding: 0 !important;
+		}
+		#placesToolbar > toolbarbutton,
+		#placesMenu > menu {
+			appearance: none !important;
+			box-sizing: border-box !important;
+			height: var(--uc-page-field-height, 28px) !important; /* the address bar's height */
+			min-height: 0 !important;
+			margin: 0 !important;
+			margin-inline-end: 2px !important;
+			padding-block: 0 !important;
+			border: 0 !important;
+			border-radius: var(--uc-lib-radius) !important;
+			background: none !important;
+			color: inherit !important;
+		}
+		#placesMenu > menu,
+		#clearDownloadsButton {
+			padding-inline: 8px !important;
+		}
+		#back-button, #forward-button {
+			width: 30px !important;
+			padding-inline: 0 !important;
+			justify-content: center !important;
+			fill: var(--toolbarbutton-icon-fill, currentColor) !important;
+			> .toolbarbutton-text {
+				display: none !important; /* empty, but it pushed the arrow to the left edge */
+			}
+		}
+		#placesToolbar > toolbarbutton[disabled] {
+			opacity: 0.4 !important;
+		}
+		#placesToolbar > toolbarbutton:not([disabled]):hover,
+		#placesMenu > menu:hover {
+			background-color: var(--toolbarbutton-background-color-hover, var(--_hover)) !important;
+		}
+		#placesToolbar > toolbarbutton:not([disabled]):hover:active,
+		#placesMenu > menu:is(:hover:active, [open]) {
+			background-color: var(--toolbarbutton-background-color-active, var(--_picked-idle)) !important;
+		}
+		#placesMenu > menu > .menu-icon,
+		#clearDownloadsButton > .toolbarbutton-icon {
+			fill: var(--_soft-accent) !important;
+		}
+		#placesMenu > menu::after {
+			opacity: 0.6 !important;
+		}
+		/* No underlined letters on the buttons and field names */
+		:is(#placesMenu > menu, #editBookmarkPanelContent) > label[value][accesskey]::before {
+			content: attr(value) !important;
+		}
+
+		/* ── The list on the left: like the one in Settings ── */
+		#placesView {
+			background: none !important;
+			padding: var(--uc-lib-gap) !important;
+		}
+		#placesList, #placeContent {
+			appearance: none !important;
+			margin: 0 !important;
+			border: 0 !important;
+			outline: none !important;
+			background: none !important;
+			color: inherit !important;
+		}
+		#placesList {
+			box-sizing: border-box !important;
+			min-width: 236px !important; /* room for "Bookmarks Toolbar" */
+			overflow: clip !important; /* keeps the scrollbar inside the box's round corners */
+		}
+		#placesList treechildren {
+			margin-block: 4px !important;
+		}
+		#placesList treechildren::-moz-tree-row {
+			min-height: calc(var(--uc-lib-left-row) - 2px) !important; /* Firefox adds its 1px border */
+			margin: 1px 5px !important;
+			border: 1px solid transparent !important;
+			border-radius: var(--uc-lib-row-radius) !important;
+			background: none !important;
+		}
+		#placesList treechildren::-moz-tree-row(hover) {
+			background-color: var(--_hover) !important;
+		}
+		/* Selected: a grey fill, and the short accent bar with round ends (a
+		   straight middle and two half circles) */
+		#placesList treechildren::-moz-tree-row(selected),
+		#placesList treechildren::-moz-tree-row(selected, focus) {
+			background:
+				radial-gradient(circle at 50% 2px, var(--uc-page-accent) 1.7px, transparent 2.2px) 5px 50% / 4px 14px no-repeat,
+				radial-gradient(circle at 50% calc(100% - 2px), var(--uc-page-accent) 1.7px, transparent 2.2px) 5px 50% / 4px 14px no-repeat,
+				linear-gradient(var(--uc-page-accent) 0 100%) 5px 50% / 4px 10px no-repeat,
+				var(--_picked-idle) !important;
+		}
+		#placesList treechildren::-moz-tree-cell {
+			padding-inline-start: 17px !important; /* clear of the bar */
+		}
+		#placesList treechildren::-moz-tree-image {
+			margin-inline-end: 6px !important;
+		}
+
+		/* ── Icons and arrows ── */
+		treechildren::-moz-tree-image {
+			fill: currentColor !important;
+			fill-opacity: 0.8 !important;
+			color: var(--_text) !important;
+		}
+		treechildren::-moz-tree-image(selected),
+		treechildren::-moz-tree-image(selected, focus) {
+			fill: var(--_soft-accent) !important;
+			fill-opacity: 1 !important;
+		}
+		treechildren::-moz-tree-twisty {
+			fill: color-mix(in srgb, var(--_text) 65%, transparent) !important;
+		}
+		treechildren::-moz-tree-twisty(hover) {
+			fill: var(--_text) !important;
+		}
+		treechildren::-moz-tree-separator {
+			/* Solid: the line is drawn in two pieces that overlap, which shows when see-through */
+			border-color: color-mix(in srgb, var(--_text) 30%, var(--uc-page-color)) !important;
+		}
+
+		/* The gap between the two sides: drag it to resize. A small grip shows
+		   under the mouse. */
+		#placesView > splitter {
+			appearance: none !important;
+			width: var(--uc-lib-gap) !important;
+			min-width: 0 !important;
+			margin: 0 !important;
+			border: 0 !important;
+			background: none !important;
+		}
+		#placesView > splitter:hover {
+			background: linear-gradient(color-mix(in srgb, var(--_text) 35%, transparent) 0 100%) center / 2px 40px no-repeat !important;
+		}
+
+		/* ── The boxes: like the ones in Settings ── */
+		#placesList, #placesViewsBox, #detailsPane {
+			border: 1px solid var(--_box) !important;
+			border-radius: var(--uc-lib-radius) !important;
+			background: var(--_box) !important;
+			box-shadow: 0 2px 8px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.42)) !important;
+			color: inherit !important;
+		}
+		/* The one on the left is only an outline: it keeps the window's own colour */
+		#placesList {
+			border-color: color-mix(in srgb, var(--_text) 12%, transparent) !important;
+			background: none !important;
+		}
+		#contentView {
+			gap: var(--uc-lib-gap) !important;
+		}
+
+		/* Column headings */
+		#placeContent treecol {
+			appearance: none !important;
+			min-height: 28px !important;
+			padding-inline: 10px !important;
+			border: 0 !important;
+			border-inline-start: 1px solid var(--_line) !important;
+			background: none !important;
+			box-shadow: inset 0 -1px var(--_line) !important;
+			color: color-mix(in srgb, var(--_text) 75%, transparent) !important;
+		}
+		#placeContent treecol[ordinal="1"] {
+			border-inline-start-color: transparent !important;
+		}
+		#placeContent treecol:hover {
+			background-color: var(--_hover) !important;
+			color: var(--_text) !important;
+		}
+		#placeContent treecol[sortDirection]:is([sortDirection="ascending"], [sortDirection="descending"]) {
+			color: var(--_text) !important;
+			fill: var(--uc-page-accent) !important;
+		}
+
+		/* Rows: every other one very slightly lighter */
+		#placeContent treechildren {
+			margin-block: 4px !important;
+		}
+		#placeContent treechildren::-moz-tree-row {
+			min-height: calc(var(--uc-lib-row) - 2px) !important;
+			margin-inline: 5px !important;
+			border: 1px solid transparent !important;
+			border-radius: var(--uc-lib-row-radius) !important;
+			background: none !important;
+		}
+		#placeContent treechildren::-moz-tree-row(odd) {
+			background-color: color-mix(in srgb, var(--_text) 3%, transparent) !important;
+		}
+		#placeContent treechildren::-moz-tree-row(hover) {
+			background-color: var(--_hover) !important;
+		}
+		#placeContent treechildren::-moz-tree-row(selected) {
+			background-color: var(--_picked-idle) !important;
+		}
+		#placeContent treechildren::-moz-tree-row(selected, focus) {
+			background-color: var(--_picked) !important;
+		}
+		#placeContent treechildren::-moz-tree-cell {
+			padding-inline: 10px 8px !important; /* icons and text start under the column's name */
+		}
+		/* No room for carets, this list never has any */
+		#placeContent treechildren::-moz-tree-twisty {
+			width: 0 !important;
+			padding: 0 !important;
+			list-style-image: none !important;
+		}
+		#placeContent treechildren::-moz-tree-image(title) {
+			margin-inline-end: 5px !important;
+		}
+		/* Text: the name in full, the other columns toned down */
+		treechildren::-moz-tree-cell-text,
+		treechildren::-moz-tree-cell-text(hover),
+		treechildren::-moz-tree-cell-text(selected),
+		treechildren::-moz-tree-cell-text(selected, focus) {
+			color: var(--_text) !important;
+		}
+		#placeContent treechildren::-moz-tree-cell-text(tags),
+		#placeContent treechildren::-moz-tree-cell-text(url),
+		#placeContent treechildren::-moz-tree-cell-text(date),
+		#placeContent treechildren::-moz-tree-cell-text(visitCount),
+		#placeContent treechildren::-moz-tree-cell-text(dateAdded),
+		#placeContent treechildren::-moz-tree-cell-text(lastModified) {
+			color: color-mix(in srgb, var(--_text) 70%, transparent) !important;
+		}
+		/* Dragging */
+		treechildren::-moz-tree-cell-text(primary, dropOn) {
+			background-color: var(--uc-page-accent) !important;
+			color: var(--_on-accent) !important;
+		}
+		treechildren::-moz-tree-drop-feedback {
+			background-color: var(--uc-page-accent) !important;
+		}
+
+		/* ── Downloads ── */
+		#downloadsListBox {
+			appearance: none !important;
+			margin: 0 !important;
+			padding: 5px !important;
+			background: none !important;
+			color: inherit !important;
+		}
+		#downloadsListBox > richlistitem {
+			margin-block-end: 2px !important;
+			border-radius: var(--uc-lib-radius) !important;
+		}
+		#downloadsListBox > richlistitem:hover {
+			background-color: var(--_hover) !important;
+		}
+		#downloadsListBox > richlistitem[selected] {
+			background-color: var(--_picked-idle) !important;
+			color: inherit !important;
+		}
+		#downloadsListBox:focus > richlistitem[selected] {
+			background-color: var(--_picked) !important;
+			color: inherit !important;
+		}
+		.downloadProgress::-moz-progress-bar {
+			--download-progress-fill-color: var(--uc-page-accent) !important;
+		}
+		.downloadButton > .button-box {
+			border-radius: var(--uc-lib-row-radius) !important;
+		}
+
+		/* ── Details, under the list ── */
+		#detailsPane {
+			padding: 8px 10px !important;
+		}
+		#itemsCountText, #selectItemDescription, .caption-label {
+			color: color-mix(in srgb, var(--_text) 70%, transparent) !important;
+		}
+		#infoBox :is(input[type="text"], .expander-up, .expander-down) {
+			margin: 3px 4px !important;
+		}
+		/* The list of tags behind the arrow: under its field */
+		#editBMPanel_tagsSelectorRow {
+			grid-column: 2 !important;
+		}
+		#editBMPanel_tagsSelector {
+			height: 9em !important; /* Firefox: 12.5em */
+		}
 	}
 
-	menuitem {
-	  &[_moz-menuactive]:not([disabled]):active {
-		background-color: var(--toolbarbutton-background-color-active) !important;
-	  }
+	/* ── Search field: the address bar, 1 to 1 ──
+	   Its height, corners, text size, outline, hover fade, focus ring and tall
+	   selection, in every mode. (The field itself is inside Firefox's
+	   moz-input-search element, so it's matched by its own id.) */
+	:root[uc-theme="library"] #searchFilter {
+		--_glass: color-mix(in oklab, var(--uc-page-ring) 70%, var(--uc-page-text));
+		margin: 0 !important;
 	}
-    
-  }
+	#input[type="search"] {
+		box-sizing: border-box !important;
+		height: var(--uc-page-field-height, 28px) !important;
+		min-height: var(--uc-page-field-height, 28px) !important;
+		max-height: var(--uc-page-field-height, 28px) !important;
+		padding-block: 0 !important;
+		padding-inline-end: 0 !important; /* the clear button sits 2px from the edge */
+		border: 1px solid var(--uc-page-field-line, var(--input-border-color, transparent)) !important;
+		border-radius: var(--uc-page-field-radius, 8px) !important;
+		background-color: var(--uc-page-field, var(--input-background-color)) !important;
+		color: var(--uc-page-field-text, currentColor) !important;
+		font-family: "UrlbarTallSelection", "Segoe UI", system-ui !important;
+		font-size: var(--uc-page-field-font-size, 14px) !important;
+		line-height: calc(var(--uc-page-field-height, 28px) - 2px) !important;
+		outline: 2px solid transparent !important;
+		outline-offset: -1px !important;
+		fill: var(--_glass, currentColor) !important;
+		transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
+	}
+	#input[type="search"].with-icon {
+		background-image: url("chrome://global/skin/icons/search-glass.svg") !important; /* the other one is always grey */
+	}
+	#input[type="search"]::placeholder {
+		color: color-mix(in srgb, currentColor 55%, transparent) !important;
+		opacity: 1 !important;
+	}
+	#input[type="search"]:not(:focus):hover {
+		background-color: var(--uc-page-field-hover, var(--button-background-color-hover)) !important;
+	}
+	#input[type="search"]:focus {
+		border-color: transparent !important;
+		outline-color: var(--uc-page-ring, var(--focus-outline-color, AccentColor)) !important;
+	}
+	#input[type="search"]::-moz-search-clear-button {
+		border-radius: calc(var(--uc-page-field-radius, 8px) - 2px) !important;
+	}
+}
+
+/* =========================================================
+   DIALOGS: confirm boxes, website prompts, the bookmark dialogs, "Clear
+   history"... in the browser window, and those the Library opens
+   Like the dialogs in Settings, with the values from theme-everywhere.uc.js.
+   ========================================================= */
+
+/* Shared with the Library */
+:root:is([uc-theme="library"], [uc-theme="dialog"]) {
+	--uc-lib-radius: 8px;       /* boxes, buttons, fields */
+
+	--_text: var(--uc-page-text);
+	--_line: color-mix(in srgb, var(--_text) 14%, transparent);
+	--_hover: color-mix(in srgb, var(--_text) 8%, transparent);
+	--_picked: color-mix(in srgb, var(--uc-page-accent) 35%, transparent);     /* selected, the list you're in */
+	--_picked-idle: color-mix(in srgb, var(--_text) 15%, transparent);         /* selected, the other list */
+	--_soft-accent: color-mix(in oklab, var(--uc-page-accent) 60%, var(--_text));
+	/* Text on the accent itself: white, or a very dark shade of it on light accents */
+	--_on-accent: oklch(from var(--uc-page-accent) clamp(0.27, (0.6 - l) * 1000, 1) clamp(0, (l - 0.6) * 1000, min(c, 0.05)) h);
+
+	color-scheme: var(--uc-page-scheme) !important; /* for separate windows, also Windows' title bar */
+	color: var(--_text) !important;
+	accent-color: var(--uc-page-accent) !important;
+	scrollbar-color: auto !important;
+}
+
+/* The box round a dialog: the page colour slightly lifted, with the gradient on
+   gradient themes. (Without the script, Firefox's own colour.) */
+.dialogBox:not(.spotlightBox) {
+	border-radius: 8px !important;
+	outline: 1px solid color-mix(in srgb, var(--uc-page-text, currentColor) 14%, transparent) !important;
+	outline-offset: -1px !important;
+	background:
+		linear-gradient(color-mix(in srgb, var(--uc-page-text, transparent) 9%, transparent) 0 100%),
+		var(--uc-page-image, none) center / cover no-repeat,
+		var(--uc-page-color, var(--dialog-background-color)) !important;
+	box-shadow: 0 12px 40px rgb(0 0 0 / 0.45) !important;
+}
+.dialogBox:not(.spotlightBox) > .dialogFrame {
+	background: none !important; /* the page inside is see-through, so the box shows */
+}
+/* It fades in while settling from slightly too big, like the ones in Settings.
+   Firefox loads a dialog hidden and then nearly see-through, so this waits for
+   the moment it's really shown. */
+@media (prefers-reduced-motion: no-preference) {
+	.dialogOverlay[style*="visibility: inherit"]:not([style*="opacity"]) > .dialogBox:not(.spotlightBox) {
+		animation: uc-dialog-in 285ms cubic-bezier(0.2, 0, 0, 1) !important;
+	}
+}
+@keyframes uc-dialog-in {
+	from { opacity: 0; transform: scale(1.08); }
+}
+
+/* Inside: Firefox's own names for the colours and shapes */
+:root[uc-theme="dialog"] {
+	--uc-dialog: on; /* lets the rules further down reach inside Firefox's dialog element */
+
+	--border-radius-small: 4px !important;
+	--border-radius-medium: var(--uc-lib-radius) !important;
+	--button-border-radius: var(--uc-lib-radius) !important;
+	--input-border-radius: var(--uc-lib-radius) !important;
+	--button-min-height: 30px !important;
+	--button-padding-inline: 14px !important;
+	--checkbox-size: 18px !important;
+
+	--background-color-canvas: var(--uc-page-color) !important;
+	--background-color-box: color-mix(in srgb, var(--_text) 9%, transparent) !important;
+	--text-color: var(--_text) !important;
+	--text-color-deemphasized: color-mix(in srgb, var(--_text) 70%, transparent) !important;
+	--border-color: var(--_line) !important;
+	--border-color-deemphasized: var(--_line) !important;
+	--border-color-interactive: color-mix(in srgb, var(--_text) 38%, transparent) !important;
+	--border-color-interactive-hover: color-mix(in srgb, var(--_text) 60%, transparent) !important;
+	--border-color-interactive-active: color-mix(in srgb, var(--_text) 60%, transparent) !important;
+
+	--color-accent-primary: var(--uc-page-accent) !important;
+	--color-accent-primary-hover: color-mix(in srgb, var(--uc-page-accent), white 15%) !important;
+	--color-accent-primary-active: color-mix(in srgb, var(--uc-page-accent), white 30%) !important;
+	--button-text-color-primary: var(--_on-accent) !important;
+	--focus-outline-color: var(--uc-page-ring) !important;
+	--link-color: var(--uc-page-accent) !important;
+	--link-color-hover: var(--color-accent-primary-hover) !important;
+
+	--button-text-color: var(--_text) !important;
+	--button-border-color: transparent !important;
+	--button-background-color: color-mix(in srgb, var(--_text) 10%, transparent) !important;
+	--button-background-color-hover: color-mix(in srgb, var(--_text) 17%, transparent) !important;
+	--button-background-color-active: color-mix(in srgb, var(--_text) 24%, transparent) !important;
+	--input-background-color: var(--uc-page-field) !important;
+	--input-border-color: var(--uc-page-field-line, transparent) !important;
+	--input-text-color: var(--uc-page-field-text) !important;
+
+	/* In the browser window the box above shows through; a separate window has
+	   the page colour itself */
+	background: none !important;
+	&:not([dialogroot]) {
+		appearance: none !important;
+		background: var(--uc-page-image, none) center / cover no-repeat, var(--uc-page-color) !important;
+	}
+
+	.titleIcon {
+		background-color: transparent !important;
+	}
+	/* No underlined letters */
+	label[value][accesskey]::before {
+		content: attr(value) !important;
+	}
+	label span.accesskey {
+		text-decoration: none !important;
+	}
+}
+
+@container style(--uc-dialog: on) {
+	/* Buttons: a soft fill, and the main one in the accent */
+	.dialog-button-box > button {
+		appearance: none !important;
+		box-sizing: border-box !important;
+		min-width: 76px !important;
+		min-height: 30px !important;
+		padding: 0 14px !important;
+		border: 0 !important;
+		border-radius: 8px !important;
+		outline: 2px solid transparent !important;
+		outline-offset: 1px !important;
+		background-color: var(--button-background-color) !important;
+		color: var(--_text) !important;
+		&:hover { background-color: var(--button-background-color-hover) !important; }
+		&:hover:active { background-color: var(--button-background-color-active) !important; }
+		&:focus-visible { outline-color: var(--uc-page-ring) !important; }
+		&[disabled] { opacity: 0.4 !important; }
+	}
+	.dialog-button-box > button[default] {
+		background-color: var(--color-accent-primary) !important;
+		color: var(--_on-accent) !important;
+		&:hover { background-color: var(--color-accent-primary-hover) !important; }
+		&:hover:active { background-color: var(--color-accent-primary-active) !important; }
+	}
+	/* Checkboxes, as in Settings */
+	input[type="checkbox"],
+	checkbox > .checkbox-check {
+		appearance: none !important;
+		box-sizing: border-box !important;
+		width: 18px !important;
+		height: 18px !important;
+		min-width: 18px !important;
+		min-height: 18px !important;
+		border: 1px solid color-mix(in srgb, var(--_text) 45%, transparent) !important;
+		border-radius: 4px !important;
+		background: color-mix(in srgb, var(--_text) 6%, transparent) center / 14px no-repeat !important;
+		-moz-context-properties: fill !important;
+		fill: var(--_on-accent) !important;
+		transition: background-color 120ms, border-color 120ms !important;
+	}
+	input[type="checkbox"]:enabled:hover,
+	checkbox:not([disabled]):hover > .checkbox-check {
+		border-color: color-mix(in srgb, var(--_text) 75%, transparent) !important;
+		background-color: color-mix(in srgb, var(--_text) 14%, transparent) !important;
+	}
+	input[type="checkbox"]:checked,
+	checkbox[checked]:not([checked="false"]) > .checkbox-check {
+		border-color: transparent !important;
+		background-color: var(--uc-page-accent) !important;
+		background-image: url("chrome://devtools/skin/images/check.svg") !important;
+		background-clip: border-box !important;
+		background-origin: border-box !important;
+	}
+	input[type="checkbox"]:checked:enabled:hover,
+	checkbox[checked]:not([checked="false"], [disabled]):hover > .checkbox-check {
+		background-color: var(--color-accent-primary-hover) !important;
+	}
+	input[type="checkbox"]:focus-visible,
+	checkbox:focus-visible > .checkbox-check {
+		outline: 2px solid var(--uc-page-ring) !important;
+		outline-offset: 2px !important;
+	}
+}
+
+/* Text fields, here and in the Library's details: the address bar, like the
+   bookmark editor's */
+:root[uc-theme="dialog"] input:is([type="text"], [type="password"]),
+:root:is([uc-theme="library"], [uc-theme="dialog"]) #editBookmarkPanelContent :is(input[type="text"], #editBMPanel_folderMenuList) {
+	box-sizing: border-box !important;
+	height: 28px !important;
+	min-height: 28px !important;
+	padding-block: 2px !important;
+	padding-inline: 8px !important;
+	border: 1px solid var(--uc-page-field-line, transparent) !important;
+	border-radius: var(--uc-lib-radius) !important;
+	background-color: var(--uc-page-field) !important;
+	color: var(--uc-page-field-text, inherit) !important;
+	outline: 2px solid transparent !important;
+	outline-offset: -1px !important;
+	transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
+	&:not(:focus, :disabled, [disabled]):hover {
+		background-color: var(--uc-page-field-hover) !important;
+	}
+	&:is(input):focus {
+		border-color: transparent !important;
+		outline-color: var(--uc-page-ring) !important;
+	}
+}
+:root:is([uc-theme="library"], [uc-theme="dialog"]) {
+	input:is([type="text"], [type="password"]) {
+		font-family: "BookmarkTallSelection", "Segoe UI", system-ui !important;
+	}
+	input::placeholder {
+		color: color-mix(in srgb, currentColor 55%, transparent) !important;
+		opacity: 1 !important;
+	}
+	/* The arrow buttons beside the bookmark fields */
+	#editBookmarkPanelContent :is(.expander-up, .expander-down) {
+		appearance: none !important;
+		box-sizing: border-box !important;
+		width: 28px !important;
+		min-width: 28px !important;
+		height: 28px !important;
+		min-height: 28px !important;
+		padding: 0 !important;
+		border: 1px solid var(--uc-page-field-line, transparent) !important;
+		border-radius: var(--uc-lib-radius) !important;
+		background-color: var(--uc-page-field) !important;
+		color: inherit !important;
+		transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
+		&:hover {
+			background-color: var(--uc-page-field-hover) !important;
+		}
+	}
+	/* The lists behind them: tags, and folders */
+	#editBMPanel_tagsSelector, #editBMPanel_folderTree {
+		appearance: none !important;
+		padding: 4px !important;
+		border: 1px solid var(--_line) !important;
+		border-radius: var(--uc-lib-radius) !important;
+		background-color: var(--uc-page-field) !important;
+		color: inherit !important;
+	}
+	#editBMPanel_folderTree treechildren::-moz-tree-row {
+		border-radius: 4px !important;
+	}
+	#editBMPanel_folderTree treechildren::-moz-tree-twisty(selected),
+	#editBMPanel_folderTree treechildren::-moz-tree-twisty(selected, focus) {
+		fill: var(--uc-page-select-text) !important;
+	}
+	#editBMPanel_tagsSelector > richlistitem {
+		border-radius: 4px !important;
+		background: none !important;
+		color: inherit !important;
+		&:hover { background-color: var(--_hover) !important; }
+		&[selected] { background-color: var(--_picked) !important; }
+	}
+}
 
 /* ==========================================================================
    CHROME MODE
