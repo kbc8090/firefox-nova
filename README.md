@@ -1,6 +1,6 @@
 # Firefox Nova Tweaks
 
-My personal Firefox setup: a tuned `user.js` built on [Betterfox](https://github.com/yokoffing/Betterfox), a `userChrome.css` / `userContent.css` that restyle Firefox's **Nova** interface (Firefox 161+), and nine small [JavaScript tweaks](#scripts) for the things CSS can't do.
+My personal Firefox setup: a tuned `user.js` built on [Betterfox](https://github.com/yokoffing/Betterfox), a `userChrome.css` / `userContent.css` that restyle Firefox's **Nova** interface (Firefox 161+), and ten small [JavaScript tweaks](#scripts) for the things CSS can't do.
 
 The theme follows whatever Firefox theme you use. Nova color themes, the new Classic themes, and older themes from addons.mozilla.org all get matching accents, menus and URL bar styling. With one of the scripts, [Theme Everywhere](#theme-everywhere), so do the parts of Firefox that themes normally leave out: Settings, the Library window, dialogs and sidebars. On top of that, it fine-tunes the tab strip: separators, animations and drag-and-drop. An optional **Chrome mode** reshapes the tab strip to look like Chrome's, an optional **Helium mode** gives the whole toolbar area the look of the [Helium](https://github.com/imputnet/helium) browser, an optional **rounded page frame** sits the page in a thin frame like Edge does, and the tab loading spinner can be switched to Chrome's or Edge's.
 
@@ -20,7 +20,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 
 - [Requirements](#requirements) · [Installation](#installation) · [Options](#options)
 - [HeliumFox Colors](#heliumfox-colors), the matching theme add-on
-- [Scripts](#scripts): [Options Menu](#options-menu), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Menu Animation](#menu-animation), [Tooltips](#tooltips), [Address Bar Hover Hold](#address-bar-hover-hold), [Theme Everywhere](#theme-everywhere), [Page Hold](#page-hold), [Theme Startup](#theme-startup)
+- [Scripts](#scripts): [Options Menu](#options-menu), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Menu Animation](#menu-animation), [Tooltips](#tooltips), [Address Bar Hover Hold](#address-bar-hover-hold), [Tab Drag](#tab-drag), [Theme Everywhere](#theme-everywhere), [Page Hold](#page-hold), [Theme Startup](#theme-startup)
 - [user.js](#userjs) · [userChrome.css](#userchromecss) · [userContent.css](#usercontentcss)
 - [Rounded page frame](#rounded-page-frame) · [Chrome mode](#chrome-mode) · [Helium mode](#helium-mode)
 - [Known limitations](#known-limitations) · [Credits](#credits)
@@ -114,7 +114,7 @@ Get it from its [GitHub page](https://github.com/kbc8090/HeliumFox-Colors), whic
 
 ## Scripts
 
-Nine small scripts in the `JS` folder, for things CSS can't do. They're all optional and separate, so use only the ones you want.
+Ten small scripts in the `JS` folder, for things CSS can't do. They're all optional and separate, so use only the ones you want.
 
 | Script | What it does | Needs |
 |---|---|---|
@@ -124,6 +124,7 @@ Nine small scripts in the `JS` folder, for things CSS can't do. They're all opti
 | [`menu-animation.uc.js`](#menu-animation) | Right-click menus open with the main menu's animation | |
 | [`tooltips.uc.js`](#tooltips) | Every tooltip in your theme's colors, even the ones CSS can't reach | |
 | [`urlbar-hover.uc.js`](#address-bar-hover-hold) | No stray hover color on the address bar after you press Enter | this `userChrome.css` |
+| [`tab-drag.uc.js`](#tab-drag) | Drag a tab all the way across the tab strip, taking the + button along | |
 | [`theme-everywhere.uc.js`](#theme-everywhere) | Your theme's colors in Settings, the Library window, dialogs, sidebars and the new tab page | this `userChrome.css` and `userContent.css` |
 | [`page-hold.uc.js`](#page-hold) | No flash of empty color between two sites | |
 | [`theme-startup.sys.mjs`](#theme-startup) | Firefox starts in your add-on's theme right away | a theme add-on, such as HeliumFox Colors |
@@ -141,7 +142,7 @@ Firefox doesn't load scripts like these by itself, so they need a loader: [fx-au
 To turn a script off, use **Tools → userScripts** in the menu bar (right-click the tab strip and tick **Menu Bar** to show it), or take its file out of the `JS` folder. Then restart.
 
 > **Good to know**
-> - Scripts like these can do anything Firefox can, so only add ones you trust. None of these nine goes online.
+> - Scripts like these can do anything Firefox can, so only add ones you trust. None of these ten goes online.
 > - They lean on Firefox's internals, so a big update can break one. If something acts up after an update, take them all out, then put them back one at a time.
 
 ### Options Menu
@@ -211,6 +212,14 @@ Colors all of Firefox's tooltips to match its menus. That includes the ones on t
 ### Address Bar Hover Hold
 
 If the mouse is resting over the address bar when you press Enter, Firefox makes the hover color pop in. With this script the bar stays calm until the mouse really moves, like in Chrome.
+
+### Tab Drag
+
+Firefox stops a dragged tab at the + button. With this script you can drag it all the way across the tab strip, like in Chrome, Edge and Helium. The + button moves ahead of the tab, and slides back with it when you let go.
+
+- **Smoother with fast mice:** Firefox redoes the tab strip every time the mouse reports, which can be 1000 times a second. The script does it once per frame.
+- **Works by itself,** with or without this `userChrome.css`. You don't need to turn off the drag overshoot.
+- **Keep Firefox's own limits:** pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's full enough to scroll.
 
 ### Theme Everywhere
 
@@ -322,8 +331,8 @@ Thin 1px separators drawn with pseudo-elements, built to behave like part of the
 
 ### Tab animations
 - **Open and close:** quicker than Firefox's default (85ms and 65ms) on a Material-style curve.
-- **Drop:** a Chromium-style settle animation (200ms) when you drop a dragged tab.
-- **Drag overshoot:** a 27px overshoot zone lets you drag a tab slightly past the last tab, over the + button.
+- **Dragging and dropping:** the other tabs move aside, and a dropped tab slides into place, with Chromium's timing (200ms) and curve.
+- **Drag overshoot:** a 27px overshoot zone lets you drag a tab slightly past the last tab, over the + button. To drag it all the way across, add the [Tab Drag](#tab-drag) script.
 - **Fixes:** corrects Firefox's 1px jump when dragging the last tab, and makes the + button keep up when tabs close.
 
 ### Loading spinner
