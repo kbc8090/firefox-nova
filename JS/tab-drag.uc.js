@@ -11,7 +11,10 @@
 // When you let go, the button slides back with the tab. It copies the tab's own animation, so the
 // two stay together whatever speed userChrome.css or Windows' "Animation effects" setting gives it.
 //
-// Left alone: pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's already full.
+// It also works out the tab strip once per frame, not once per mouse report. That keeps a drag smooth
+// with a mouse that reports 1000 times a second.
+//
+// Not stretched: pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's already full.
 // If an update changes the parts of Firefox this needs, it does nothing.
 
 (function () {
@@ -24,16 +27,17 @@
   const drag = strip?.tabDragAndDrop;
   const end = document.getElementById('tabbrowser-arrowscrollbox-periphery'); // holds the + button
   const plus = document.getElementById('tabs-newtab-button');
-  if (!end || !plus || !['_animateTabMove', 'finishAnimateTabMove', 'handle_drop'].every(name => typeof drag?.[name] === 'function')) {
+  if (!end || !plus || !['_animateTabMove', 'finishAnimateTabMove', 'handle_dragover', 'handle_drop'].every(name => typeof drag?.[name] === 'function')) {
     console.warn('Tab Drag: this Firefox version moves tabs in another way, so the script is off');
     return;
   }
-  const { _animateTabMove: move, finishAnimateTabMove: finish, handle_drop: drop } = drag;
+  const { _animateTabMove: move, finishAnimateTabMove: finish, handle_dragover: over, handle_drop: drop } = drag;
 
   let pushed = 0;        // how far the + button is pushed, in pixels
   let place = 0;         // where that put it, for the slide back
   let gap = null;        // the space between the last tab and the + button, measured as a drag starts
   let lead = null;       // the element that's being dragged
+  let waiting = null;    // the latest mouse position, and the frame that's going to use it
   let dropping = false;  // in the middle of a drop
   let settling = null;   // the slide back: the frame it starts in, then its animation
 
@@ -52,11 +56,11 @@
     settling = null;
   }
 
-  drag._animateTabMove = function (event) {
+  function moveTab(event) {
     const item = event.dataTransfer.mozGetDataAt(TAB, 0);
-    if (!item?._dragData || item.pinned || strip.overflowing || strip.verticalMode || this._rtlMode) {
+    if (!item?._dragData || item.pinned || strip.overflowing || strip.verticalMode || drag._rtlMode) {
       push(0);
-      return move.call(this, event);
+      return move.call(drag, event);
     }
 
     if (settling) { // picked up again before the last drop was done
@@ -79,24 +83,70 @@
     // Where the button is itself, so userChrome.css's own overshoot for the + button makes no difference
     const natural = window.mozInnerScreenX + rect(plus).left - pushed;
     const wall = Math.max(natural, room);
+
+    // Out in the empty space the tab isn't over another one, and then Firefox keeps the last drop spot
+    // it found. A fast flick can jump there from halfway along the strip, so this stops at the last
+    // tab on the way.
+    const { screenX: grabbed, translatePos: moved = 0 } = item._dragData;
+    const start = window.mozInnerScreenX + rect(lead).right - moved;
+    const last = natural - gap - 1;
+    const stop = start + moved < last && start + event.screenX - grabbed > last;
+
     Object.defineProperty(end, 'screenX', { configurable: true, get: () => wall });
     try {
-      move.call(this, event);
+      if (stop) move.call(drag, { ...event, screenX: grabbed + last - start });
+      move.call(drag, event);
     } finally {
       delete end.screenX; // Firefox's own again
     }
     push(Math.max(0, front() + gap - (rect(plus).left - pushed)));
     place = rect(plus).left;
+  }
+
+  // A mouse can report many times per frame (a 1000 Hz one does), and Firefox would work out the whole
+  // tab strip each time. Only the last position gets drawn, so this waits for the frame and does it once.
+  drag._animateTabMove = function (event) {
+    const { screenX, screenY, dataTransfer } = event;
+    const item = dataTransfer.mozGetDataAt(TAB, 0); // can't be read any more once the event is over
+    waiting ??= { frame: requestAnimationFrame(catchUp) };
+    waiting.effect = dataTransfer.dropEffect;
+    waiting.event = { screenX, screenY, dataTransfer: { mozGetDataAt: () => item } };
   };
+
+  // Further reports in the same frame only change the position, unless Ctrl turned the move into a copy.
+  // A full strip needs every one of them, because it scrolls when the mouse is over its arrows.
+  drag.handle_dragover = function (event) {
+    if (!waiting || strip.overflowing || event.dataTransfer.dropEffect !== waiting.effect) {
+      return over.call(this, event);
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    waiting.event.screenX = event.screenX;
+    waiting.event.screenY = event.screenY;
+  };
+
+  function catchUp() {
+    if (!waiting) return;
+    const { frame, event } = waiting;
+    waiting = null;
+    cancelAnimationFrame(frame);
+    if (event.dataTransfer.mozGetDataAt()?._dragData) moveTab(event);
+  }
+
+  // Firefox clears its hints when the drag leaves the window, and that has to come after the last move
+  window.addEventListener('dragleave', event => { if (!event.relatedTarget) catchUp(); }, true);
 
   // Runs when a drag is over: dropped, cancelled, or taken to another window
   drag.finishAnimateTabMove = function () {
+    if (waiting) cancelAnimationFrame(waiting.frame);
+    waiting = null;
     finish.call(this);
     gap = null;
     if (!dropping && !settling) push(0);
   };
 
   drag.handle_drop = function (event) {
+    catchUp(); // the drop goes by the last move
     dropping = true;
     try {
       return drop.call(this, event);
