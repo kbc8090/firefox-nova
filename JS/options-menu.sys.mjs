@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name           Options Menu
-// @description    A toolbar button with a small panel to switch this userChrome.css's options: Chrome or Helium mode, the rounded page frame, the loading spinner and reduced motion, and to restart Firefox
+// @description    A toolbar button with a small panel to switch this userChrome.css's options: Chrome or Helium mode, the rounded page frame, the loading spinner and reduced motion, open HeliumFox Colors, and restart Firefox
 // ==/UserScript==
 //
 // For fx-autoconfig. The .sys.mjs ending matters: it makes the loader run this once for all windows.
@@ -24,6 +24,8 @@ const CHROME_SPINNER = 'userChrome.ui-chrome-throbber';
 const EDGE_SPINNER = 'userChrome.ui-edge-throbber';
 const MOTION = 'ui.prefersReducedMotion'; // Firefox's own: 1 or 0, and not set means it follows the system
 
+const COLORS = 'heliumfox-colors@local'; // the add-on's ID
+
 const isOn = pref => Services.prefs.getBoolPref(pref, false);
 const setTo = (pref, on) => Services.prefs.setBoolPref(pref, on);
 const lessMotion = win => win.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,6 +39,13 @@ function choose(pref, prefs) {
   // Off first, so two are never on together
   for (const other of prefs) if (other !== pref && isOn(other)) setTo(other, false);
   if (pref) setTo(pref, true);
+}
+
+// The HeliumFox Colors add-on lives in the sidebar. Gives that sidebar's name in this window, or
+// nothing if the add-on isn't installed or is turned off.
+function colorsSidebar(win) {
+  for (const [id, sidebar] of win.SidebarController?.sidebars ?? []) if (sidebar.extensionId === COLORS) return id;
+  return null;
 }
 
 // Restarts the way about:support's "Clear startup cache" does, so changed scripts and CSS are picked
@@ -60,6 +69,12 @@ async function restart(win) {
 // "shown": only when it does something. A switch sets a pref, unless it has an "isOn" and "set" of its own.
 const PANEL = [
   { label: 'Look', current: look, choices: [['Normal', ''], ['Chrome', CHROME], ['Helium', HELIUM]] },
+  {
+    // The add-on uses the same two names
+    label: () => (look() === CHROME ? 'ChromeFox Colors' : 'HeliumFox Colors'),
+    shown: win => !!colorsSidebar(win),
+    run: win => win.SidebarController.toggle(colorsSidebar(win)),
+  },
   { label: 'Loading spinner', current: spinner, choices: [['Firefox', ''], ['Chrome', CHROME_SPINNER], ['Edge', EDGE_SPINNER]] },
   { label: 'Rounded frame', pref: FRAME },
   { label: 'Color on the selected tab', pref: BLEND, shown: () => look() === CHROME },
@@ -70,7 +85,7 @@ const PANEL = [
     isOn: win => Services.prefs.getIntPref(MOTION, lessMotion(win) ? 1 : 0) === 1,
     set: on => Services.prefs.setIntPref(MOTION, on ? 1 : 0),
   },
-  { label: 'Restart Firefox', tooltip: 'Also clears the startup cache', run: restart },
+  { label: 'Clear startup cache & Restart', run: restart },
 ];
 
 // Everything takes its colours from the panel, so it follows your theme
@@ -90,6 +105,7 @@ const STYLE = `
     transition: background-color .12s;
     &:focus-visible { outline: 2px solid var(--_accent); outline-offset: -1px; }
   }
+  .uc-group + .uc-run { margin-top: -6px; } /* belongs to the buttons above it */
   .uc-choices { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--_tint); }
   .uc-choices button {
     flex: 1 1 0; padding: 6px 0;
@@ -108,7 +124,7 @@ const STYLE = `
     }
     &[aria-checked="true"]::after { color: var(--_knob, Canvas); background-color: var(--_accent); background-position-x: 16px; }
   }
-  .uc-run { padding: 8px; background: var(--_tint); &:hover { background: var(--_hover); } &:active { background: var(--_picked); } }
+  .uc-run { padding: 8px; &[hidden] { display: none; } background: var(--_tint); &:hover { background: var(--_hover); } &:active { background: var(--_picked); } }
 }`;
 
 function buildView(doc) {
@@ -141,7 +157,7 @@ function buildView(doc) {
 
   for (const entry of PANEL) {
     if (entry.choices) {
-      const group = html('div'), row = html('div', 'uc-choices');
+      const group = html('div', 'uc-group'), row = html('div', 'uc-choices');
       row.setAttribute('role', 'radiogroup');
       row.setAttribute('aria-label', entry.label);
       const prefs = entry.choices.map(([, pref]) => pref).filter(Boolean);
@@ -163,12 +179,16 @@ function buildView(doc) {
       if (!switches.parentNode) body.append(switches);
       switches.append(el);
     } else {
-      const el = button(entry.label, '', () => {
+      const { label, shown } = entry;
+      const el = button('', '', () => {
         view.closest('panel')?.hidePopup();
         entry.run(doc.defaultView);
       });
       el.className = 'uc-run';
-      el.title = entry.tooltip;
+      updates.push(() => {
+        el.textContent = typeof label === 'function' ? label() : label;
+        el.hidden = shown ? !shown(doc.defaultView) : false;
+      });
       body.append(el);
     }
   }

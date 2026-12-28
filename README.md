@@ -1,6 +1,6 @@
 # Firefox Nova Tweaks
 
-My personal Firefox setup: a tuned `user.js` built on [Betterfox](https://github.com/yokoffing/Betterfox), a `userChrome.css` / `userContent.css` that restyle Firefox's **Nova** interface (Firefox 161+), and eight small [JavaScript tweaks](#scripts) for the things CSS can't do.
+My personal Firefox setup: a tuned `user.js` built on [Betterfox](https://github.com/yokoffing/Betterfox), a `userChrome.css` / `userContent.css` that restyle Firefox's **Nova** interface (Firefox 161+), and nine small [JavaScript tweaks](#scripts) for the things CSS can't do.
 
 The theme follows whatever Firefox theme you use. Nova color themes, the new Classic themes, and older themes from addons.mozilla.org all get matching accents, menus and URL bar styling. With one of the scripts, [Theme Everywhere](#theme-everywhere), so do the parts of Firefox that themes normally leave out: Settings, the Library window, dialogs and sidebars. On top of that, it fine-tunes the tab strip: separators, animations and drag-and-drop. An optional **Chrome mode** reshapes the tab strip to look like Chrome's, an optional **Helium mode** gives the whole toolbar area the look of the [Helium](https://github.com/imputnet/helium) browser, an optional **rounded page frame** sits the page in a thin frame like Edge does, and the tab loading spinner can be switched to Chrome's or Edge's.
 
@@ -20,7 +20,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 
 - [Requirements](#requirements) · [Installation](#installation) · [Options](#options)
 - [HeliumFox Colors](#heliumfox-colors), the matching theme add-on
-- [Scripts](#scripts): [Options Menu](#options-menu), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Menu Animation](#menu-animation), [Address Bar Hover Hold](#address-bar-hover-hold), [Theme Everywhere](#theme-everywhere), [Page Hold](#page-hold), [Theme Startup](#theme-startup)
+- [Scripts](#scripts): [Options Menu](#options-menu), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Menu Animation](#menu-animation), [Tooltips](#tooltips), [Address Bar Hover Hold](#address-bar-hover-hold), [Theme Everywhere](#theme-everywhere), [Page Hold](#page-hold), [Theme Startup](#theme-startup)
 - [user.js](#userjs) · [userChrome.css](#userchromecss) · [userContent.css](#usercontentcss)
 - [Rounded page frame](#rounded-page-frame) · [Chrome mode](#chrome-mode) · [Helium mode](#helium-mode)
 - [Known limitations](#known-limitations) · [Credits](#credits)
@@ -112,7 +112,7 @@ Get it from its [GitHub page](https://github.com/kbc8090/HeliumFox-Colors), whic
 
 ## Scripts
 
-Eight small scripts in the `JS` folder, for things CSS can't do. They're all optional and separate, so use only the ones you want.
+Nine small scripts in the `JS` folder, for things CSS can't do. They're all optional and separate, so use only the ones you want.
 
 | Script | What it does | Needs |
 |---|---|---|
@@ -120,6 +120,7 @@ Eight small scripts in the `JS` folder, for things CSS can't do. They're all opt
 | [`margin-scrollbar.uc.js`](#margin-scrollbar) | Grab the scrollbar from the window's very edge, through the frame | `userChrome.ui-rounded-corners` |
 | [`scrollbar-arrows.uc.js`](#scrollbar-arrows) | Edge-style arrows, and hover and pressed shades for the scrollbar | the scrollbar lines in `user.js` |
 | [`menu-animation.uc.js`](#menu-animation) | Right-click menus open with the main menu's animation | |
+| [`tooltips.uc.js`](#tooltips) | Every tooltip in your theme's colors, even the ones CSS can't reach | |
 | [`urlbar-hover.uc.js`](#address-bar-hover-hold) | No stray hover color on the address bar after you press Enter | this `userChrome.css` |
 | [`theme-everywhere.uc.js`](#theme-everywhere) | Your theme's colors in Settings, the Library window, dialogs, sidebars and the new tab page | this `userChrome.css` and `userContent.css` |
 | [`page-hold.uc.js`](#page-hold) | No flash of empty color between two sites | |
@@ -138,7 +139,7 @@ Firefox doesn't load scripts like these by itself, so they need a loader: [fx-au
 To turn a script off, use **Tools → userScripts** in the menu bar (right-click the tab strip and tick **Menu Bar** to show it), or take its file out of the `JS` folder. Then restart.
 
 > **Good to know**
-> - Scripts like these can do anything Firefox can, so only add ones you trust. None of these eight goes online.
+> - Scripts like these can do anything Firefox can, so only add ones you trust. None of these nine goes online.
 > - They lean on Firefox's internals, so a big update can break one. If something acts up after an update, take them all out, then put them back one at a time.
 
 ### Options Menu
@@ -150,9 +151,10 @@ To turn a script off, use **Tools → userScripts** in the menu bar (right-click
 A paintbrush button on the toolbar that opens a small panel with the theme's [options](#options). Everything applies right away, in every window.
 
 - **Look:** normal, Chrome mode or Helium mode, each with its extra color option.
+- **HeliumFox Colors** opens the [add-on](#heliumfox-colors)'s sidebar, and closes it again. In Chrome mode the button says ChromeFox Colors. It only shows if you have the add-on.
 - **Loading spinner:** Firefox's, Chrome's or Edge's.
 - **Rounded frame** and **Reduce motion** switches. Reduce motion also tells websites you want less movement; the ones that support it will follow.
-- **Restart Firefox** also clears the startup cache, so changed scripts and CSS are picked up. It asks first.
+- **Clear startup cache & Restart** makes Firefox pick up changed scripts and CSS. It asks first.
 - **Leave these prefs out of `user.js`** if you use the panel. `user.js` wins at every start, so your choice would be undone.
 - Move or remove the button like any other, with **Customize toolbar**.
 
@@ -188,6 +190,21 @@ Firefox animates the main menu but not right-click menus. This gives right-click
 | Helium mode | Chrome mode |
 |---|---|
 | <img src="screenshots/helium-context-menu.png" width="300" alt="A right-click menu in Helium mode"> | <img src="screenshots/chrome-context-menu.png" width="300" alt="A right-click menu in Chrome mode"> |
+
+### Tooltips
+
+Colors all of Firefox's tooltips to match its menus. That includes the ones on toolbar buttons, which Firefox makes itself and keeps out of reach of `userChrome.css`.
+
+- They follow your theme, and change along when you switch themes or between light and dark.
+- It works by itself, with or without the rest of this setup.
+- To change something, set any of these on `:root` in `userChrome.css`:
+
+| Variable | What it sets | Default |
+|---|---|---|
+| `--uc-tooltip-background` | background | the menus' color |
+| `--uc-tooltip-text` | text | the theme's text color |
+| `--uc-tooltip-border` | border | the text color at 20% |
+| `--uc-tooltip-radius` | corners | `6px` |
 
 ### Address Bar Hover Hold
 
@@ -540,12 +557,12 @@ All in one `:root` rule at the top of the Helium mode block, in this order.
 
 - **Colors:** Settings, add-ons, `about:config`, `about:support` and the other `about:` pages take the theme's background, text and accent colors, and so do the dialogs that open inside them. This needs [Theme Everywhere](#theme-everywhere).
 - **Shape:** 8px corners instead of Nova's big pills, less padding, and a soft shadow round each box. The general idea comes from Edge's settings page.
-- **List on the left:** a short accent bar marks the open page, and slides to the next one you pick.
+- **List on the left:** in a box of its own on Settings. A short accent bar marks the open page, and slides to the next one you pick.
 - **Search fields:** match the address bar, and change shape with Helium and Chrome mode.
 - **Checkboxes and radio buttons:** bigger, with a bolder tick.
 - **Tables:** one line between cells instead of two, on pages like `about:support`.
 - **Left alone:** the reader view, developer tools, and the red warning page for dangerous sites.
-- **Sizes:** corner and checkbox sizes are the `--uc-page-…` values at the top of that section.
+- **Sizes:** corner and checkbox sizes are the `--uc-page-…` values at the top of that section. Settings is 10% bigger than the other pages; that's `--uc-page-zoom`, in the part for Settings further down.
 
 ### New tab and private browsing
 
