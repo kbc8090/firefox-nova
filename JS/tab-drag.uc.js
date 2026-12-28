@@ -1,0 +1,126 @@
+// ==UserScript==
+// @name           Tab Drag
+// @description    Drag a tab as far as the tab strip has room, with the + button moving along, like in Chrome, Edge and Helium
+// @include        main
+// ==/UserScript==
+//
+// While you drag a tab, Firefox stops it at the + button. It looks up where that button is every
+// time the mouse moves, so this answers with the end of the tab strip instead. The dragging itself
+// is still Firefox's own. When the tab reaches the + button, it pushes the button ahead of it.
+//
+// When you let go, the button slides back with the tab. It copies the tab's own animation, so the
+// two stay together whatever speed userChrome.css or Windows' "Animation effects" setting gives it.
+//
+// Left alone: pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's already full.
+// If an update changes the parts of Firefox this needs, it does nothing.
+
+(function () {
+  'use strict';
+
+  const TAB = 'application/x-moz-tabbrowser-tab'; // what Firefox calls a dragged tab
+  const SETTLING = 'tabdrop-samewindow';          // Firefox marks a tab with this while it slides into place
+
+  const strip = window.gBrowser?.tabContainer;
+  const drag = strip?.tabDragAndDrop;
+  const end = document.getElementById('tabbrowser-arrowscrollbox-periphery'); // holds the + button
+  const plus = document.getElementById('tabs-newtab-button');
+  if (!end || !plus || !['_animateTabMove', 'finishAnimateTabMove', 'handle_drop'].every(name => typeof drag?.[name] === 'function')) {
+    console.warn('Tab Drag: this Firefox version moves tabs in another way, so the script is off');
+    return;
+  }
+  const { _animateTabMove: move, finishAnimateTabMove: finish, handle_drop: drop } = drag;
+
+  let pushed = 0;        // how far the + button is pushed, in pixels
+  let place = 0;         // where that put it, for the slide back
+  let gap = null;        // the space between the last tab and the + button, measured as a drag starts
+  let lead = null;       // the element that's being dragged
+  let dropping = false;  // in the middle of a drop
+  let settling = null;   // the slide back: the frame it starts in, then its animation
+
+  const rect = el => el.getBoundingClientRect();
+  // A tab group is dragged by its label, and Firefox moves the box around that
+  const boxOf = item => item.closest('.tab-group-label-container') ?? item;
+
+  function push(distance) {
+    pushed = distance;
+    plus.style.transform = distance ? `translateX(${distance}px)` : '';
+  }
+
+  function stopSettling() {
+    if (settling?.frame) cancelAnimationFrame(settling.frame);
+    settling?.animation?.cancel();
+    settling = null;
+  }
+
+  drag._animateTabMove = function (event) {
+    const item = event.dataTransfer.mozGetDataAt(TAB, 0);
+    if (!item?._dragData || item.pinned || strip.overflowing || strip.verticalMode || this._rtlMode) {
+      push(0);
+      return move.call(this, event);
+    }
+
+    if (settling) { // picked up again before the last drop was done
+      stopSettling();
+      push(0);
+    }
+    lead = boxOf(item);
+    if (gap === null) {
+      const last = strip.dragAndDropElements.at(-1);
+      gap = last ? Math.min(Math.max(rect(plus).left - rect(boxOf(last)).right, 0), 12) : 0;
+    }
+    // When several tabs are dragged, some can stick out in front of the one under the mouse
+    const others = (item._dragData.movingTabs ?? []).map(boxOf)
+      .filter(el => el !== lead && el.checkVisibility({ visibilityProperty: true }));
+    const front = () => Math.max(rect(lead).right, ...others.map(el => rect(el).right));
+    const ahead = front() - rect(lead).right;
+
+    // Firefox keeps the tab 1px away from this
+    const room = window.mozInnerScreenX + rect(strip).right - rect(plus).width - gap - ahead - 1;
+    // Where the button is itself, so userChrome.css's own overshoot for the + button makes no difference
+    const natural = window.mozInnerScreenX + rect(plus).left - pushed;
+    const wall = Math.max(natural, room);
+    Object.defineProperty(end, 'screenX', { configurable: true, get: () => wall });
+    try {
+      move.call(this, event);
+    } finally {
+      delete end.screenX; // Firefox's own again
+    }
+    push(Math.max(0, front() + gap - (rect(plus).left - pushed)));
+    place = rect(plus).left;
+  };
+
+  // Runs when a drag is over: dropped, cancelled, or taken to another window
+  drag.finishAnimateTabMove = function () {
+    finish.call(this);
+    gap = null;
+    if (!dropping && !settling) push(0);
+  };
+
+  drag.handle_drop = function (event) {
+    dropping = true;
+    try {
+      return drop.call(this, event);
+    } finally {
+      dropping = false;
+      // Firefox starts the tab's slide in the next frame. This runs right after that, before it's drawn
+      if (pushed) settling = { frame: requestAnimationFrame(settle) };
+    }
+  };
+
+  // The button goes back along with the tab. Some drops don't slide (a tab group, or with reduced
+  // motion), and then it's simply back in its place.
+  function settle() {
+    push(0);
+    const slide = lead?.hasAttribute(SETTLING) && lead.getAnimations().find(a => a.transitionProperty === 'transform');
+    if (!slide) {
+      settling = null;
+      return;
+    }
+    const { duration, delay, easing } = slide.effect.getTiming();
+    const animation = plus.animate(
+      [{ transform: `translateX(${place - rect(plus).left}px)` }, { transform: 'none' }],
+      { duration, delay, easing, fill: 'backwards' });
+    const mine = settling = { animation };
+    animation.onfinish = () => { if (settling === mine) settling = null; };
+  }
+})();
