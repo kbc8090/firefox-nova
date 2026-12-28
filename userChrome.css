@@ -2421,16 +2421,26 @@ findbar checkbox .checkbox-check {
 	visibility: hidden !important;
 }
 
-/* A dropped tab slides into place with Chrome and Helium's timing: 200ms along 1 - (1 - t)^2, and this
-   bezier is exactly that curve. Firefox uses the variable for a few other tab movements as well. */
+/* Tabs shifting out of the way during a drag, and the drop settle: Chrome and Helium's timing.
+   Chromium moves every tab for 200ms along 1 - (1 - t)^2, however fast you drag, and this bezier is
+   exactly that curve. Firefox uses this variable for the tabs that shift; its own curve is nearly done
+   after 40ms. With reduced motion on, tabs jump instead, in Chromium too. */
 #tabbrowser-tabs {
 	--tab-dragover-transition: transform 200ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 }
-/* While you drag, the other tabs jump straight to their new place, like in Chrome and Helium: Chromium
-   starts to slide them too, but the next mouse move ends that. So they keep up however fast you drag.
-   To have them slide, delete this rule. */
-#tabbrowser-tabs[movingtab] :is(.tabbrowser-tab[fadein], tab-split-view-wrapper, .tab-group-label-container):not([multiselected-move-together]) {
-	transition: none !important;
+/* Firefox turns transitions off for a moment as a drag starts, so its own changes to the tabs' size and
+   place don't show. In a quick drag the first tabs you pass then jumped. This only moves them, so keep it on. */
+@media (prefers-reduced-motion: no-preference) {
+	#tabbrowser-tabs[orient="horizontal"][movingtab] :is(.tabbrowser-tab[fadein], tab-split-view-wrapper):not([dragtarget], [multiselected]) {
+		transition: var(--tab-dragover-transition) !important;
+	}
+	/* Let go while other tabs are still sliding, and Firefox starts them over from wherever they are, so they
+	   came in late. Chromium lets them finish. CSS can't tell how far along they are, so this is about half;
+	   the Tab Drag script makes it exact. */
+	.tabbrowser-tab[tabdrop-samewindow]:not([selected], [multiselected]),
+	tab-split-view-wrapper[tabdrop-samewindow]:not([hasactivetab]) {
+		transition-duration: 100ms !important;
+	}
 }
 .tabbrowser-tab[tabdrop-samewindow] {
 	transition: transform 200ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;

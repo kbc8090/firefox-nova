@@ -11,6 +11,9 @@
 // When you let go, the button slides back with the tab. It copies the tab's own animation, so the
 // two stay together whatever speed userChrome.css or Windows' "Animation effects" setting gives it.
 //
+// Let go in the middle of a quick drag, and Firefox starts the other tabs' slide over from wherever they
+// are, so they trail behind. Here they finish the slide they're in, like in Chromium.
+//
 // It also works out the tab strip once per frame, not once per mouse report. That keeps a drag smooth
 // with a mouse that reports 1000 times a second.
 //
@@ -188,13 +191,37 @@
     if (!dropping && !settling) push(0);
   };
 
+  const slideOf = el => el.getAnimations().find(animation => animation.transitionProperty === 'transform');
+
+  // The tabs that are sliding out of the way right now, and how long they still need
+  function slidingTabs() {
+    const now = document.timeline.currentTime;
+    return strip.dragAndDropElements.map(boxOf).flatMap(el => {
+      const slide = el === lead ? null : slideOf(el);
+      return slide ? [{ el, now, left: slide.effect.getComputedTiming().endTime - (slide.currentTime ?? 0) }] : [];
+    });
+  }
+
+  // Runs right after Firefox started them over, before that's drawn. The rest of Chromium's curve is that
+  // same curve again, only shorter.
+  function carryOn(sliding) {
+    for (const { el, now, left } of sliding) {
+      const slide = el.hasAttribute(SETTLING) && slideOf(el);
+      if (!slide) continue;
+      slide.effect.updateTiming({ duration: Math.max(left, 0) });
+      slide.startTime = now; // no pause for the frame in between
+    }
+  }
+
   drag.handle_drop = function (event) {
     catchUp(); // the drop goes by the last move
+    const sliding = strip.verticalMode ? [] : slidingTabs();
     dropping = true;
     try {
       return drop.call(this, event);
     } finally {
       dropping = false;
+      if (sliding.length) requestAnimationFrame(() => carryOn(sliding));
       // Firefox starts the tab's slide in the next frame. This runs right after that, before it's drawn
       if (pushed) settling = { frame: requestAnimationFrame(settle) };
     }

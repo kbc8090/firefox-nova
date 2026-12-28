@@ -218,8 +218,9 @@ If the mouse is resting over the address bar when you press Enter, Firefox makes
 Firefox stops a dragged tab at the + button. With this script you can drag it all the way across the tab strip, like in Chrome, Edge and Helium. The + button moves ahead of the tab, and slides back with it when you let go.
 
 - **Smoother with fast mice:** Firefox redoes the tab strip every time the mouse reports, which can be 1000 times a second. The script does it once per frame.
-- **Works by itself,** with or without this `userChrome.css`. You don't need to turn off the drag overshoot.
+- **Works by itself,** with or without this `userChrome.css`. The CSS doesn't need it either: without the script you still get all the animations, and Firefox's own dragging. You don't need to turn off the drag overshoot.
 - **The tab follows the mouse right away.** Firefox hands every dragged tab to Windows' drag and drop, which takes a moment to start, so in a quick drag the tab stood still and then jumped. Over the tab strip and the address bar's row, the script now moves the tab itself. Pull it further out and Windows takes over, so you can still drop it in another window or make a new one. Tab groups, several tabs at once, vertical tabs, a full tab strip and dragging with Ctrl held down still go through Windows.
+- **The other tabs finish on time:** when you let go early, tabs that are still sliding carry on exactly like in Chromium. Without the script, `userChrome.css` gets close to that.
 - **No wasted page picture:** Firefox makes a small picture of the page for every drag. The script only lets it when that picture can be seen: outside the tab strip, with `nglayout.enable_drag_images` on.
 - **Closing half of a split view:** the other tabs keep their size. Firefox would shrink them all to half a tab until the mouse leaves the strip.
 - **Keep Firefox's own limits:** pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's full enough to scroll.
@@ -333,11 +334,11 @@ Thin 1px separators drawn with pseudo-elements, built to behave like part of the
 - **Hover and selection:** they disappear around the selected and hovered tabs and reappear instantly.
 - **Closing:** they stay hidden while a neighboring tab closes, so they never flash.
 - **Pinned divider:** the line between pinned and normal tabs has its own rules, including when the tab strip is overflowing. It hides while the first normal tab is closing or being dragged into first place.
-- **Dragging:** separators move along with the tabs in both directions, even when you change direction mid-drag. When you drop, they hand back to the normal separators on the exact same pixel, with no flicker.
+- **Dragging:** separators slide along with the tabs in both directions, even when you change direction mid-drag. When you drop, they hand back to the normal separators on the exact same pixel, with no flicker.
 
 ### Tab animations
 - **Open and close:** quicker than Firefox's default (85ms and 65ms) on a Material-style curve.
-- **Dragging and dropping:** like in Chrome and Helium, the other tabs jump straight to their new place, so they keep up however fast you drag. A dropped tab slides into place with Chromium's timing (200ms) and curve.
+- **Dragging and dropping:** the other tabs move aside, and a dropped tab slides into place, with Chromium's timing (200ms) and curve. In a quick drag, the first tabs you pass no longer jump, and the others no longer come in late when you let go early. All of this is CSS. With reduced motion on, tabs jump instead.
 - **Drag overshoot:** a 27px overshoot zone lets you drag a tab slightly past the last tab, over the + button. To drag it all the way across, add the [Tab Drag](#tab-drag) script.
 - **Fixes:** corrects Firefox's 1px jump when dragging the last tab, and makes the + button keep up when tabs close.
 
