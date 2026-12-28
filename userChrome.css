@@ -2343,10 +2343,14 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	visibility: hidden !important;
 }
 
-/* Tabs shifting out of the way during a drag, and the drop settle */
-
+/* Tabs shifting out of the way during a drag, and the drop settle: Chrome and Helium's timing.
+   Chromium moves every tab for 200ms along 1 - (1 - t)^2, and this bezier is exactly that curve.
+   Firefox uses this variable for the tabs that shift; its own curve is nearly done after 40ms. */
+#tabbrowser-tabs {
+	--tab-dragover-transition: transform 200ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
+}
 .tabbrowser-tab[tabdrop-samewindow] {
-	transition: transform 200ms cubic-bezier(0.5, 1, 0.89, 1) !important;
+	transition: transform 200ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 }
 
 #tabbrowser-tabs[movingtab] .tabbrowser-tab,
