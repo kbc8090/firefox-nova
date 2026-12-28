@@ -1333,6 +1333,10 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 		> .tabbrowser-tab > .tab-stack > .tab-background {
 			margin-top: var(--tab-margin-block) !important;
 		}
+		/* Icon and close button as far from the edges as in a normal tab (Firefox: 2px more) */
+		> .tabbrowser-tab > .tab-stack > .tab-content {
+			padding-inline: 8px !important;
+		}
 		> .tabbrowser-tab:first-child {
 			padding-inline: 2px 0 !important;
 		}
