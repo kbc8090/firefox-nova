@@ -272,7 +272,7 @@
 		   bigger, so it never shows through the next one. */
 		--uc-page-glow: 0 3px 16px light-dark(rgb(0 0 0 / 0.17), rgb(0 0 0 / 0.5));
 		--card-box-shadow: var(--uc-page-glow) !important;
-		--card-box-shadow-hover: 0 0 0 1px color-mix(in srgb, var(--uc-page-accent) 45%, transparent), var(--uc-page-glow) !important;
+		--card-box-shadow-hover: var(--uc-page-glow) !important;
 		--text-color: var(--uc-page-text) !important;
 		--text-color-deemphasized: color-mix(in srgb, var(--uc-page-text) 70%, transparent) !important;
 
@@ -805,8 +805,21 @@
 	#input[type="search"]:dir(rtl) {
 		background-position-x: right var(--space-medium) !important;
 	}
+	/* A smaller glow than the other boxes', so it ends before the next card.
+	   (Themes have none.) */
+	.addon.card:not(addon-list[type="theme"] *) {
+		--uc-page-glow: 0 2px 8px light-dark(rgb(0 0 0 / 0.17), rgb(0 0 0 / 0.5));
+		--card-box-shadow: var(--uc-page-glow) !important;
+		--card-box-shadow-hover: var(--uc-page-glow) !important;
+	}
 	.addon.card {
-		margin-bottom: calc(20px * var(--uc-page-zoom)) !important;
+		margin-bottom: calc(10px * var(--uc-page-zoom)) !important;
+		transition: opacity 150ms, background-color 150ms !important;
+	}
+	/* Under the mouse: a bit lighter, like the list on the left */
+	addon-card:not([expanded]) > .addon.card:hover {
+		background-color: color-mix(in srgb, var(--uc-page-text, currentColor) 11%, transparent) !important;
+		& .addon-name-link { color: inherit !important; }
 	}
 	/* Themes: some room under the Light/Dark/Device bar, so the themes scroll
 	   out of sight before they reach it */
