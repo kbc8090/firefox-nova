@@ -22,6 +22,9 @@
 // boxes, website prompts, bookmark editors, Page Info, "open or save"...) get both sets, the window's colours and the
 // --uc-page-... values, and userChrome.css does the rest. The picture preview in Page Info is a small
 // page inside that window, so it gets the colour of the box around it.
+//
+// The bar with Copy and Download that you get when you take a screenshot is something Firefox puts on
+// top of the website, where neither CSS file can reach it. So its CSS is in here (OVERLAY_CSS).
 (function () {
   'use strict';
 
@@ -238,10 +241,47 @@
       window.messageManager.broadcastAsyncMessage('ThemeEverywhere:Colours', { newTab: next.ucNewTab, page: next.ucPage });
     }
 
-    // Runs in each tab's own process, and does nothing except on about: pages. (The ones that run in
-    // Firefox's main process are coloured from here instead, further down.) It also runs in the
-    // Page Info window, for the picture preview.
-    const pageScript = inPageInfo => 'data:,' + encodeURIComponent('(' + function (ABOUT_PAGE, inPageInfo) {
+    // The screenshot bar: the same buttons as in the dialogs (userChrome.css)
+    const OVERLAY_CSS = `
+      :host {
+        --_text: var(--uc-page-text);
+        --_on-accent: oklch(from var(--uc-page-accent) clamp(0.27, (0.6 - l) * 1000, 1) clamp(0, (l - 0.6) * 1000, min(c, 0.05)) h);
+        color-scheme: var(--uc-page-scheme) !important;
+        --background-color-canvas: var(--uc-page-card) !important;
+        --text-color: var(--_text) !important;
+        --border-color: color-mix(in srgb, var(--_text) 14%, transparent) !important;
+        --focus-outline-color: var(--uc-page-ring) !important;
+        --button-border-radius: 8px !important;
+        --button-min-height: 30px !important;
+        --button-border-color: transparent !important;
+        --button-border-color-hover: transparent !important;
+        --button-border-color-active: transparent !important;
+        --button-text-color: var(--_text) !important;
+        --button-text-color-hover: var(--_text) !important;
+        --button-text-color-active: var(--_text) !important;
+        --button-background-color: color-mix(in srgb, var(--_text) 10%, transparent) !important;
+        --button-background-color-hover: color-mix(in srgb, var(--_text) 17%, transparent) !important;
+        --button-background-color-active: color-mix(in srgb, var(--_text) 24%, transparent) !important;
+        --button-border-color-primary: transparent !important;
+        --button-border-color-primary-hover: transparent !important;
+        --button-border-color-primary-active: transparent !important;
+        --button-text-color-primary: var(--_on-accent) !important;
+        --button-text-color-primary-hover: var(--_on-accent) !important;
+        --button-text-color-primary-active: var(--_on-accent) !important;
+        --button-background-color-primary: var(--uc-page-accent) !important;
+        --button-background-color-primary-hover: color-mix(in srgb, var(--uc-page-accent), white 15%) !important;
+        --button-background-color-primary-active: color-mix(in srgb, var(--uc-page-accent), white 30%) !important;
+      }
+      #buttons-container {
+        border-radius: 12px !important; /* 8px buttons + the 4px around them */
+        box-shadow: 0 0 0 1px var(--border-color), 0 4px 16px rgb(0 0 0 / 0.45) !important;
+      }
+      #selection-size { border-radius: 6px !important; }`;
+
+    // Runs in each tab's own process, and does nothing except on about: pages and while you take a
+    // screenshot. (The about: pages that run in Firefox's main process are coloured from here instead,
+    // further down.) It also runs in the Page Info window, for the picture preview.
+    const pageScript = inPageInfo => 'data:,' + encodeURIComponent('(' + function (ABOUT_PAGE, inPageInfo, OVERLAY_CSS) {
       const inMain = Services.appinfo.processType === Services.appinfo.PROCESS_TYPE_DEFAULT;
       const paint = (doc, data) => {
         const el = doc?.documentElement, address = doc?.documentURI || '';
@@ -262,7 +302,7 @@
       };
       const stored = () => {
         try {
-          const id = docShell.browserChild.chromeOuterWindowID;
+          const id = inMain ? content.browsingContext.topChromeWindow.docShell.outerWindowID : docShell.browserChild.chromeOuterWindowID;
           const theme = Services.cpmm.sharedData.get('theme/' + id);
           return theme && { newTab: theme.ucNewTab, page: theme.ucPage, preview: theme.ucPreview };
         } catch (e) { return null; }
@@ -270,9 +310,28 @@
       addEventListener('DOMDocElementInserted', e => {
         if (e.target.documentURI?.startsWith('about:') || inPageInfo) paint(e.target, stored());
       }, true);
-      addMessageListener('ThemeEverywhere:Colours', msg => paint(content?.document, msg.data));
+      // The screenshot bar, if it's there. (A <style> element would be blocked on many sites.)
+      const overlaySheets = new WeakMap();
+      const paintOverlay = data => {
+        const root = content?.windowGlobalChild?.getExistingActor('ScreenshotsComponent')?.overlay?.content?.root;
+        if (!root) return;
+        let sheet = overlaySheets.get(root);
+        if (!sheet) {
+          sheet = new content.CSSStyleSheet();
+          root.adoptedStyleSheets.push(sheet);
+          overlaySheets.set(root, sheet);
+        }
+        const values = Object.entries(data?.page ?? {}).filter(([, value]) => value).map(([name, value]) => `${name}: ${value};`);
+        sheet.replaceSync(values.length ? `:host { ${values.join(' ')} } ${OVERLAY_CSS}` : '');
+      };
+      addMessageListener('ThemeEverywhere:Colours', msg => {
+        paint(content?.document, msg.data);
+        if (!inPageInfo) paintOverlay(msg.data);
+      });
+      // Firefox sends this as soon as it has put the screenshot bar on the page, still hidden
+      if (!inPageInfo) addEventListener('Screenshots:ShowPanel', () => paintOverlay(stored()), true);
       if (content?.document) paint(content.document, stored());
-    } + `)(${ABOUT_PAGE}, ${inPageInfo})`);
+    } + `)(${ABOUT_PAGE}, ${inPageInfo}, ${JSON.stringify(OVERLAY_CSS)})`);
 
     // ── about: pages ────────────────────────────────────────────────────────
     // An about: page in one of this window's tabs, or a dialog opened inside one?

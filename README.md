@@ -229,8 +229,9 @@ Firefox barely tells the rest of itself about your theme, so sidebars and dialog
 - **[Settings](#settings-add-ons-and-other-firefox-pages)**, add-ons and Firefox's other `about:` pages, including the new tab page.
 - **The [Library window](#library-window)**, with your bookmarks, history and downloads.
 - **[Dialogs](#dialogs)**, such as confirm boxes and website prompts.
+- **The screenshot bar**, with Copy and Download, that Firefox puts on the page when you take a screenshot.
 
-The script only hands over the colors. The look itself is in `userChrome.css` and `userContent.css`, so you can change it there. The History sidebar, for example:
+The script only hands over the colors. The look itself is in `userChrome.css` and `userContent.css`, so you can change it there. (The screenshot bar is the one exception: neither file can reach it, so its look is in the script, under `OVERLAY_CSS`.) The History sidebar, for example:
 
 | Without | With |
 |---|---|
