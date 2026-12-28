@@ -114,9 +114,11 @@
   };
 
   // Further reports in the same frame only change the position, unless Ctrl turned the move into a copy.
-  // A full strip needs every one of them, because it scrolls when the mouse is over its arrows.
+  // Over the arrows of a full strip Firefox needs every one of them, because each one scrolls it a bit.
   drag.handle_dragover = function (event) {
-    if (!waiting || strip.overflowing || event.dataTransfer.dropEffect !== waiting.effect) {
+    const { _scrollButtonUp: back, _scrollButtonDown: forward } = strip.arrowScrollbox;
+    const onArrow = strip.overflowing && [back, forward].includes(event.originalTarget);
+    if (!waiting || onArrow || event.dataTransfer.dropEffect !== waiting.effect) {
       return over.call(this, event);
     }
     event.preventDefault();
