@@ -359,6 +359,7 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 - **Context menus:** cleaned up. No Send to Device, Share, Strip on Share, send image or video, or "Add search engine".
 - **Panel headers:** fade from the address bar's color at the top to nothing at the separator, which runs to the panel's edges.
 - **Trust panel (shield icon):** compacted, with an accent border, and a "No trackers blocked on this site" message when the list is empty.
+- **Site permissions popup:** the "Allowed ×" buttons have a soft fill instead of an outline.
 - **Bookmark editor:** its fields and folder dropdown match the address bar: same color, height, corners, hover, focus ring and tall text selection.
 - **Downloads:** themed panel with tidier spacing, and a toolbar progress ring that glides instead of jumping.
 

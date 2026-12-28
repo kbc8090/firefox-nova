@@ -2073,6 +2073,21 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	border-radius: var(--border-radius-medium) !important;
 }
 
+/* Site permissions: the "Allowed ×" buttons. A soft fill in the popup's own
+   text colour, like the dialogs' buttons, instead of an outline. */
+.permission-popup-permission-remove-button {
+	padding: 4px 8px !important;
+	border: 0 !important;
+	border-radius: 6px !important;
+	background-color: color-mix(in srgb, currentColor 10%, transparent) !important;
+	color: inherit !important;
+	transition: background-color 120ms !important;
+	&:hover { background-color: color-mix(in srgb, currentColor 17%, transparent) !important; }
+	&:hover:active { background-color: color-mix(in srgb, currentColor 24%, transparent) !important; }
+	&:focus-visible { outline: 2px solid var(--focus-outline-color) !important; outline-offset: 1px !important; }
+	> .permission-popup-permission-state-label { margin: 0 !important; margin-inline-end: 6px !important; }
+}
+
 #editBookmarkPanel > #editBookmarkHeaderSeparator {
 	margin-inline: 0px !important;
 }
