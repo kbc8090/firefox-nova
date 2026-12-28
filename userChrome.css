@@ -2999,12 +2999,13 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 }
 
-/* ── "Open or save this file?" ── */
-:root[uc-theme="dialog"]#unknownContentTypeWindow {
+/* ── "Open or save this file?", and the dropdown in "Set desktop background" ── */
+:root[uc-theme="dialog"]:is(#unknownContentTypeWindow, [windowtype="Shell:SetDesktopBackground"]) {
 	#mode { gap: 2px !important; margin-top: 3px !important; }
 	#openHandler, #chooseButton { min-height: 24px !important; margin-block: 0 !important; } /* low, so the two choices stay close together */
+	#menuPosition { min-height: 28px !important; }
 	/* The list of apps to open it with */
-	#openHandler {
+	#openHandler, #menuPosition {
 		appearance: none !important;
 		box-sizing: border-box !important;
 		padding: 0 10px !important;
@@ -3020,7 +3021,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 }
 @container style(--uc-dialog: on) {
-	:host(#openHandler) dropmarker {
+	:host(:is(#openHandler, #menuPosition)) dropmarker {
 		display: flex !important;
 		appearance: none !important;
 		align-self: center !important;
@@ -3028,6 +3029,29 @@ toolbarbutton[part="scrollbutton-down"] {
 		-moz-context-properties: fill !important;
 		fill: currentColor !important;
 	}
+}
+
+/* ── Lists in separate windows: "Removing cookies and site data", the app
+      picker, and choices a page or add-on asks for ── */
+:root[uc-theme="dialog"] :is(#removalList, #app-picker-listbox, #selectContainer #list) {
+	appearance: none !important;
+	margin-inline: 4px !important;
+	padding: 4px !important;
+	border: 1px solid var(--_line) !important;
+	border-radius: var(--uc-lib-radius) !important;
+	outline: none !important;
+	background: color-mix(in srgb, var(--_text) 6%, transparent) !important;
+	color: var(--_text) !important;
+	> richlistitem {
+		align-items: center !important;
+		min-height: 24px !important;
+		border-radius: 4px !important;
+		outline: none !important;
+		color: inherit !important;
+		&:hover { background-color: var(--_hover) !important; }
+		&[selected] { background-color: var(--_picked-idle) !important; }
+	}
+	&:focus > richlistitem[selected] { background-color: var(--_picked) !important; }
 }
 
 /* ── Page Info: tabs with flat icons, and boxes like the ones in Settings ── */

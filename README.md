@@ -418,7 +418,7 @@ The window with your bookmarks, history and downloads (Ctrl+Shift+O). Its colors
 
 ### Dialogs
 
-Confirm boxes, website prompts, sign-in boxes, the bookmark dialogs, "Delete browsing data", the print window, Page Info and the "open or save this file?" window. The colors need [Theme Everywhere](#theme-everywhere) here as well.
+Confirm boxes, website prompts, sign-in boxes, the bookmark dialogs, "Delete browsing data", "Removing cookies and site data", the print window, Page Info, "Set desktop background" and the "open or save this file?" window. The colors need [Theme Everywhere](#theme-everywhere) here as well.
 
 | Helium mode | Chrome mode |
 |---|---|

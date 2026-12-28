@@ -44,7 +44,7 @@
     // own colours), the new tab pages (done separately), developer tools, and the red warning page.
     const LIBRARY = 'chrome://browser/content/places/places.xhtml';
     // Dialogs that are windows of their own when the Library opens them
-    const OWN_WINDOW = /^chrome:\/\/(browser\/content\/(places\/bookmarkProperties|pageinfo\/pageInfo)|global\/content\/commonDialog|mozapps\/content\/downloads\/unknownContentType)\.xhtml$/;
+    const OWN_WINDOW = /^chrome:\/\/(browser\/content\/(places\/bookmarkProperties|pageinfo\/pageInfo|setDesktopBackground|preferences\/dialogs\/siteDataRemoveSelected)|global\/content\/(commonDialog|selectDialog|appPicker)|mozapps\/content\/downloads\/unknownContentType)\.xhtml$/;
     const PAGE_INFO = 'chrome://browser/content/pageinfo/pageInfo.xhtml';
     const ABOUT_PAGE = /^about:(?!(blank|srcdoc|reader|newtab|home|privatebrowsing|devtools-toolbox|blocked|mozilla|logo)\b)/;
 
