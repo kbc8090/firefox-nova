@@ -393,7 +393,7 @@ The window with your bookmarks, history and downloads (Ctrl+Shift+O). Its colors
 
 - **Search field:** matches the address bar in every mode: same height, corners, font, hover fade and focus ring.
 - **List on the left:** like the one in Settings, with a short accent bar beside the folder you're in.
-- **Boxes:** the bookmark list and its details sit in rounded boxes with a soft shadow, and the left side has an outline. Drag the gap between the two sides to resize them.
+- **Boxes:** the left side, the bookmark list and its details sit in matching rounded boxes with a soft shadow. Drag the gap between the two sides to resize them.
 - **Rows:** compact, with faint stripes, and the icons line up under the column's name.
 - **Details:** the fields match the address bar too.
 - **Sizes:** row heights and spacing are the `--uc-lib-…` values at the top of the Library section in `userChrome.css`.

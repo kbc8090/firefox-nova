@@ -2408,7 +2408,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 	#clearDownloadsButton > .toolbarbutton-icon {
 		display: flex !important;
-		margin-inline-end: 4px !important;
+		margin-inline-end: 6px !important; /* as far from its text as the other buttons' icons */
 	}
 	#clearDownloadsButton[disabled] {
 		color: color-mix(in srgb, currentColor 60%, transparent) !important;
@@ -2618,11 +2618,6 @@ toolbarbutton[part="scrollbutton-down"] {
 			background: var(--_box) !important;
 			box-shadow: 0 2px 8px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.42)) !important;
 			color: inherit !important;
-		}
-		/* The one on the left is only an outline: it keeps the window's own colour */
-		#placesList {
-			border-color: color-mix(in srgb, var(--_text) 12%, transparent) !important;
-			background: none !important;
 		}
 		#contentView {
 			gap: var(--uc-lib-gap) !important;
