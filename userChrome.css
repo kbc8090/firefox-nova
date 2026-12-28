@@ -1181,7 +1181,7 @@ findbar checkbox .checkbox-check {
 	transition: none !important;
 }
 
-#tabbrowser-tabs:has(.tabbrowser-tab:not([pinned]):first-of-type:is([selected], [multiselected], :hover, :not([fadein]))) .tabbrowser-tab[pinned]:last-of-type::after {
+#tabbrowser-tabs:has(#tabbrowser-arrowscrollbox > :first-child:is([selected], [multiselected], tab-split-view-wrapper[hasactivetab], :hover, .tabbrowser-tab:not([fadein]))) .tabbrowser-tab[pinned]:last-of-type::after {
 	opacity: 0 !important;
 	transition: none !important;
 }
@@ -1248,13 +1248,111 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	background-size: 0 0;
 }
 
+/* ── Split view: two tabs that share one place in the tab strip ──
+   Firefox makes the pair a little shorter than a normal tab, which doesn't fit
+   the tab sizes in this file. Here each half is laid out exactly like a normal
+   tab. How the pair is drawn is set per mode: here for the default mode, and at
+   the end of the tab rules in Chrome mode and Helium mode. */
+#tabbrowser-tabs[orient="horizontal"] tab-split-view-wrapper {
+	--split-view-padding-block: 0px !important;
+	--split-view-tab-padding-inline: 0px !important;
+	grid-template-columns: round(down, 50%, 1px) 1fr !important; /* whole pixels, so the halves meet cleanly */
+	grid-template-rows: minmax(0, 1fr) !important; /* as tall as a tab, not as its contents */
+	align-items: stretch !important;
+	margin: -1px 0 0 !important; /* like the tabs */
+	padding: 0 !important;
+	max-width: round(up, var(--tab-max-width), 2px) !important;
+
+	&:not([dragover-groupTarget]) {
+		background: none !important;
+	}
+	&:not([dragover-groupTarget], [small-stack], [big-stack]) {
+		outline: none !important;
+	}
+	> .tabbrowser-tab {
+		--tab-min-height: inherit !important;
+		margin: 0 !important;
+		max-width: none !important;
+		&[fadein]:not([pinned]) {
+			min-width: 0 !important; /* the pair has a smallest size, not each half */
+		}
+	}
+	> .tabbrowser-tab > .tab-stack {
+		border: 0 !important; /* Firefox's line between the two */
+	}
+	/* Both halves are on screen, so both get the selected tab's text and close button, like in Chrome and Helium */
+	&[hasactivetab] > .tabbrowser-tab {
+		.tab-content {
+			color: var(--tab-text-color-selected) !important;
+		}
+		.tab-close-button {
+			display: flex !important;
+		}
+	}
+	/* A tab group's line runs on under the pair */
+	.tab-group-line {
+		inset-block-end: var(--tab-group-line-toolbar-border-distance) !important;
+	}
+	/* Separators: none inside the pair, and the ones beside it hide with the pair as a whole */
+	> .tabbrowser-tab:first-child::after {
+		display: none !important;
+	}
+	&:is([hasactivetab], [multiselected], :hover) > .tabbrowser-tab:last-child::after,
+	&:has(+ :is([selected], [multiselected], tab-split-view-wrapper[hasactivetab], :hover, .tabbrowser-tab:not([fadein]))) > .tabbrowser-tab:last-child::after {
+		opacity: 0 !important;
+	}
+}
+/* In a collapsed tab group the pair folds away, like the tabs */
+#tabbrowser-tabs[orient="horizontal"] tab-group[collapsed] tab-split-view-wrapper:not([hasactivetab]) {
+	max-width: 0 !important;
+	padding: 0 !important;
+}
+#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:has(+ tab-split-view-wrapper:is([hasactivetab], [multiselected], :hover))::after {
+	opacity: 0 !important;
+	transition: none !important;
+}
+
+/* Default mode: one box around the pair, in the place of a normal tab, with the selected half in it */
+@media not (-moz-pref("userChrome.ui-chrome-mode") or -moz-pref("userChrome.ui-helium-mode")) {
+	#tabbrowser-tabs[orient="horizontal"] tab-split-view-wrapper {
+		&::before {
+			content: "";
+			position: absolute;
+			inset: var(--tab-margin-block) 2px auto; /* the same place and size as a tab's background */
+			height: var(--tab-min-height);
+			border-radius: 8px;
+			pointer-events: none;
+		}
+		&:is([hasactivetab], :hover)::before {
+			background: var(--tab-background-color-hover);
+		}
+		/* It's see-through, so blur the tabs it's dragged over, or their titles show in it */
+		&:is([dragtarget], [tabdrop-samewindow])::before {
+			backdrop-filter: blur(8px);
+		}
+		> .tabbrowser-tab > .tab-stack > .tab-background {
+			margin-top: var(--tab-margin-block) !important;
+		}
+		> .tabbrowser-tab:first-child {
+			padding-inline: 2px 0 !important;
+		}
+		> .tabbrowser-tab:last-child {
+			padding-inline: 0 2px !important;
+		}
+		> .tabbrowser-tab > .tab-stack > .tab-background:not([selected], [multiselected]) {
+			background: none !important;
+		}
+	}
+}
+
 /* ── Tab separators while dragging ───────────────────────────── */
 /* Shifted = a tab Firefox has slid out of the dragged tab's way (inline translateX).
    Tabs after the dragged tab only slide left; tabs before it only slide right. */
 
 /* Dragging right: each tab sliding left carries its own left-edge separator.
    left: -1px lands on the same pixel as the previous tab's ::after */
-#tabbrowser-tabs[movingtab] [dragtarget] ~ .tabbrowser-tab[style*="translateX("]::before {
+#tabbrowser-tabs[movingtab] [dragtarget] ~ .tabbrowser-tab[style*="translateX("]::before,
+#tabbrowser-tabs[movingtab] [dragtarget] ~ tab-split-view-wrapper[style*="translateX("] > .tabbrowser-tab:first-child::before {
 	content: "" !important;
 	display: block !important;
 	position: absolute !important;
@@ -1267,18 +1365,22 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 }
 
 /* Dragging left: the shifted tab now right of the dragged tab shows its separator */
-#tabbrowser-tabs[movingtab] .tabbrowser-tab:not([dragtarget])[style*="translateX("]:has(+ [dragtarget])::after {
+#tabbrowser-tabs[movingtab] .tabbrowser-tab:not([dragtarget])[style*="translateX("]:has(+ [dragtarget])::after,
+#tabbrowser-tabs[movingtab] tab-split-view-wrapper:not([dragtarget])[style*="translateX("]:has(+ [dragtarget]) > .tabbrowser-tab:last-child::after {
 	opacity: 1 !important;
 	transition: none !important;
 }
 
 /* Dragging right: the tab standing still before the dragged tab */
-#tabbrowser-tabs[movingtab] .tabbrowser-tab:has(+ [dragtarget] + .tabbrowser-tab[style*="translateX("])::after,
+#tabbrowser-tabs[movingtab] .tabbrowser-tab:has(+ [dragtarget] + [style*="translateX("])::after,
+#tabbrowser-tabs[movingtab] tab-split-view-wrapper:has(+ [dragtarget] + [style*="translateX("]) > .tabbrowser-tab:last-child::after,
 /* Dragging right: every tab sliding left (the next tab's ::before replaces it,
    and the last one is touching the dragged tab) */
 #tabbrowser-tabs[movingtab] [dragtarget] ~ .tabbrowser-tab[style*="translateX("]::after,
+#tabbrowser-tabs[movingtab] [dragtarget] ~ tab-split-view-wrapper[style*="translateX("] > .tabbrowser-tab:last-child::after,
 /* Dragging left: the unshifted tab just before the shifted ones */
-#tabbrowser-tabs[movingtab] .tabbrowser-tab:not([style*="translateX("]):has(+ .tabbrowser-tab:not([dragtarget])[style*="translateX("])::after {
+#tabbrowser-tabs[movingtab] .tabbrowser-tab:not([style*="translateX("]):has(+ :not([dragtarget])[style*="translateX("])::after,
+#tabbrowser-tabs[movingtab] tab-split-view-wrapper:not([style*="translateX("]):has(+ :not([dragtarget])[style*="translateX("]) > .tabbrowser-tab:last-child::after {
 	opacity: 0 !important;
 	transition: none !important;
 }
@@ -2377,14 +2479,15 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
    as a tab is sliding. The box is inside the strip's shadow DOM, where ::part() rules from this file
    don't apply and a sliding tab can't be seen, so the state is passed in as a variable. A full strip
    keeps hiding it, or the tabs scrolled off its ends would show. */
-#tabbrowser-arrowscrollbox:not([overflowing]):has(.tabbrowser-tab[tabdrop-samewindow]) {
+#tabbrowser-arrowscrollbox:not([overflowing]):has(:is(.tabbrowser-tab, tab-split-view-wrapper)[tabdrop-samewindow]) {
 	--uc-tab-slide-overflow: visible;
 }
 scrollbox[part="scrollbox"][orient="horizontal"] {
 	overflow: var(--uc-tab-slide-overflow, hidden) !important;
 }
 /* And it stays on top, like while it's being dragged */
-.tabbrowser-tab[tabdrop-samewindow]:is([selected], [multiselected]) {
+.tabbrowser-tab[tabdrop-samewindow]:is([selected], [multiselected]),
+tab-split-view-wrapper[tabdrop-samewindow][hasactivetab] {
 	z-index: 3 !important;
 }
 
@@ -3559,7 +3662,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   (--tab-background-color-selected) that often doesn't match the bar; to
 	   fade from that color into the bar instead, also turn on
 	   userChrome.ui-chrome-mode.tab-blend (below). */
-	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
+	#tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *) {
 		margin-bottom: 0 !important;
 		height: 33px !important;
 		min-height: 33px !important;
@@ -3571,7 +3674,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 
 	@media -moz-pref("userChrome.ui-chrome-mode.tab-blend") {
-		:root:not([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
+		:root:not([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *) {
 			background: linear-gradient(var(--tab-background-color-selected), var(--toolbar-background-color)) !important;
 		}
 	}
@@ -3605,7 +3708,7 @@ toolbarbutton[part="scrollbutton-down"] {
 			/* The selected tab itself fades from --uc-tab-fade-from at the top
 			   into the nav bar colour at the bottom, so it melts into the bar.
 			   Settings: --uc-tab-fade-* in the panel at the top of Chrome mode. */
-			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *) {
 				background: linear-gradient(var(--uc-tab-fade-from) var(--uc-tab-fade-start), var(--toolbar-background-color) var(--uc-tab-fade-end)) !important;
 			}
 
@@ -3622,7 +3725,7 @@ toolbarbutton[part="scrollbutton-down"] {
 			   out faint, since Nova's toolbar colour is see-through, and can
 			   only be one colour.)
 			   Settings: --uc-tab-glow-* in the panel at the top of Chrome mode. */
-			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack::before {
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] :is(.tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack, tab-split-view-wrapper[hasactivetab]:not([multiselected]))::before {
 				--_glow: color-mix(in srgb, color-mix(in srgb, var(--focus-outline-color), white var(--uc-tab-glow-white)), black var(--uc-tab-glow-dark));
 				--_gl: color-mix(in srgb, var(--_glow), black var(--uc-tab-glow-left-dark));
 				--_gr: color-mix(in srgb, var(--_glow), white var(--uc-tab-glow-right-light));
@@ -3664,7 +3767,7 @@ toolbarbutton[part="scrollbutton-down"] {
 			}
 
 			/* Default Nova theme only: purple (left) to orange (right) glow */
-			:root[theme-in-app]:not([theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack::before {
+			:root[theme-in-app]:not([theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] :is(.tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack, tab-split-view-wrapper[hasactivetab]:not([multiselected]))::before {
 				--_gl: color-mix(in srgb, color-mix(in srgb, var(--tab-border-color-selected-leading), white var(--uc-tab-glow-white)), black var(--uc-tab-glow-dark));
 				--_gr: color-mix(in srgb, color-mix(in srgb, var(--tab-border-color-selected-trailing), white var(--uc-tab-glow-white)), black var(--uc-tab-glow-dark));
 			}
@@ -3673,7 +3776,7 @@ toolbarbutton[part="scrollbutton-down"] {
 			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack {
 				position: relative !important;
 			}
-			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack::after {
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] :is(.tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack, tab-split-view-wrapper[hasactivetab]:not([multiselected]))::after {
 				content: "" !important;
 				position: absolute !important;
 				left: -12px !important;
@@ -3721,8 +3824,8 @@ toolbarbutton[part="scrollbutton-down"] {
 		pointer-events: none !important;
 		background-color: var(--toolbar-background-color);
 	}
-	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
-	#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
+	#tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *)::before,
+	#tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *)::after {
 		transform: none;
 	}
 	#tabbrowser-tabs[orient="horizontal"] .tab-background::before {
@@ -3773,7 +3876,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   a transition on the tab background, and the curves simply disappear).
 	   Settings: --uc-tab-join-* in the panel at the top of Chrome mode. */
 	@media (prefers-reduced-motion: no-preference) {
-		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected] {
+		#tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *) {
 			transition:
 				height var(--uc-tab-join-ms) var(--uc-tab-join-ease),
 				min-height var(--uc-tab-join-ms) var(--uc-tab-join-ease),
@@ -3783,17 +3886,17 @@ toolbarbutton[part="scrollbutton-down"] {
 		}
 		/* Transition only on the selected state, so the tab you leave loses
 		   its curves instantly */
-		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
-		#tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
+		#tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *)::before,
+		#tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *)::after {
 			transition: transform var(--uc-tab-join-curve-ms) var(--uc-tab-join-ease) var(--uc-tab-join-curve-delay);
 		}
 		/* No select animation on Nova's own themes (the default theme and the
 		   Nova colour themes): on their dark strips the lighter hover pill
 		   shows through while the tab stretches down, so it flashes. The tab
 		   just switches. Classic and add-on themes keep the animation. */
-		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected],
-		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::before,
-		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
+		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *),
+		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *)::before,
+		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *)::after {
 			transition: none !important;
 		}
 	}
@@ -3801,7 +3904,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	/* First tab selected (first pinned tab, or the first tab if nothing is
 	   pinned): square the nav bar's top-left corner under it */
 	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container > .tabbrowser-tab:first-of-type[visuallyselected]) > #nav-bar,
-	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container:empty ~ #tabbrowser-arrowscrollbox > .tabbrowser-tab:first-of-type[visuallyselected]) > #nav-bar {
+	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container:empty ~ #tabbrowser-arrowscrollbox > :first-child:is([visuallyselected], tab-split-view-wrapper[hasactivetab])) > #nav-bar {
 		border-start-start-radius: 0 !important;
 	}
 
@@ -3859,6 +3962,51 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::before {
 		left: 0 !important;
+	}
+
+	/* ── Split view: the pair is one tab, like in Chrome ──
+	   Both halves get the selected tab's look (the rules above cover them too);
+	   here the seam goes away, and the corners and curves only stay on the
+	   outside. The glow and outline are drawn around the pair as a whole. */
+	#tabbrowser-tabs[orient="horizontal"] tab-split-view-wrapper {
+		margin: 0 !important;
+		padding-inline: 3px 2px !important; /* like a tab */
+
+		&[hasactivetab] {
+			z-index: 1; /* over its neighbours, like the selected tab */
+		}
+		> .tabbrowser-tab {
+			padding-inline: 0 !important;
+		}
+		> .tabbrowser-tab:first-child > .tab-stack > .tab-background {
+			border-start-end-radius: 0 !important;
+			border-end-end-radius: 0 !important;
+			&::after { display: none !important; }
+		}
+		> .tabbrowser-tab:last-child > .tab-stack > .tab-background {
+			border-start-start-radius: 0 !important;
+			border-end-start-radius: 0 !important;
+			&::before { display: none !important; }
+		}
+		> .tabbrowser-tab:last-child::after {
+			right: -3px !important; /* the pair's 2px + the usual 1px */
+		}
+		&:not([hasactivetab]):hover > .tabbrowser-tab > .tab-stack > .tab-background:not([multiselected]) {
+			background: var(--tab-background-color-hover) !important;
+		}
+		/* These belong to the pair, not to one half (the #_ only makes these rules win) */
+		> .tabbrowser-tab > .tab-stack:is(*, #_)::before,
+		> .tabbrowser-tab > .tab-stack:is(*, #_)::after {
+			display: none !important;
+		}
+		&:is(*, #_)::before {
+			left: -13px !important;
+			right: -14px !important;
+		}
+		&:is(*, #_)::after {
+			left: -9px !important;
+			right: -10px !important;
+		}
 	}
 
 	/* ── Buttons ───────────────────────────────────────────────── */
@@ -4144,6 +4292,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   Firefox marks every tab being dragged with [dragtarget], and every tab
 	   that slides into place after the drop with [tabdrop-samewindow]. */
 	#tabbrowser-tabs[movingtab] .tabbrowser-tab[dragtarget] > .tab-stack > .tab-background,
+	tab-split-view-wrapper:is([dragtarget], [tabdrop-samewindow]) .tab-background,
 	.tabbrowser-tab[tabdrop-samewindow] > .tab-stack > .tab-background:is([selected], [multiselected]) {
 		backdrop-filter: blur(8px) !important;
 	}
@@ -4195,6 +4344,19 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 	#navigator-toolbox #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab::before {
 		left: 0 !important;
+	}
+
+	/* ── Split view: two pills side by side, like Helium, in the space of a slightly wider tab ── */
+	#tabbrowser-tabs[orient="horizontal"] tab-split-view-wrapper {
+		margin: 0 !important;
+		max-width: 260px !important; /* two 127px pills + their gaps (Helium: the same) */
+
+		&:hover > .tabbrowser-tab > .tab-stack > .tab-background {
+			background: var(--uc-he-hovered) !important;
+		}
+		&[hasactivetab] > .tabbrowser-tab > .tab-stack > .tab-background {
+			background: var(--uc-he-raised) !important;
+		}
 	}
 
 	/* ── New tab button: 28px, 8px corners (Helium's), 3px after the last tab, centred

@@ -319,6 +319,7 @@ The goal is that any theme looks intentional, with no stray Windows accent color
 - **Size:** a compact 32px strip with 27px tabs, a 209px maximum tab width and 8px rounded tab backgrounds.
 - **Pinned tabs:** 40px wide with centered icons.
 - **Close buttons:** only shown on the selected and hovered tabs, with a smaller click target. They stay usable on very narrow tabs.
+- **Split view:** the two tabs line up with the others and show the way each browser draws them: one merged tab with two titles in Chrome mode, two pills side by side in Helium mode, and one box around the pair in the default mode.
 - **Tab label:** the "Playing" / "Muted" text is hidden, and unselected tabs have slightly dimmer text.
 - **Loading:** see [Loading spinner](#loading-spinner). When a page finishes, its icon pops in with a small bounce.
 - **Tooltips:** tab tooltips and hover previews are hidden.
