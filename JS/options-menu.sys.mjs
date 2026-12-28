@@ -95,6 +95,9 @@ const STYLE = `
   --_tint: color-mix(in srgb, currentColor 9%, transparent);
   --_hover: color-mix(in srgb, currentColor 15%, transparent);
   --_picked: color-mix(in srgb, currentColor 22%, transparent);
+  --_line: color-mix(in srgb, currentColor 45%, transparent);
+  /* On the accent: white, or a very dark shade of it on light accents (as in Settings) */
+  --_on-accent: oklch(from var(--_accent) clamp(0.27, (0.6 - l) * 1000, 1) clamp(0, (l - 0.6) * 1000, min(c, 0.05)) h);
 
   min-width: 0;
   .uc-body { display: flex; flex-direction: column; gap: 12px; min-width: 268px; padding: 12px; box-sizing: border-box; font-size: calc(1em + 1px); }
@@ -117,12 +120,20 @@ const STYLE = `
     display: flex; align-items: center; justify-content: space-between; padding: 6px; text-align: start;
     &[hidden] { display: none; }
     &:hover { background: var(--_tint); }
-    &::after {
-      content: ""; box-sizing: border-box; flex: none; width: 34px; height: 18px; border-radius: 9px;
-      background: radial-gradient(circle closest-side, currentColor 6px, transparent 6.5px) 0 0 / 18px 18px no-repeat var(--_picked);
-      transition: background-position .15s, background-color .15s;
+  }
+  /* The same as Firefox's own switches in Settings */
+  .uc-switch {
+    box-sizing: border-box; flex: none; width: 34px; height: 18px; border: 1px solid var(--_line); border-radius: 9px;
+    background-color: var(--_tint); transition: background-color .1s;
+    &::before {
+      content: ""; display: block; width: 14px; height: 14px; margin: 1px; border-radius: 50%;
+      background-color: var(--_line); transition: translate .1s;
     }
-    &[aria-checked="true"]::after { color: var(--_knob, Canvas); background-color: var(--_accent); background-position-x: 16px; }
+  }
+  [aria-checked="true"] > .uc-switch {
+    border-color: transparent; background-color: var(--_accent); background-clip: border-box;
+    &::before { translate: 16px; background-color: var(--_on-accent); }
+    &:dir(rtl)::before { translate: -16px; }
   }
   .uc-run { padding: 8px; &[hidden] { display: none; } background: var(--_tint); &:hover { background: var(--_hover); } &:active { background: var(--_picked); } }
 }`;
@@ -171,6 +182,7 @@ function buildView(doc) {
     } else if (entry.pref || entry.set) {
       const { pref, isOn: on = () => isOn(pref), set = value => setTo(pref, value) } = entry;
       const el = button(entry.label, 'switch', () => set(!on(doc.defaultView)));
+      el.append(html('span', 'uc-switch'));
       if (entry.tooltip) el.title = entry.tooltip;
       updates.push(() => {
         el.setAttribute('aria-checked', on(doc.defaultView));
