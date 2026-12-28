@@ -14,6 +14,9 @@
 // It also works out the tab strip once per frame, not once per mouse report. That keeps a drag smooth
 // with a mouse that reports 1000 times a second.
 //
+// One thing about closing: when you close a tab with the mouse, Firefox keeps every tab as wide as the one
+// you closed until the mouse leaves. Half of a split view is half a tab, so all your tabs would shrink. Not then.
+//
 // Not stretched: pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's already full.
 // If an update changes the parts of Firefox this needs, it does nothing.
 
@@ -27,6 +30,14 @@
   const drag = strip?.tabDragAndDrop;
   const end = document.getElementById('tabbrowser-arrowscrollbox-periphery'); // holds the + button
   const plus = document.getElementById('tabs-newtab-button');
+
+  const lock = strip?._lockTabSizing;
+  if (typeof lock === 'function') {
+    strip._lockTabSizing = function (tab, ...rest) {
+      return tab?.closest('tab-split-view-wrapper') ? undefined : lock.call(this, tab, ...rest);
+    };
+  }
+
   if (!end || !plus || !['_animateTabMove', 'finishAnimateTabMove', 'handle_dragover', 'handle_drop'].every(name => typeof drag?.[name] === 'function')) {
     console.warn('Tab Drag: this Firefox version moves tabs in another way, so the script is off');
     return;

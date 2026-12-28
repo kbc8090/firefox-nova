@@ -1271,8 +1271,7 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	}
 	> .tabbrowser-tab {
 		--tab-min-height: inherit !important;
-		margin: 0 !important;
-		max-width: none !important;
+		margin: 0 !important; /* no max-width here: Firefox only removes a closed tab once that has shrunk */
 		&[fadein]:not([pinned]) {
 			min-width: 0 !important; /* the pair has a smallest size, not each half */
 		}
@@ -1288,6 +1287,13 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 		.tab-close-button {
 			display: flex !important;
 		}
+	}
+	/* Closing one half: the other takes the space right away */
+	&:has(> .tabbrowser-tab:first-child:not([fadein])) {
+		grid-template-columns: 0 1fr !important;
+	}
+	&:has(> .tabbrowser-tab:last-child:not([fadein])) {
+		grid-template-columns: 1fr 0 !important;
 	}
 	/* A tab group's line runs on under the pair */
 	.tab-group-line {
@@ -2512,6 +2518,12 @@ tab-split-view-wrapper[tabdrop-samewindow][hasactivetab] {
 	translate: 1px 0 !important;
 }
 
+
+/* Firefox draws a full-height line at the end of a tab strip that's scrolled. Never while the tabs all fit */
+:is(#tabbrowser-arrowscrollbox, #pinned-tabs-container)[orient="horizontal"]:not([overflowing])::part(overflow-start-indicator),
+:is(#tabbrowser-arrowscrollbox, #pinned-tabs-container)[orient="horizontal"]:not([overflowing])::part(overflow-end-indicator) {
+	visibility: hidden !important;
+}
 
 /* Strip catch-up after closing */
 .closing-tabs-spacer {
