@@ -2354,6 +2354,22 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	will-change: transform;
 }
 
+/* A tab that's dropped over the pinned tabs without being pinned was cut off there while it slid
+   back: the box that holds the tabs hides whatever sticks out of it. This lets it show for as long
+   as a tab is sliding. The box is inside the strip's shadow DOM, where ::part() rules from this file
+   don't apply and a sliding tab can't be seen, so the state is passed in as a variable. A full strip
+   keeps hiding it, or the tabs scrolled off its ends would show. */
+#tabbrowser-arrowscrollbox:not([overflowing]):has(.tabbrowser-tab[tabdrop-samewindow]) {
+	--uc-tab-slide-overflow: visible;
+}
+scrollbox[part="scrollbox"][orient="horizontal"] {
+	overflow: var(--uc-tab-slide-overflow, hidden) !important;
+}
+/* And it stays on top, like while it's being dragged */
+.tabbrowser-tab[tabdrop-samewindow]:is([selected], [multiselected]) {
+	z-index: 3 !important;
+}
+
 /* Drag overshoot into the + button (only when the strip isn't overflowing) */
 #tabbrowser-arrowscrollbox:not([overflowing]) > #tabbrowser-arrowscrollbox-periphery { margin-inline: 27px -27px !important; }
 #tabbrowser-arrowscrollbox:not([overflowing]) > #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button { translate: -27px 0 !important; }
@@ -4107,8 +4123,10 @@ toolbarbutton[part="scrollbutton-down"] {
 	/* Dragged tabs: the pills are see-through, so the tabs they pass over
 	   showed through. Blur what's behind a dragged pill (its own colour is
 	   unchanged: the blur is underneath, the pill's colour is painted on top).
-	   Firefox marks every tab being dragged with [dragtarget]. */
-	#tabbrowser-tabs[movingtab] .tabbrowser-tab[dragtarget] > .tab-stack > .tab-background {
+	   Firefox marks every tab being dragged with [dragtarget], and every tab
+	   that slides into place after the drop with [tabdrop-samewindow]. */
+	#tabbrowser-tabs[movingtab] .tabbrowser-tab[dragtarget] > .tab-stack > .tab-background,
+	.tabbrowser-tab[tabdrop-samewindow] > .tab-stack > .tab-background:is([selected], [multiselected]) {
 		backdrop-filter: blur(8px) !important;
 	}
 
