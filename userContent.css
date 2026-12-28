@@ -659,12 +659,21 @@
 	}
 }
 
-/* The icon beside the title: a gear for Settings, a puzzle piece for add-ons,
-   in the accent colour */
+/* ── Settings and add-ons: size, the icon beside the title, and the box round
+   the list on the left ── */
 @-moz-document url-prefix("about:preferences"), url-prefix("about:settings"), url-prefix("about:addons") {
 	:root {
+		/* How big everything on these pages is: text, icons, buttons and the space
+		   around them. 1 is the size of the other pages, 1.1 is 10% bigger. */
+		--uc-page-zoom: 1.1;
+		--font-size-root: calc(14px * var(--uc-page-zoom)) !important; /* Firefox: 15px. Most gaps follow this */
+		--page-space-block-start: calc(28px * var(--uc-page-zoom)) !important; /* above the title and search field (Firefox: 64px) */
+		--icon-size-small: calc(16px * var(--uc-page-zoom)) !important;
+		--size-item-small: calc(16px * var(--uc-page-zoom)) !important;
+		--size-sidebar: calc(280px * var(--uc-page-zoom)) !important;
 		--uc-page-icon: url("chrome://global/skin/icons/settings.svg");
 	}
+	/* The icon: a gear for Settings, a puzzle piece for add-ons, in the accent */
 	.page-nav-heading-wrapper > .logo {
 		width: calc(22px * var(--uc-page-zoom, 1)) !important;
 		height: calc(22px * var(--uc-page-zoom, 1)) !important;
@@ -675,33 +684,14 @@
 		background: var(--uc-page-accent, var(--color-accent-primary)) !important;
 		mask: var(--uc-page-icon) center / contain no-repeat !important;
 	}
-}
-
-/* ── Settings: spacing, like Edge's settings page ── */
-@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
-	:root {
-		/* How big everything on this page is: text, icons, buttons and the space
-		   around them. 1 is the size of the other pages, 1.1 is 10% bigger. */
-		--uc-page-zoom: 1.1;
-		--icon-size-small: calc(16px * var(--uc-page-zoom)) !important;
-		--size-item-small: calc(16px * var(--uc-page-zoom)) !important;
-		--size-sidebar: calc(280px * var(--uc-page-zoom)) !important;
-		--font-size-root: calc(14px * var(--uc-page-zoom)) !important; /* Firefox: 15px. Most gaps follow this */
-		--page-space-block-start: calc(28px * var(--uc-page-zoom)) !important; /* above the title and search field (Firefox: 64px) */
-		--uc-page-width: calc(720px * var(--uc-page-zoom)); /* the settings column (Firefox: 600px) */
-		--uc-page-gap: calc(20px * var(--uc-page-zoom)); /* between cards */
-		--card-padding: calc(14px * var(--uc-page-zoom)) !important;
-		--card-padding-inline: calc(18px * var(--uc-page-zoom)) !important; /* inside a card, left and right (Firefox: 24px) */
-		--card-padding-block: calc(15px * var(--uc-page-zoom)) !important; /* and top and bottom */
-	}
 	/* The list on the left: in a box like the ones on the right. Only as tall
 	   as the list; in a low window the list scrolls inside it. */
-	#categories {
+	moz-page-nav {
 		--_edge: 12px; /* from the box to the window, and from the box to the list */
 		box-sizing: border-box !important;
 		align-self: start !important;
 		top: var(--_edge) !important;
-		width: auto !important;
+		width: fit-content !important;
 		height: auto !important;
 		max-height: calc(100vh - 2 * var(--_edge)) !important;
 		margin-block: var(--_edge) !important;
@@ -715,6 +705,20 @@
 		@media (min-width: 951px) {
 			width: calc(var(--size-sidebar) - 22px) !important;
 		}
+	}
+	#sidebar { /* add-ons: around the list, would cut off the box's shadow */
+		overflow: visible !important;
+	}
+}
+
+/* ── Settings: spacing, like Edge's settings page ── */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+	:root {
+		--uc-page-width: calc(720px * var(--uc-page-zoom)); /* the settings column (Firefox: 600px) */
+		--uc-page-gap: calc(20px * var(--uc-page-zoom)); /* between cards */
+		--card-padding: calc(14px * var(--uc-page-zoom)) !important;
+		--card-padding-inline: calc(18px * var(--uc-page-zoom)) !important; /* inside a card, left and right (Firefox: 24px) */
+		--card-padding-block: calc(15px * var(--uc-page-zoom)) !important; /* and top and bottom */
 	}
 	/* The gear turns as you move through the list */
 	.page-nav-heading-wrapper > .logo {
@@ -753,16 +757,14 @@
 @-moz-document url-prefix("about:addons") {
 	:root {
 		--uc-page-icon: url("chrome://mozapps/skin/extensions/extension.svg");
-		--font-size-root: 14px !important;
-		--page-space-block-start: 28px !important;
-		--page-main-content-width: 720px !important;
-		--card-padding: 14px !important;
+		--page-main-content-width: calc(720px * var(--uc-page-zoom)) !important;
+		--card-padding: calc(14px * var(--uc-page-zoom)) !important;
 	}
 	/* Search field across the whole column, level with the title, with the
 	   magnifying glass inside it on the left. Firefox's own search button is
 	   still there, invisible, on top of that glass, so it can be clicked. */
 	.main-search {
-		padding-block: 28px calc(11px + var(--uc-page-heading-space)) !important; /* the heading ends up level with the one on Settings */
+		padding-block: var(--page-space-block-start) calc(11px * var(--uc-page-zoom) + var(--uc-page-heading-space)) !important; /* the heading ends up level with the one on Settings */
 	}
 	.search-label {
 		display: none !important;
@@ -795,12 +797,12 @@
 		background-position-x: right var(--space-medium) !important;
 	}
 	.addon.card {
-		margin-bottom: 20px !important;
+		margin-bottom: calc(20px * var(--uc-page-zoom)) !important;
 	}
 	/* Themes: some room under the Light/Dark/Device bar, so the themes scroll
 	   out of sight before they reach it */
 	addon-page-header[type="theme"][current-view="list"] > .sticky-container {
-		padding-bottom: 14px !important;
+		padding-bottom: calc(14px * var(--uc-page-zoom)) !important;
 	}
 }
 

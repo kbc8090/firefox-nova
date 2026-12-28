@@ -19,7 +19,7 @@
 // pages also get their accent bar moved here, because a style sheet can't tell where it came from.
 //
 // The Library (bookmarks, history and downloads) is a window of its own. It and the dialogs (confirm
-// boxes, website prompts, bookmark editors...) get both sets, the window's colours and the
+// boxes, website prompts, bookmark editors, Page Info, "open or save"...) get both sets, the window's colours and the
 // --uc-page-... values, and userChrome.css does the rest.
 (function () {
   'use strict';
@@ -43,7 +43,7 @@
     // own colours), the new tab pages (done separately), developer tools, and the red warning page.
     const LIBRARY = 'chrome://browser/content/places/places.xhtml';
     // Dialogs that are windows of their own when the Library opens them
-    const OWN_WINDOW = /^chrome:\/\/(browser\/content\/places\/bookmarkProperties|global\/content\/commonDialog)\.xhtml$/;
+    const OWN_WINDOW = /^chrome:\/\/(browser\/content\/(places\/bookmarkProperties|pageinfo\/pageInfo)|global\/content\/commonDialog|mozapps\/content\/downloads\/unknownContentType)\.xhtml$/;
     const ABOUT_PAGE = /^about:(?!(blank|srcdoc|reader|newtab|home|privatebrowsing|devtools-toolbox|blocked|mozilla|logo)\b)/;
 
     // ── What the pages get ──────────────────────────────────────────────────
@@ -462,6 +462,7 @@
       colourBoxes();
       if (givesColours()) {
         for (const win of Services.wm.getEnumerator('Places:Organizer')) colourLibrary(win.document);
+        for (const win of Services.wm.getEnumerator('Browser:page-info')) colourDialog(win.document);
       }
       sendNewTab();
     }

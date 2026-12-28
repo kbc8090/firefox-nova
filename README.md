@@ -399,7 +399,7 @@ The window with your bookmarks, history and downloads (Ctrl+Shift+O). Its colors
 
 ### Dialogs
 
-Confirm boxes, website prompts, sign-in boxes, the bookmark dialogs, "Delete browsing data" and the print window. The colors need [Theme Everywhere](#theme-everywhere) here as well.
+Confirm boxes, website prompts, sign-in boxes, the bookmark dialogs, "Delete browsing data", the print window, Page Info and the "open or save this file?" window. The colors need [Theme Everywhere](#theme-everywhere) here as well.
 
 | Helium mode | Chrome mode |
 |---|---|
@@ -407,6 +407,7 @@ Confirm boxes, website prompts, sign-in boxes, the bookmark dialogs, "Delete bro
 
 - **Shape:** 8px corners, a thin outline and a deeper shadow. The main button takes the accent color.
 - **Opening:** they fade in while settling from slightly too big.
+- **Page Info** gets flat icons instead of the old colored ones, and boxes like the ones in Settings.
 
 ### Everything else
 - **Icons:** custom back and forward icons (`Back.svg`, `Forward.svg`). Helium mode uses `back-mac.svg` and `forward-mac.svg` instead, plus `reload-helium.svg` (Brave's reload icon, sized to the same 14px so all three line up).
@@ -557,12 +558,12 @@ All in one `:root` rule at the top of the Helium mode block, in this order.
 
 - **Colors:** Settings, add-ons, `about:config`, `about:support` and the other `about:` pages take the theme's background, text and accent colors, and so do the dialogs that open inside them. This needs [Theme Everywhere](#theme-everywhere).
 - **Shape:** 8px corners instead of Nova's big pills, less padding, and a soft shadow round each box. The general idea comes from Edge's settings page.
-- **List on the left:** in a box of its own on Settings. A short accent bar marks the open page, and slides to the next one you pick.
+- **List on the left:** in a box of its own on Settings and add-ons. A short accent bar marks the open page, and slides to the next one you pick.
 - **Search fields:** match the address bar, and change shape with Helium and Chrome mode.
 - **Checkboxes and radio buttons:** bigger, with a bolder tick.
 - **Tables:** one line between cells instead of two, on pages like `about:support`.
 - **Left alone:** the reader view, developer tools, and the red warning page for dangerous sites.
-- **Sizes:** corner and checkbox sizes are the `--uc-page-…` values at the top of that section. Settings is 10% bigger than the other pages; that's `--uc-page-zoom`, in the part for Settings further down.
+- **Sizes:** corner and checkbox sizes are the `--uc-page-…` values at the top of that section. Settings and add-ons are 10% bigger than the other pages; that's `--uc-page-zoom`, in their own part further down.
 
 ### New tab and private browsing
 
