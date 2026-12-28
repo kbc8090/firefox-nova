@@ -4422,6 +4422,425 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 }
 
+/* ── Menu icons ──
+   Icons in the right-click menus, with "Menu icons" on in the options panel
+   (userChrome.ui-menu-icons). Nearly all are Firefox's own, so there are no
+   files to keep. The ones written out below are from Microsoft's Fluent icons
+   (MIT license, © Microsoft Corporation), a touch bolder to match, plus one
+   drawn for "Add Separator".
+
+   Firefox puts an icon and a checkmark in the same place in front of the text
+   (.menu-icon), but only makes room for it in menus with something checked. The
+   first rule keeps that room in every menu, so the text always starts at the
+   same place. Something checked shows its checkmark instead of an icon.
+
+   To change an icon, change its url(). To drop one, take its name out of the
+   list: the text stays where it is. */
+@media -moz-pref("userChrome.ui-menu-icons") {
+	/* Not in dropdown lists on pages and in dialogs */
+	:not(menulist) > menupopup > :is(menu, menuitem) > .menu-icon {
+		display: revert !important;
+	}
+
+	/* Under a folder's bookmarks: the same padding as they have */
+	.openintabs-menuitem {
+		padding-inline-start: 5px !important;
+	}
+
+	menupopup > :is(menu, menuitem):not([checked]) {
+		&:not(.menu-iconic, .menuitem-iconic, [image]) > .menu-icon {
+			-moz-context-properties: fill, fill-opacity !important;
+			fill: currentColor !important;
+		}
+
+		/* Opening things */
+		&:is(
+			#context-openlinkintab, #context-openlinkincontainertab, #context-openframeintab, #context-viewimage,
+			#context-viewvideo, #context_openANewTab, #toolbar-context-openANewTab, #placesContext_open\:newtab,
+			#syncedTabsOpenSelectedInTab, [data-l10n-id="sidebar-context-menu-open-in-tab"]
+		) > .menu-icon {
+			content: url("chrome://browser/skin/new-tab.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#placesContext_openBookmarkContainer\:tabs, #placesContext_openBookmarkLinks\:tabs,
+			#placesContext_openContainer\:tabs, #placesContext_openLinks\:tabs, #syncedTabsOpenAllInTabs,
+			.openintabs-menuitem:not(.badge-new), [data-l10n-id="places-open-all-bookmarks"],
+			[data-l10n-id="places-open-all-in-tabs"], [data-l10n-id="synced-tabs-context-open-all-in-tabs"]
+		) > .menu-icon {
+			content: url("chrome://browser/skin/open-tabs.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context-openlinkinusercontext-menu, #context_reopenInContainer, #placesContext_open\:newcontainertab,
+			#syncedTabsOpenSelectedInContainerTab, [data-l10n-id="sidebar-context-menu-open-in-container-tab"]
+		) > .menu-icon {
+			content: url("chrome://browser/skin/tab.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context-openlink, #context-openframe, #context_openTabInWindow, #placesContext_open\:newwindow,
+			#syncedTabsOpenSelectedInWindow, #open-tab-group-context-menu_moveToNewWindow,
+			#saved-tab-group-context-menu_openInNewWindow, [data-l10n-id="sidebar-context-menu-open-in-window"]
+		) > .menu-icon {
+			content: url("chrome://browser/skin/window.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context-openlinkprivate, #context-searchselect-private, #placesContext_open\:newprivatewindow,
+			#syncedTabsOpenSelectedInPrivateWindow, [data-l10n-id="sidebar-context-menu-open-in-private-window"]
+		) > .menu-icon {
+			content: url("chrome://browser/skin/privateBrowsing.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context-openlinkinsplitview, #context_moveTabToSplitView, #context_separateSplitView,
+			[data-l10n-id="split-view-menuitem-separate-tabs"]
+		) > .menu-icon {
+			content: url("chrome://browser/skin/split-view-right-16.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-openlinkincurrent, #placesContext_open, #syncedTabsOpenSelected, .downloadUseSystemDefaultMenuItem) > .menu-icon {
+			content: url("chrome://global/skin/icons/open-in-new.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(.downloadOpenReferrerMenuItem) > .menu-icon {
+			content: url("chrome://global/skin/icons/defaultFavicon.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-previewlink) > .menu-icon {
+			content: url("chrome://global/skin/icons/eye.svg") !important;
+			visibility: inherit !important;
+		}
+
+		/* Bookmarks and folders */
+		&:is(
+			#context-bookmarklink, #context-bookmarkframe, #context_bookmarkTab, #context_bookmarkSelectedTabs,
+			#toolbar-context-bookmarkSelectedTab, #toolbar-context-bookmarkSelectedTabs, #placesContext_new\:bookmark,
+			#placesContext_createBookmark, #syncedTabsBookmarkSelected,
+			[data-l10n-id="sidebar-context-menu-bookmark-tab"],
+			[data-l10n-id="sidebar-history-context-menu-bookmark-page"], [data-l10n-id="places-add-bookmark"]
+		) > .menu-icon {
+			content: url("chrome://browser/skin/bookmark-hollow.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#placesContext_new\:folder, #newfolder, #placesContext_showInFolder, .downloadShowMenuItem,
+			[data-l10n-id="places-add-folder-contextmenu"], [data-l10n-id="places-show-in-folder"]
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/folder.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#placesContext_new\:separator, [data-l10n-id="places-add-separator"]) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='context-fill' fill-opacity='context-fill-opacity'%3E%3Crect x='1' y='7.25' width='14' height='1.5' rx='.75'/%3E%3Cpath d='M4.75 2.5h6.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5m0 9.5h6.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5' opacity='.45'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#placesContext_show_bookmark\:info, #placesContext_show\:info, #placesContext_show_folder\:info,
+			#context_editNote, [data-l10n-id="sidebar-bookmarks-context-menu-edit-bookmark"]
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/edit.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#placesContext_sortBy\:name, [data-l10n-id="places-sortby-name"]) > .menu-icon {
+			content: url("chrome://browser/skin/sort.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#toggle_PersonalToolbar) > .menu-icon {
+			content: url("chrome://browser/skin/bookmarks-toolbar.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#placesContext_showAllBookmarks) > .menu-icon {
+			content: url("chrome://browser/skin/library.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#placesContext_deleteHost, [data-l10n-id="sidebar-context-menu-forget-site"]) > .menu-icon {
+			content: url("chrome://browser/skin/forget.svg") !important;
+			visibility: inherit !important;
+		}
+
+		/* Copying, saving and editing */
+		&:is(
+			#context-savelink, #context-saveimage, #context-video-saveimage, #context-savevideo, #context-saveaudio,
+			#context-savepage, #context-saveframe, #context-pdfjs-save-page
+		) > .menu-icon {
+			content: url("chrome://browser/skin/save.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context-copylink, #context-copyimage, #context-copyvideourl, #context-copyaudiourl,
+			#context-copy-link-to-highlight, #context-copy-clean-link-to-highlight, #syncedTabsCopySelected,
+			.downloadCopyLocationMenuItem, [data-l10n-id="sidebar-context-menu-copy-link"]
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/link.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context-undo, #context-redo, #context-pdfjs-undo, #context-pdfjs-redo, #spell-undo-add-to-dictionary,
+			[data-l10n-id="text-action-undo"], [data-l10n-id="text-action-redo"]
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/undo.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-redo, #context-pdfjs-redo, [data-l10n-id="text-action-redo"]) > .menu-icon {
+			transform: scaleX(-1) !important; /* the same arrow, turned around */
+		}
+		&:is(
+			#context-cut, #context-pdfjs-cut, #context-pdfjs-cut-page, #placesContext_cut,
+			[data-l10n-id="text-action-cut"]
+		) > .menu-icon {
+			content: url("chrome://browser/skin/edit-cut.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context-copy, #context-copyemail, #context-copyphone, #context-copyimage-contents, #context-pdfjs-copy,
+			#context-pdfjs-copy-page, #placesContext_copy, [data-l10n-id="text-action-copy"]
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/edit-copy.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context-paste, #context-paste-no-formatting, #context-pdfjs-paste, #placesContext_paste_group,
+			#placesContext_paste, [data-l10n-id="text-action-paste"]
+		) > .menu-icon {
+			content: url("chrome://browser/skin/edit-paste.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#paste-and-go, #paste-and-search) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M5.09 2c.2-.58.76-1 1.41-1h3c.65 0 1.2.42 1.41 1h.59c.83 0 1.5.67 1.5 1.5v2.1q-.48-.24-1-.4V3.5a.5.5 0 0 0-.5-.5h-.59c-.2.58-.76 1-1.41 1h-3a1.5 1.5 0 0 1-1.41-1H4.5a.5.5 0 0 0-.5.5v10c0 .28.22.5.5.5h1.76q.46.58 1.08 1H4.5A1.5 1.5 0 0 1 3 13.5v-10C3 2.67 3.67 2 4.5 2zM6.5 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1zm8.5 8.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0m-2.15.35a.5.5 0 0 0 .15-.35.5.5 0 0 0-.15-.35l-2-2a.5.5 0 0 0-.7.7L11.29 10H8.5a.5.5 0 0 0 0 1h2.8l-1.15 1.15a.5.5 0 0 0 .7.7z'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context-delete, #context-pdfjs-delete, #context-pdfjs-delete-page, #placesContext_deleteBookmark,
+			#placesContext_removeTag, #placesContext_deleteFolder, #placesContext_delete, #placesContext_delete_history,
+			#open-tab-group-context-menu_delete, #saved-tab-group-context-menu_delete, #sidebar-history-clear,
+			.downloadDeleteFileMenuItem, .customize-context-removeExtension,
+			.unified-extensions-context-menu-remove-extension, #sidebar-context-menu-remove-extension,
+			[data-l10n-id="downloads-cmd-clear-list"], [data-l10n-id="downloads-cmd-clear-downloads"],
+			[data-l10n-id="sidebar-bookmarks-context-menu-delete-bookmark"],
+			[data-l10n-id="sidebar-history-context-menu-delete"],
+			[data-l10n-id="sidebar-history-context-menu-delete-page-2"],
+			[data-l10n-id="sidebar-history-context-menu-delete-pages"], [data-l10n-id="text-action-delete"]
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/delete.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context-selectall, #context-pdfjs-select-all, #context_selectAllTabs, #toolbar-context-selectAllTabs,
+			[data-l10n-id="text-action-select-all"]
+		) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M9.85 5.85a.5.5 0 0 0-.7-.7L6.5 7.79 5.35 6.65a.5.5 0 1 0-.7.7l1.5 1.5c.2.2.5.2.7 0zM2 4.5A2.5 2.5 0 0 1 4.5 2h5A2.5 2.5 0 0 1 12 4.5v5A2.5 2.5 0 0 1 9.5 12h-5A2.5 2.5 0 0 1 2 9.5zM4.5 3C3.67 3 3 3.67 3 4.5v5c0 .83.67 1.5 1.5 1.5h5c.83 0 1.5-.67 1.5-1.5v-5c0-.83-.67-1.5-1.5-1.5zM7 14a2.5 2.5 0 0 1-2-1h4.5A3.5 3.5 0 0 0 13 9.5V4c.6.46 1 1.18 1 2v3.5A4.5 4.5 0 0 1 9.5 14z'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#spell-add-to-dictionary, #spell-add-dictionaries, #spell-add-dictionaries-main,
+			[data-l10n-id="user-context-add-container2"]
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/plus.svg") !important;
+			visibility: inherit !important;
+		}
+
+		/* The page */
+		&:is(#context-searchselect, #context-visual-search) > .menu-icon {
+			content: url("chrome://global/skin/icons/search-glass.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-translate-selection) > .menu-icon {
+			content: url("chrome://browser/skin/translations.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-ask-chat, #context_askChat) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M5.47 9.83a.92.92 0 0 0 1.4-.46l.35-1.07A1.7 1.7 0 0 1 8.3 7.22l1.09-.35a.92.92 0 0 0-.04-1.75l-1.07-.35A1.7 1.7 0 0 1 7.2 3.7L6.85 2.6a.9.9 0 0 0-.87-.6q-.3 0-.53.16a1 1 0 0 0-.35.46l-.35 1.09A1.7 1.7 0 0 1 3.7 4.77l-1.08.36a.92.92 0 0 0 0 1.74l1.08.35A1.7 1.7 0 0 1 4.78 8.3l.35 1.08q.1.28.34.45M4 6.26 3.15 6l.87-.28A2.7 2.7 0 0 0 5.7 4l.26-.86.28.87a2.7 2.7 0 0 0 1.72 1.71l.88.27-.86.28a2.7 2.7 0 0 0-1.72 1.72l-.26.85-.28-.86A2.7 2.7 0 0 0 4 6.26m6.52 7.6q.21.14.47.14a.81.81 0 0 0 .76-.55l.25-.76a1.1 1.1 0 0 1 .68-.68l.77-.25a.8.8 0 0 0-.02-1.53l-.77-.25a1.1 1.1 0 0 1-.68-.67l-.25-.78A.8.8 0 0 0 11.1 8a.8.8 0 0 0-.88.54l-.25.77a1.1 1.1 0 0 1-.66.67l-.78.26a.8.8 0 0 0-.38 1.22q.15.21.4.3l.76.25a1.1 1.1 0 0 1 .68.68l.25.77q.09.25.3.4m-.91-2.8L9.44 11l.19-.06a2.1 2.1 0 0 0 1.3-1.32l.05-.18.06.18a2 2 0 0 0 1.32 1.32l.2.06-.18.06a2 2 0 0 0-1.32 1.32l-.06.18-.06-.18a2 2 0 0 0-1.32-1.32'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-take-screenshot) > .menu-icon {
+			content: url("chrome://browser/skin/screenshot.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-imagetext) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='.5 .5 15 15' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M3.5 2C2.67 2 2 2.67 2 3.5v1a.5.5 0 0 1-1 0v-1A2.5 2.5 0 0 1 3.5 1h1a.5.5 0 0 1 0 1zm0 12A1.5 1.5 0 0 1 2 12.5v-1a.5.5 0 0 0-1 0v1A2.5 2.5 0 0 0 3.5 15h1a.5.5 0 0 0 0-1zM14 3.5c0-.83-.67-1.5-1.5-1.5h-1a.5.5 0 0 1 0-1h1A2.5 2.5 0 0 1 15 3.5v1a.5.5 0 0 1-1 0zM12.5 14c.83 0 1.5-.67 1.5-1.5v-1a.5.5 0 0 1 1 0v1a2.5 2.5 0 0 1-2.5 2.5h-1a.5.5 0 0 1 0-1zm-8-6c0-.28.22-.5.5-.5h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5m.5 2a.5.5 0 0 0 0 1h3.5a.5.5 0 0 0 0-1zm-.5-4.5c0-.28.22-.5.5-.5h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-viewimageinfo, #context-viewimagedesc, #context-viewframeinfo) > .menu-icon {
+			content: url("chrome://global/skin/icons/info.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-print-selection, #context-printframe) > .menu-icon {
+			content: url("chrome://global/skin/icons/print.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-setDesktopBackground) > .menu-icon {
+			content: url("chrome://browser/skin/device-desktop.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#fill-login) > .menu-icon {
+			content: url("chrome://browser/skin/login.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-pdfjs-highlight-selection) > .menu-icon {
+			content: url("chrome://global/skin/icons/highlighter-24.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-pdfjs-comment-selection) > .menu-icon {
+			content: url("chrome://global/skin/icons/comment-24.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-viewsource, #context-viewpartialsource-selection, #context-viewframesource) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M10.03 1.32a.5.5 0 0 1 .94.36l-5 13a.5.5 0 0 1-.94-.36zM3.65 4.65a.5.5 0 0 1 .7.7L1.71 8l2.64 2.65a.5.5 0 0 1-.7.7l-3-3a.5.5 0 0 1 0-.7zm8 0c.2-.2.5-.2.7 0l3 3c.2.2.2.5 0 .7l-3 3a.5.5 0 0 1-.7-.7L14.29 8l-2.64-2.65a.5.5 0 0 1 0-.7'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-inspect) > .menu-icon {
+			content: url("chrome://global/skin/icons/developer.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-inspect-a11y) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M6.75 3.25a1.25 1.25 0 1 1 2.5 0 1.25 1.25 0 0 1-2.5 0M8 1a2.25 2.25 0 0 0-2.19 2.77L4.2 3.12a1.6 1.6 0 0 0-2.08.87c-.33.81.06 1.74.87 2.07l2.01.8v2.4l-1.81 3.4a1.6 1.6 0 1 0 2.8 1.5L8 10.39l2 3.77a1.6 1.6 0 0 0 2.81-1.5L11 9.26v-2.4l2-.8c.82-.33 1.21-1.26.88-2.07a1.6 1.6 0 0 0-2.08-.87l-1.61.65A2.26 2.26 0 0 0 8 1M3.05 4.37a.6.6 0 0 1 .77-.33l3.43 1.39a2 2 0 0 0 1.5 0l3.43-1.39a.6.6 0 0 1 .77.33c.13.3-.02.64-.32.76l-2 .81a1 1 0 0 0-.63.93v2.38a1 1 0 0 0 .12.47l1.81 3.41a.6.6 0 0 1-1.04.56l-2-3.77a1 1 0 0 0-1.77 0l-2 3.77a.6.6 0 1 1-1.05-.56l1.81-3.4A1 1 0 0 0 6 9.24V6.87a1 1 0 0 0-.63-.93l-2-.8a.6.6 0 0 1-.32-.77'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-media-play, #context_playTab, #context_playSelectedTabs, .downloadResumeMenuItem) > .menu-icon {
+			content: url("resource://content-accessible/media/play-fill.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-media-pause, .downloadPauseMenuItem) > .menu-icon {
+			content: url("resource://content-accessible/media/pause-fill.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-video-fullscreen) > .menu-icon {
+			content: url("resource://content-accessible/media/fullscreenEnterButton.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context-leave-dom-fullscreen, #toolbar-context-full-screen-exit) > .menu-icon {
+			content: url("resource://content-accessible/media/fullscreenExitButton.svg") !important;
+			visibility: inherit !important;
+		}
+
+		/* Tabs, toolbar and extensions */
+		&:is(
+			#context_reloadTab, #context_reloadSelectedTabs, #context-reloadimage, #context-reloadframe,
+			#toolbar-context-reloadSelectedTab, #toolbar-context-reloadSelectedTabs
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/reload.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_toggleMuteTab, #context_toggleMuteSelectedTabs, #context-media-mute) > .menu-icon {
+			content: url("resource://content-accessible/media/audio-muted.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context_toggleMuteTab[data-l10n-id="tabbrowser-context-unmute-tab"],
+			#context_toggleMuteSelectedTabs[data-l10n-id="tabbrowser-context-unmute-selected-tabs"],
+			#context-media-unmute
+		) > .menu-icon {
+			content: url("resource://content-accessible/media/audio.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context_pinTab, #context_pinSelectedTabs, #context_unpinTab, #context_unpinSelectedTabs,
+			#sidebar-context-menu-unpin-extension, .customize-context-moveToPanel, .customize-context-moveToToolbar
+		) > .menu-icon {
+			content: url("chrome://browser/skin/pin.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_unloadTab) > .menu-icon {
+			content: url("chrome://global/skin/icons/moon.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_duplicateTab, #context_duplicateTabs) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M2 4.5A2.5 2.5 0 0 1 4.5 2h5A2.5 2.5 0 0 1 12 4.5v5A2.5 2.5 0 0 1 9.5 12h-5A2.5 2.5 0 0 1 2 9.5zM4.5 3C3.67 3 3 3.67 3 4.5v5c0 .83.67 1.5 1.5 1.5h5c.83 0 1.5-.67 1.5-1.5V5H6.5A1.5 1.5 0 0 1 5 3.5V3zM6 3v.5c0 .28.22.5.5.5h4.41c-.2-.58-.76-1-1.41-1zm.5 11a2.5 2.5 0 0 1-2-1H10a3 3 0 0 0 3-3V4.5c.6.46 1 1.18 1 2V10a4 4 0 0 1-4 4z'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context_moveTabToNewGroup, #context_moveSplitViewToNewGroup, #context_moveTabToGroup,
+			#context_addTabToGroup
+		) > .menu-icon {
+			content: url("chrome://browser/skin/tabbrowser/tab-groups.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_addNote) > .menu-icon {
+			content: url("chrome://global/skin/icons/tab-notes.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_moveTabOptions, #context_reverseSplitView, [data-l10n-id="split-view-menuitem-reverse-tabs"]) > .menu-icon {
+			content: url("chrome://global/skin/icons/swap-horizontal-20.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_moveToStart) > .menu-icon {
+			content: url("chrome://global/skin/icons/shaft-arrow-left.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_moveToEnd) > .menu-icon {
+			content: url("chrome://global/skin/icons/shaft-arrow-right.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_sendTabToDevice, #context-sendlinktodevice, #context-sendpagetodevice) > .menu-icon {
+			content: url("chrome://browser/skin/send-tab.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_shareSelectedTabs, #open-tab-group-context-menu_share) > .menu-icon {
+			content: url("chrome://browser/skin/share.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			#context_closeTab, #orgClose, .downloadRemoveFromHistoryMenuItem, .customize-context-removeFromToolbar,
+			.customize-context-removeFromPanel, #sidebar-context-menu-close-remote-tab,
+			#sidebar-opentabs-context-close-tab, [data-l10n-id="split-view-menuitem-close-both-tabs"]
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/close.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_closeDuplicateTabs) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M4.65 4.65c.2-.2.5-.2.7 0L7 6.29l1.65-1.64a.5.5 0 1 1 .7.7L7.71 7l1.64 1.65a.5.5 0 1 1-.7.7L7 7.71 5.35 9.35a.5.5 0 1 1-.7-.7L6.29 7 4.65 5.35a.5.5 0 0 1 0-.7M4 2a2 2 0 0 0-2 2v6c0 1.1.9 2 2 2h6a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM3 4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm10-.73c.6.34 1 .99 1 1.73v5.5a3.5 3.5 0 0 1-3.5 3.5H5a2 2 0 0 1-1.73-1h7.23a2.5 2.5 0 0 0 2.5-2.5z'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_closeTabOptions) > .menu-icon {
+			content: url("chrome://global/skin/icons/close-fill.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_undoCloseTab, #toolbar-context-undoCloseTab) > .menu-icon {
+			content: url("chrome://global/skin/icons/arrow-counterclockwise-16.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#syncedTabsRefresh, #syncedTabsRefreshFilter) > .menu-icon {
+			content: url("chrome://browser/skin/sync.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(.viewCustomizeToolbar, #toolbar-context-customize-sidebar, #sidebar-context-menu-customize-sidebar) > .menu-icon {
+			content: url("chrome://browser/skin/customize.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#toolbar-context-toggle-vertical-tabs, #sidebar-context-menu-enable-vertical-tabs) > .menu-icon {
+			content: url("chrome://browser/skin/sidebar-expanded.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#sidebar-context-menu-hide-sidebar) > .menu-icon {
+			content: url("chrome://browser/skin/sidebar-collapsed.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			[data-l10n-id="user-context-manage-containers2"], .customize-context-manageExtension,
+			.unified-extensions-context-menu-manage-extension, #sidebar-context-menu-manage-extension
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/settings.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(
+			.customize-context-reportExtension, .unified-extensions-context-menu-report-extension,
+			#sidebar-context-menu-report-extension
+		) > .menu-icon {
+			content: url("chrome://global/skin/icons/warning.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#unified-extensions-context-menu-move-widget-up) > .menu-icon {
+			content: url("chrome://global/skin/icons/shaft-arrow-up.svg") !important;
+			visibility: inherit !important;
+		}
+		&:is(#unified-extensions-context-menu-move-widget-down) > .menu-icon {
+			content: url("chrome://global/skin/icons/shaft-arrow-down.svg") !important;
+			visibility: inherit !important;
+		}
+	}
+}
+
 /* ── Reduced motion ──
    With "Reduce motion" on (the options panel, Windows' animation setting, or
    ui.prefersReducedMotion = 1) things jump into place instead of moving.
