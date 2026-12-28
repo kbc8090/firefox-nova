@@ -814,12 +814,13 @@
 	}
 	.addon.card {
 		margin-bottom: calc(10px * var(--uc-page-zoom)) !important;
-		transition: opacity 150ms, background-color 150ms !important;
+		transition: opacity 150ms, border-color 150ms !important;
 	}
-	/* Under the mouse: a bit lighter, like the list on the left */
+	/* Under the mouse: the outline takes the accent, and so does the name
+	   (Firefox does that). The glow stays the same: fading it as well looks like
+	   a second box. */
 	addon-card:not([expanded]) > .addon.card:hover {
-		background-color: color-mix(in srgb, var(--uc-page-text, currentColor) 11%, transparent) !important;
-		& .addon-name-link { color: inherit !important; }
+		border-color: color-mix(in srgb, var(--uc-page-accent, var(--color-accent-primary)) 55%, transparent) !important;
 	}
 	/* Themes: some room under the Light/Dark/Device bar, so the themes scroll
 	   out of sight before they reach it */
