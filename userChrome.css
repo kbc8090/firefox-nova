@@ -4874,9 +4874,25 @@ toolbarbutton[part="scrollbutton-down"] {
 	   they get one in front of the text. Rows without an icon keep the room too. */
 	:is(#appMenu-mainView, #PanelUI-history, #PanelUI-bookmarks, #appmenu-moreTools, #PanelUI-helpView)
 		.subviewbutton:not(.subviewbutton-iconic, .bookmark-item, [image], .panel-banner-item, #appMenu-fxa-status2, .toolbaritem-combined-buttons > *),
-	#appMenu-fxa-status2[fxastatus] > #appMenu-fxa-label2 {
+	#appMenu-fxa-status2[fxastatus] > #appMenu-fxa-label2,
+	:is(
+		#trustpanel-clear-cookies-button, #tabGroupEditor_deleteGroup, #trustpanel-privacy-link,
+		#unified-extensions-manage-extensions, #PanelUI-fxa-menu-secure-sync-settings,
+		#PanelUI-fxa-menu-account-signout-button, #PanelUI-fxa-menu-secure-sync-manage-devices,
+		#PanelUI-fxa-menu-all-devices-manage-devices, #PanelUI-fxa-device-view-all-tabs,
+		#PanelUI-fxa-menu-secure-sync-device-missing, #PanelUI-fxa-menu-all-devices-device-missing,
+		#PanelUI-fxa-device-send-current-page, #trustpanel-siteinformation-morelink, #overflowMenu-customize-button,
+		#downloadsHistory, #allTabsMenu-searchTabs, #allTabsMenu-closeDuplicateTabs,
+		#allTabsMenu-containerTabsButton, #allTabsMenu-hiddenTabsButton, #allTabsMenu-viewAllTabs,
+		#tabGroupEditor_addNewTabInGroup, #tabGroupEditor_moveGroupToNewWindow, #tabGroupEditor_shareTabGroup,
+		#tabGroupEditor_copyAllLinks, #tabGroupEditor_createAITab, #tabGroupEditor_saveAndCloseGroup,
+		#tabGroupEditor_ungroupTabs, #tab-groups-list-create-group, #PanelUI-fxa-menu-secure-sync-add-device,
+		#PanelUI-fxa-menu-all-devices-add-device
+	) {
 		&::before {
 			content: "" !important;
+			display: inline-block !important; /* for "New Group", which is a web page button */
+			vertical-align: text-bottom !important;
 			flex: none !important;
 			width: 16px !important;
 			height: 16px !important;
@@ -5031,6 +5047,80 @@ toolbarbutton[part="scrollbutton-down"] {
 		}
 		&#appMenu_aboutName::before {
 			background-image: url("chrome://global/skin/icons/info.svg") !important;
+		}
+
+		/* Site information, account, List all tabs, tab groups, and the button at the bottom of some panels */
+		&:is(#trustpanel-clear-cookies-button, #tabGroupEditor_deleteGroup)::before {
+			background-image: url("chrome://global/skin/icons/delete.svg") !important;
+		}
+		&:is(#trustpanel-privacy-link, #unified-extensions-manage-extensions, #PanelUI-fxa-menu-secure-sync-settings)::before {
+			background-image: url("chrome://global/skin/icons/settings.svg") !important;
+		}
+		&#PanelUI-fxa-menu-account-signout-button::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M4.5 2A2.5 2.5 0 0 0 2 4.5v7A2.5 2.5 0 0 0 4.5 14h6a.5.5 0 0 0 0-1h-6A1.5 1.5 0 0 1 3 11.5v-7C3 3.67 3.67 3 4.5 3h6a.5.5 0 0 0 0-1zm7.35 2.65a.5.5 0 0 0-.7.7l2.14 2.15H6.5a.5.5 0 0 0 0 1h6.8l-2.15 2.15a.5.5 0 0 0 .7.7l3-3a.5.5 0 0 0 0-.7z'/%3E%3C/svg%3E") !important;
+		}
+		&:is(
+			#PanelUI-fxa-menu-secure-sync-manage-devices, #PanelUI-fxa-menu-all-devices-manage-devices,
+			#PanelUI-fxa-device-view-all-tabs
+		)::before {
+			background-image: url("chrome://browser/skin/synced-tabs.svg") !important;
+		}
+		&:is(#PanelUI-fxa-menu-secure-sync-device-missing, #PanelUI-fxa-menu-all-devices-device-missing)::before {
+			background-image: url("chrome://global/skin/icons/help.svg") !important;
+		}
+		&#PanelUI-fxa-device-send-current-page::before {
+			background-image: url("chrome://browser/skin/send-tab.svg") !important;
+		}
+		&#trustpanel-siteinformation-morelink::before {
+			background-image: url("chrome://global/skin/icons/info.svg") !important;
+		}
+		&#overflowMenu-customize-button::before {
+			background-image: url("chrome://browser/skin/customize.svg") !important;
+		}
+		&#downloadsHistory::before {
+			background-image: url("chrome://global/skin/icons/folder.svg") !important;
+		}
+		&#allTabsMenu-searchTabs::before {
+			background-image: url("chrome://browser/skin/search-tabs.svg") !important;
+		}
+		&#allTabsMenu-closeDuplicateTabs::before {
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M4.65 4.65c.2-.2.5-.2.7 0L7 6.29l1.65-1.64a.5.5 0 1 1 .7.7L7.71 7l1.64 1.65a.5.5 0 1 1-.7.7L7 7.71 5.35 9.35a.5.5 0 1 1-.7-.7L6.29 7 4.65 5.35a.5.5 0 0 1 0-.7M4 2a2 2 0 0 0-2 2v6c0 1.1.9 2 2 2h6a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM3 4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm10-.73c.6.34 1 .99 1 1.73v5.5a3.5 3.5 0 0 1-3.5 3.5H5a2 2 0 0 1-1.73-1h7.23a2.5 2.5 0 0 0 2.5-2.5z'/%3E%3C/svg%3E") !important;
+		}
+		&#allTabsMenu-containerTabsButton::before {
+			background-image: url("chrome://browser/skin/tab.svg") !important;
+		}
+		&#allTabsMenu-hiddenTabsButton::before {
+			background-image: url("chrome://global/skin/icons/eye-slash.svg") !important;
+		}
+		&#allTabsMenu-viewAllTabs::before {
+			background-image: url("chrome://browser/skin/firefox-view.svg") !important;
+		}
+		&#tabGroupEditor_addNewTabInGroup::before {
+			background-image: url("chrome://browser/skin/new-tab.svg") !important;
+		}
+		&#tabGroupEditor_moveGroupToNewWindow::before {
+			background-image: url("chrome://browser/skin/window.svg") !important;
+		}
+		&#tabGroupEditor_shareTabGroup::before {
+			background-image: url("chrome://browser/skin/share.svg") !important;
+		}
+		&#tabGroupEditor_copyAllLinks::before {
+			background-image: url("chrome://global/skin/icons/link.svg") !important;
+		}
+		&#tabGroupEditor_createAITab::before {
+			background-image: url("chrome://global/skin/icons/highlights.svg") !important;
+		}
+		&#tabGroupEditor_saveAndCloseGroup::before {
+			background-image: url("chrome://browser/skin/save.svg") !important;
+		}
+		&#tabGroupEditor_ungroupTabs::before {
+			background-image: url("chrome://browser/skin/open-tabs.svg") !important;
+		}
+		&:is(
+			#tab-groups-list-create-group, #PanelUI-fxa-menu-secure-sync-add-device,
+			#PanelUI-fxa-menu-all-devices-add-device
+		)::before {
+			background-image: url("chrome://global/skin/icons/plus.svg") !important;
 		}
 	}
 
