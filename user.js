@@ -335,8 +335,10 @@ user_pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 /** THEME ADJUSTMENTS ***/
 user_pref("widget.non-native-theme.scrollbar.style", 2);
 user_pref("widget.non-native-theme.use-theme-accent", true);
-user_pref("widget.non-native-theme.scrollbar.size.override", 16);
-user_pref("widget.non-native-theme.gtk.scrollbar.thumb-size", 0.78);
+user_pref("widget.non-native-theme.scrollbar.size.override", 15);
+user_pref("widget.non-native-theme.gtk.scrollbar.thumb-size", "0.80");
+user_pref("widget.non-native-theme.gtk.scrollbar.allow-buttons", true);
+user_pref("layout.css.scrollbar-width-thin.disabled", true);
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 user_pref("svg.context-properties.content.enabled", true);
 user_pref("layout.css.color-mix.enabled", true);
@@ -349,6 +351,7 @@ user_pref("browser.privateWindowSeparation.enabled", false); // WINDOWS
 user_pref("ui.prefersReducedMotion", 0);
 user_pref("ui.tooltip.delay_ms", 750);
 user_pref("ui.key.menuAccessKeyFocuses", false);
+user_pref("slider.snapMultiplier", 50);
 
 /** MaterialFox CUSTOM OPTIONS -- Uncomment this section, run firefox, then comment it back out so it doesn't keep these defaults on each launch
 user_pref("userChrome.theme-blurple", false);

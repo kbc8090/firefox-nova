@@ -85,7 +85,8 @@
    the hover tint should run under the border like it did before. */
 @media -moz-pref("browser.nova.enabled") {
 	@media not ((prefers-contrast) or (forced-colors)) {
-		:root[theme-effective-id^="nova-"] #urlbar:not([focused], [open], [popover-open], :hover) > .urlbar-background {
+		:root[theme-effective-id^="nova-"] #urlbar:not([focused], [open], [popover-open], :hover) > .urlbar-background,
+		:root[theme-effective-id^="nova-"] #urlbar[uc-hover-hold]:not([focused], [open], [popover-open]) > .urlbar-background {
 			background-clip: padding-box !important;
 		}
 	}
@@ -328,6 +329,30 @@
   --button-size-icon-small: 20px !important;
   --button-min-height-small: 20px !important;
   --button-border-radius: 6px !important;
+}
+
+/* Preload the tab speaker icons, so the mute button doesn't go blank for a
+   moment the first time you click it. Firefox only loads each icon once a
+   tab first needs it (playing, muted or blocked), and that load takes a
+   frame or two. This keeps all of them loaded from the start: an invisible
+   1px holder in the top-left corner (0.01 opacity, so it's still drawn and
+   the icons are ready to draw), out of the layout and not clickable. */
+#navigator-toolbox::before {
+  content: "" !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0.01 !important;
+  pointer-events: none !important;
+  background-image:
+    url("chrome://browser/skin/tabbrowser/tab-audio-playing-small.svg"),
+    url("chrome://browser/skin/tabbrowser/tab-audio-muted-small.svg"),
+    url("chrome://browser/skin/tabbrowser/tab-audio-blocked-circle-12.svg"),
+    url("chrome://browser/skin/tabbrowser/tab-audio-blocked-small.svg") !important;
+  background-size: 1px 1px !important;
+  background-repeat: no-repeat !important;
 }
 
 @media -moz-pref("browser.nova.enabled") {
@@ -614,8 +639,11 @@ menuitem[disabled] {
 	transition: background-color 180ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 }
 
-/* 2. Main URL bar hover state */
-#urlbar:not([focused]):hover .urlbar-background, 
+/* 2. Main URL bar hover state. [uc-hover-hold]: urlbar-hover.uc.js sets this
+   when you leave the address bar with the mouse still over it (pressing Enter),
+   and clears it when the mouse next moves, so the hover colour doesn't pop in
+   by itself */
+#urlbar:not([focused], [uc-hover-hold]):hover .urlbar-background, 
 #searchbar:hover {
 	background-color: color-mix(in oklab, var(--_uc-tint) 14%, transparent) !important;
 	@media not -moz-pref("browser.nova.enabled") {
@@ -702,7 +730,47 @@ menuitem[disabled] {
    toolbar colour): the tab bar colour instead, matching the Themed New Tab
    page, so new tabs don't flash the toolbar colour first */
 :root {
-    --tabpanel-background-color: var(--lwt-accent-color, var(--toolbox-background-color)) !important;
+    /* --uc-newtab-painted: the new tab page's exact colour, from theme-everywhere.uc.js */
+    --tabpanel-background-color: var(--uc-newtab-painted, var(--lwt-accent-color, var(--toolbox-background-color))) !important;
+}
+
+/* =========================================================
+   THEME EVERYWHERE (used by theme-everywhere.uc.js)
+   =========================================================
+   The script gives the sidebars, dialogs and new tab page the window's theme
+   attributes and colours, and marks each page with [uc-theme]. The rest of
+   this file then works there like it does in the window. This section holds
+   what those pages need on top. Without the script, nothing here applies. */
+
+/* New tab page: the tab strip's colour, or its gradient on the default theme
+   and the Nova colour themes. userContent.css paints it. */
+:root {
+	--uc-newtab-color: var(--lwt-accent-color, var(--toolbox-background-color));
+	--uc-newtab-tint: transparent;   /* laid over the colour */
+	--uc-newtab-image: none;         /* drawn on top of both */
+	--uc-newtab-text: var(--lwt-text-color, var(--toolbox-text-color));
+	--uc-newtab-card: color-mix(in srgb, var(--uc-newtab-text) 8%, transparent); /* search box, tiles */
+}
+:root:is([theme-in-app], [theme-effective-id^="nova-"]) {
+	--uc-newtab-image: var(--toolbox-background-image);
+	/* Helium mode darkens the gradient: the same here */
+	@media -moz-pref("userChrome.ui-helium-mode") {
+		--uc-newtab-image:
+			linear-gradient(light-dark(transparent, rgb(0 0 0 / var(--_uc-he-dim))), light-dark(transparent, rgb(0 0 0 / var(--_uc-he-dim)))),
+			var(--toolbox-background-image);
+	}
+}
+/* Helium's vibrant variant blends the toolbars toward the nav bar colour */
+@media -moz-pref("userChrome.ui-helium-mode") and -moz-pref("userChrome.ui-helium-mode-vibrant") {
+	:root[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) {
+		--uc-newtab-tint: color-mix(in srgb, var(--toolbar-background-color) var(--uc-he-bg-blend), transparent);
+	}
+}
+
+/* Right-click menus in the sidebars and dialogs: on the same light/dark side
+   as the window's own menus (their colours come from the normal menu rules) */
+:root[uc-theme] menupopup {
+	color-scheme: var(--uc-menu-scheme) !important;
 }
 
 /* =========================================================
@@ -1549,9 +1617,7 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	   `border: 1px solid var(--panel-border-color)`, so we feed it a two-layer ring through the variables. */
 	@media not ((prefers-contrast) or (-moz-native-theme)) {
 		  :root:is([theme-in-app], :not([lwtheme])) menupopup, :root:is([theme-in-app], :not([lwtheme])) panel {
-			/* The sidebar colour too: add-on sidebars have their own copy of the
-			   context menu, in a document without the toolbox or tab colours */
-			--_menu-base: var(--toolbox-bgcolor, var(--lwt-accent-color, var(--sidebar-background-color, Menu)));
+			--_menu-base: var(--toolbox-bgcolor, var(--lwt-accent-color, Menu));
 			--_menu-lead: color-mix(in srgb, var(--toolbox-background-gradient-leading, var(--tab-border-color-selected-leading,
 			var(--_menu-base))) 56%, black);
 			--_menu-trail: color-mix(in srgb, var(--toolbox-background-gradient-trailing, var(--tab-border-color-selected-trailing, var(--_menu-base))) 66%, black);
@@ -2052,81 +2118,26 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	border-start-end-radius: 8px !important;
 }
 
-/* Their search fields, made to match the address bar like the find bar and
-   bookmark editor: 28px tall, 8px corners, a 1px border, the address bar's
-   hover tint fading in over 180ms, its 2px focus ring, and the tall
-   selection. Helium mode swaps in its own colours (at the end of this block).
-   These panels are separate pages, which don't get the theme's address-bar
-   colours (Firefox only passes the sidebar's own colours to them), so the
-   field is see-through over the sidebar colour and the border is the
-   sidebar text colour at 18%.
-   Placeholder text: the address bar's dimmed "off" colour (the grey of the
-   path after the domain), which is the text colour at about 55%. In Helium
-   mode the text colour is first moved toward white like the Classic themes'
-   address bar text (--uc-he-field-whiten). The magnifying glass is the
-   sidebar text colour.
-   Firefox's own magnifying glass here has its grey baked into the file, so
-   it can't be recoloured; it's swapped for Firefox's other one
-   (search-glass.svg), which takes a colour.
+/* Their search fields: the address bar, 1 to 1. Same background, hover,
+   border, 2px focus ring, text colour, 28px height, 8px corners and tall
+   selection. theme-everywhere.uc.js gives these pages the address bar's own
+   colours, so there's nothing to work out here. The selected text needs no
+   rule at all: the one for every text field (near the top of the file, and
+   its Helium version) now gives the same colours here too.
+   Placeholder text is the field's text at 55%; the magnifying glass is the
+   sidebar text colour. Firefox's own magnifying glass here has its grey baked
+   into the file, so it's swapped for its other one (search-glass.svg), which
+   takes a colour.
    The field is the <input> inside Firefox's moz-input-search element. */
 @-moz-document url("chrome://browser/content/places/bookmarksSidebar.xhtml"),
                url("chrome://browser/content/places/historySidebar.xhtml"),
                url("chrome://browser/content/sidebar/sidebar-history.html"),
                url("chrome://browser/content/sidebar/sidebar-bookmarks.html") {
-	/* Search field outline and selected text.
-	   Main source: the theme's sidebar selected-row colour, made solid and
-	   lightened a touch (--uc-sb-hl-lift, OKLCH lightness added; the
-	   selection gets a bit more, --uc-sb-hl-sel-lift).
-	   Themes without a selected-row colour: rebuilt from the first colour
-	   the theme does set - sidebar background, then sidebar text - or
-	   Firefox's focus colour if none (recipe in the rule below). Firefox's
-	   own default sidebar colour is a near-grey with a hint of purple, so
-	   it's skipped unless the theme set it. */
-	:root {
-		--uc-sb-base: var(--focus-outline-color);
-		--uc-sb-hl-lift: 0.32;
-		--uc-sb-hl-sel-lift: 0.32;
-	}
-	:root[lwt-sidebar] {
-		--uc-sb-base: var(--sidebar-text-color);
-	}
-	:root[style*="--sidebar-background-color:"] {
-		--uc-sb-base: var(--sidebar-background-color);
-	}
-	:root[lwt-sidebar-highlight] {
-		--uc-sb-hl: rgb(from var(--lwt-sidebar-highlight-background-color) r g b / 1);
-		/* Capped at the address bar's own lightness (ring 0.755, selection
-		   0.79, measured), so an already-light highlight - like HeliumFox
-		   Colors' accent - isn't lifted to white. Colour: the ring keeps
-		   Helium's accent strength (--uc-he-accent-chroma), the selection a
-		   little less, like the address bar's. */
-		--uc-sb-ring-hl: oklch(from var(--uc-sb-hl) min(calc(l + var(--uc-sb-hl-lift)), 0.755) calc(c * var(--uc-he-accent-chroma, 1)) h);
-		--uc-sb-sel-hl: oklch(from var(--uc-sb-hl) min(calc(l + var(--uc-sb-hl-sel-lift)), 0.79) calc(c * 0.75) h);
-		--uc-sb-sel-text-hl: oklch(from var(--uc-sb-hl) 0.25 min(calc(c * 0.6), 0.06) h);
-	}
 	#input[type="search"] {
-		--uc-sb-field: transparent;
+		--uc-sb-field: var(--toolbar-field-background-color, transparent);
 		--uc-sb-hover: color-mix(in oklab, var(--_uc-tint) 14%, transparent);
-		/* Focus ring and selected text when the theme has no selected-row
-		   colour: rebuilt in OKLCH from --uc-sb-base (picked above), keeping
-		   its hue and setting lightness and colour strength. Values measured
-		   from a green theme's address bar (sidebar #003500, outline
-		   #509A50, selection #70A973).
-		   -l: lightness (0-1)
-		   -c: colour strength vs the base colour (1 = same)
-		   -cap: most colour allowed, so a bright base can't get garish */
-		--uc-sb-ring-l: 0.62;
-		--uc-sb-ring-c: 1.35;
-		--uc-sb-ring-cap: 0.14;
-		--uc-sb-sel-l: 0.68;
-		--uc-sb-sel-c: 1;
-		--uc-sb-sel-cap: 0.1;
-		--uc-sb-ring: var(--uc-sb-ring-hl, oklch(from rgb(from var(--uc-sb-base) r g b / 1) var(--uc-sb-ring-l) min(calc(c * var(--uc-sb-ring-c)), var(--uc-sb-ring-cap)) h));
-		--uc-sb-sel: var(--uc-sb-sel-hl, oklch(from rgb(from var(--uc-sb-base) r g b / 1) var(--uc-sb-sel-l) min(calc(c * var(--uc-sb-sel-c)), var(--uc-sb-sel-cap)) h));
-		--uc-sb-sel-text: var(--uc-sb-sel-text-hl, oklch(from rgb(from var(--uc-sb-base) r g b / 1) 0.25 min(calc(c * 0.6), 0.06) h));
-		--uc-sb-text: currentColor;
-		/* (the placeholder's currentColor is already the field's text colour) */
-		--uc-sb-off: color-mix(in srgb, currentColor 55%, transparent);
+		--uc-sb-ring: var(--toolbar-field-border-color-focus, var(--focus-outline-color));
+		--uc-sb-line: var(--chrome-content-separator-color);
 		/* Size like the address bar: 28px tall, its text size (1.15em, as
 		   Firefox sets it on Windows) and its tall selection font, no padding
 		   above or below (it would clip the tall selection), and a line
@@ -2142,13 +2153,10 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 		/* No end padding (Firefox: 2px), so the clear button sits 2px from
 		   the field's edge like the address bar's star button (was 4px) */
 		padding-inline-end: 0 !important;
-		border: 1px solid color-mix(in srgb, currentColor 18%, transparent) !important;
+		border: 1px solid var(--uc-sb-line) !important;
 		border-radius: 8px !important;
 		background-color: var(--uc-sb-field) !important;
-		/* Typed text: the sidebar text colour; in Helium mode moved toward
-		   white like the address bar's (--uc-he-field-whiten / -vibrant) */
-		color: var(--uc-sb-text) !important;
-		/* Magnifying glass: the sidebar text colour (not moved toward white) */
+		color: var(--toolbar-field-text-color, currentColor) !important;
 		fill: var(--sidebar-text-color, currentColor) !important;
 		outline: 2px solid transparent !important;
 		outline-offset: -1px !important;
@@ -2157,12 +2165,8 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	#input[type="search"].with-icon {
 		background-image: url("chrome://global/skin/icons/search-glass.svg") !important;
 	}
-	#input[type="search"]::selection {
-		background-color: var(--uc-sb-sel) !important;
-		color: var(--uc-sb-sel-text) !important;
-	}
 	#input[type="search"]::placeholder {
-		color: var(--uc-sb-off) !important;
+		color: color-mix(in srgb, currentColor 55%, transparent) !important;
 		opacity: 1 !important;
 	}
 	#input[type="search"]:not(:focus):hover {
@@ -2171,19 +2175,19 @@ tab-group:has(> :last-of-type:is(:hover,[selected],[multiselected],[hasactivetab
 	#input[type="search"]:focus {
 		border-color: transparent !important;
 		outline-color: var(--uc-sb-ring) !important;
-		background-color: var(--uc-sb-field) !important;
 	}
-	/* Helium mode: like Helium's address bar, the lift with no border, its
-	   hover and the softened focus ring */
+	/* Chrome and Helium modes: no border, like their address bars */
+	@media -moz-pref("userChrome.ui-chrome-mode"), -moz-pref("userChrome.ui-helium-mode") {
+		#input[type="search"] {
+			--uc-sb-line: transparent;
+		}
+	}
+	/* Helium mode: its own hover and softened focus ring (its background is
+	   already in the address bar colour above) */
 	@media -moz-pref("userChrome.ui-helium-mode") {
 		#input[type="search"] {
-			--uc-sb-field: var(--uc-he-raised);
 			--uc-sb-hover: var(--uc-he-field-hovered);
-			--uc-sb-text: color-mix(in srgb, currentColor, white var(--uc-he-field-whiten));
-			border-color: transparent !important;
-			@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
-				--uc-sb-text: color-mix(in srgb, currentColor, white var(--uc-he-field-whiten-vibrant));
-			}
+			--uc-sb-ring: var(--uc-he-accent);
 		}
 	}
 }
@@ -2316,19 +2320,6 @@ toolbarbutton[part="scrollbutton-down"] {
 
 .titlebar-spacer[type="pre-tabs"] {
 	display: none !important;
-}
-
-/* Right-click menus in the Bookmarks sidebar and add-on sidebars (like
-   HeliumFox Colors). Both have their own copy of the menus, in pages
-   that get none of the theme's background colours, so they can't match
-   the browser's menus. Instead both get the same plain look: Firefox's
-   own default sidebar colour (white, or near-black on dark themes), so
-   the two at least match each other. */
-@-moz-document url("chrome://browser/content/places/bookmarksSidebar.xhtml"),
-               url("chrome://browser/content/webext-panels.xhtml") {
-	:root:root:root menupopup {
-		--panel-background-color: light-dark(white, rgb(28, 27, 34)) !important;
-	}
 }
 
 /* --------------------------------------------- Downloads/History/Bookmarks Window ----------------------------------------------- */
@@ -2666,13 +2657,16 @@ toolbarbutton[part="scrollbutton-down"] {
 		--urlbar-border-radius: calc(var(--urlbar-height) / 2) !important;
 		border-color: transparent !important;
 	}
-	/* Tall selection grown with the bar: 1px more above and below the text,
-	   so it keeps the same gap to the bar's edges as at 28px */
+	/* Tall selection: the same height as outside chrome mode (111% / 41%),
+	   so it leaves a slightly bigger gap to the taller bar's edges, like
+	   Chrome. Each 7.2% is 1px at the address bar's text size (13.8px);
+	   118.2% / 48.2% = 1px more above and below, to fill the bar the same
+	   way as at 28px */
 	@font-face {
 		font-family: "ChromeUrlbarTallSelection";
 		src: local("Segoe UI");
-		ascent-override: 118.2%;
-		descent-override: 48.2%;
+		ascent-override: 111%;
+		descent-override: 41%;
 		line-gap-override: 0%;
 	}
 	#urlbar-input {
@@ -3413,7 +3407,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	#navigator-toolbox #urlbar[focused]:not([popover-open], [open]) > .urlbar-background {
 		background-color: var(--uc-he-raised) !important;
 	}
-	#urlbar:not([focused], [open], [popover-open]):hover > .urlbar-background,
+	#urlbar:not([focused], [open], [popover-open], [uc-hover-hold]):hover > .urlbar-background,
 	#searchbar:not(:focus-within):hover {
 		background-color: var(--uc-he-field-hovered) !important;
 	}
@@ -3519,5 +3513,78 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 	.browserContainer > findbar {
 		--uc-find-accent: var(--uc-he-accent);
+	}
+}
+
+/* =========================================================
+   EDGE-STYLE PAGE FRAME (userChrome.ui-rounded-corners)
+   =========================================================
+   The page sits in a rounded frame, measured from Edge itself: a 3px gap on
+   the left, right and bottom in the nav bar's colour, a 1px line around the
+   page and 8px corners. Use it with margin-scrollbar.uc.js, which lets you
+   grab the scrollbar and wheel-scroll from the gap. The script has no toggle
+   of its own: with this off there is no gap, so it does nothing.
+   Off in fullscreen and in popup windows. Split view keeps Firefox's own
+   frames around each page. */
+@media -moz-pref("userChrome.ui-rounded-corners") {
+	:root:not([inFullscreen], [inDOMFullscreen], [mini-window], [chromehidden~="toolbar"]) {
+		/* Settings (Edge's values) */
+		--uc-frame-gap: 3px;
+		--uc-frame-radius: 8px;
+
+		/* The colour of the gap: the same layer the nav bar puts over the
+		   window's own background, so gradients line up too */
+		--uc-frame-layer: var(--toolbar-background-color);
+		--uc-frame-line: var(--chrome-content-separator-color);
+
+		/* Helium mode: the toolbars are see-through, so the gap gets the same
+		   darkening (or vibrant blend) as the toolbar area, and the same line */
+		@media -moz-pref("userChrome.ui-helium-mode") {
+			--uc-frame-layer: transparent;
+			--uc-frame-line: color-mix(in srgb, var(--toolbar-color, var(--toolbar-text-color, currentColor)) var(--uc-he-separator), transparent);
+
+			&:is([theme-in-app], [theme-effective-id^="nova-"]) {
+				--uc-frame-layer: light-dark(transparent, rgb(0 0 0 / var(--_uc-he-dim)));
+			}
+			@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
+				&[lwtheme]:not([theme-in-app], [theme-effective-id^="nova-"]) {
+					--uc-frame-layer: color-mix(in srgb, var(--toolbar-background-color) var(--uc-he-bg-blend), transparent);
+				}
+			}
+		}
+
+		& #browser {
+			background-color: var(--uc-frame-layer) !important;
+		}
+		/* These would cover the gap with their own colours */
+		& #tabbrowser-tabpanels,
+		& #tabbrowser-tabpanels > :not(.split-view-panel) .browserContainer {
+			background: transparent !important;
+		}
+		& #tabbrowser-tabpanels > :not(.split-view-panel) .browserContainer {
+			border: none !important;
+			border-radius: 0 !important;
+		}
+
+		/* The straight line under the toolbars: the frame's own line replaces it */
+		& #navigator-toolbox::after {
+			display: none !important;
+		}
+
+		/* The page: 1px for the line, plus the gap everywhere but the top */
+		& #tabbrowser-tabpanels > :not(.split-view-panel) .browserStack {
+			margin: 1px calc(var(--uc-frame-gap) + 1px) calc(var(--uc-frame-gap) + 1px) !important;
+			border-radius: var(--uc-frame-radius) !important;
+			box-shadow: 0 0 0 1px var(--uc-frame-line) !important;
+			overflow: clip !important;
+			/* what shows until the page has painted (was on .browserContainer) */
+			background: var(--tabpanel-background-color) !important;
+		}
+
+		/* Find bar: keep its distance from the page's edges, not the window's */
+		& #tabbrowser-tabpanels > :not(.split-view-panel) .browserContainer > findbar {
+			top: 2px !important;
+			right: calc(18px + var(--uc-frame-gap) + 1px) !important;
+		}
 	}
 }

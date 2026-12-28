@@ -1,18 +1,44 @@
-@-moz-document url("about:blank"), url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
-    html, body {
-        /* Strip the background completely */
-        background-color: var(--color-violet-desaturated-80) !important; 
-    }	
+/* Tells HeliumFox Colors when chrome mode is on (and Helium mode is off) */
+@-moz-document url-prefix("moz-extension://") {
+  @media -moz-pref("userChrome.ui-chrome-mode") {
+    @media not -moz-pref("userChrome.ui-helium-mode") {
+      #heliumfox-style-probe {
+        width: 2px !important;
+      }
+    }
+  }
 }
 
 @-moz-document url("about:newtab"), url("about:home") {
+  /* Customize button: always shown at 75%, full on hover, and smaller */
   .personalizeButtonWrapper {
-    opacity: 0 !important;
+    opacity: 0.60 !important;
     transition: opacity 0.2s ease !important;
   }
-
   .personalizeButtonWrapper:is(:hover, :focus-within) {
     opacity: 1 !important;
+  }
+  .open-customization-button {
+    --button-min-height: 26px !important;
+    --button-padding: 0 10px !important;
+    --button-font-size: 12px !important;
+  }
+
+  /* With HeliumFox Colors on (any theme that sets new tab colours): the
+     button in the theme's colours instead of Firefox's purple */
+  :root[lwt-newtab] .open-customization-button {
+    --button-background-color-primary: var(--newtab-background-color-secondary) !important;
+    --button-background-color-primary-hover: color-mix(in srgb, var(--newtab-background-color-secondary), var(--newtab-text-primary-color) 12%) !important;
+    --button-background-color-primary-active: color-mix(in srgb, var(--newtab-background-color-secondary), var(--newtab-text-primary-color) 20%) !important;
+    --button-background-color-primary-selected: var(--button-background-color-primary-active) !important;
+    --button-text-color-primary: var(--newtab-text-primary-color) !important;
+    --button-text-color-primary-hover: var(--newtab-text-primary-color) !important;
+    --button-text-color-primary-active: var(--newtab-text-primary-color) !important;
+    --button-text-color-primary-selected: var(--newtab-text-primary-color) !important;
+    --button-border-color-primary: transparent !important;
+    --button-border-color-primary-hover: transparent !important;
+    --button-border-color-primary-active: transparent !important;
+    --button-border-color-primary-selected: transparent !important;
   }
 
   .wallpaper-attribution {
@@ -61,4 +87,16 @@
         margin: 0 !important;
         padding: 0 !important;
     }
+}
+
+/* New tab page, home page and private tabs in the theme's colours
+   (needs theme-everywhere.uc.js; without it this does nothing and the rules
+   above still apply). Your wallpaper, if you've set one, still shows on top. */
+@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+	:root[uc-theme] {
+		background: var(--uc-newtab-image) center / cover no-repeat fixed, var(--uc-newtab-color) !important;
+	}
+	:root[uc-theme] body {
+		background-color: transparent !important;
+	}
 }
