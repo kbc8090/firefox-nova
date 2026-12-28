@@ -2679,7 +2679,7 @@ toolbarbutton[part="scrollbutton-down"] {
 			list-style-image: none !important;
 		}
 		#placeContent treechildren::-moz-tree-image(title) {
-			margin-inline-end: 5px !important;
+			margin-inline-end: 7px !important;
 		}
 		/* Text: the name in full, the other columns toned down */
 		treechildren::-moz-tree-cell-text,
