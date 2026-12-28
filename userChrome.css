@@ -2962,19 +2962,27 @@ toolbarbutton[part="scrollbutton-down"] {
 		background-color: var(--color-accent-primary-hover) !important;
 	}
 	radio > .radio-check {
-		margin-inline-end: 4px !important;
+		width: 16px !important;
+		height: 16px !important;
+		min-width: 16px !important;
+		min-height: 16px !important;
+		margin-inline: 1px 5px !important; /* centred over the 18px checkboxes */
 		border-radius: 50% !important;
 	}
 	radio:not([disabled]):hover > .radio-check {
 		border-color: color-mix(in srgb, var(--_text) 75%, transparent) !important;
 		background-color: color-mix(in srgb, var(--_text) 14%, transparent) !important;
 	}
+	/* Tight ring: Firefox puts the focus on these right as the window opens */
+	radiogroup:focus-visible radio[focused] > .radio-check {
+		outline: 1px solid var(--uc-page-ring) !important;
+		outline-offset: 1px !important;
+	}
 	radio[selected] > .radio-check {
 		border: 5px solid var(--uc-page-accent) !important;
 		background: var(--_on-accent) !important;
 	}
 	input[type="checkbox"]:focus-visible,
-	radiogroup:focus-visible > radio[focused] > .radio-check,
 	checkbox:focus-visible > .checkbox-check {
 		outline: 2px solid var(--uc-page-ring) !important;
 		outline-offset: 2px !important;
