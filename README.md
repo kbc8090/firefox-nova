@@ -248,6 +248,7 @@ The script only hands over the colors. The look itself is in `userChrome.css` an
 Going from one site to another can flash the window's color for a moment before the new page draws. This keeps a picture of the old page on screen until the new one is ready.
 
 - It covers the pages Firefox can't already do this for.
+- Links that open in a new tab are left alone.
 - The picture stays in memory and is thrown away once the new page has drawn.
 - If a video is showing, the page draws the picture itself instead of the screen being copied. Copying made the video change size and color for a moment.
 - **On very heavy pages** a quick click on a link can register slightly later, because the picture is taken as you press. If links feel slow, turn this one off first.

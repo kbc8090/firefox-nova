@@ -27,15 +27,13 @@
 // the page up a few, and it then takes the video for a new one. A canvas that only shows a finished
 // image ("bitmaprenderer") goes in as a plain picture and leaves the layers alone.
 //
-// A link that opens in a new tab has the same gap, as the new tab starts out empty. The picture of
-// the page you clicked on moves over to the new tab to cover it.
+// Links that open in a new tab are left alone.
 
 (function () {
   'use strict';
 
   const AFTER_PRESS = 3000;  // ms: a press on a link that never led to a load
   const LOADING = 30000;     // ms: longest wait for a site to answer, then for its page to draw
-  const NEW_TAB = 3000;      // ms: the same for a new tab, where the old page would look out of place
   const DRAWN = 100;         // ms: after the new page has drawn, to be sure it's on screen
   const FRESH = 700;         // ms: a picture this new doesn't need taking again
 
@@ -193,34 +191,21 @@
   }
 
   // ── When to take one ────────────────────────────────────────────────────
-  let pressed = null; // the last press on a link: which tab, and when
-
-  // Is this press on a web link in the page?
-  function onLink() {
-    const link = window.XULBrowserWindow?.overLink; // the address in the corner
-    if (!link) return false;
-    return !!URL.parse(/^[a-z-]+:/i.test(link) && !/^[^/]+:\d/.test(link) ? link : `https://${link}`)?.host;
+  function takeEarly(browser) {
+    const page = visiblePage(browser);
+    if (!page) return;
+    takePicture(browser, page, { early: true }).catch(() => {});
+    removeIn(browser, AFTER_PRESS);
   }
 
-  // ...or on something in the toolbars that loads a page: a bookmark, Back or Forward
-  const onLoader = target =>
-    !!target.closest?.('#back-button, #forward-button') ||
-    /^https?:/.test(target.closest?.('toolbarbutton, menuitem')?._placesNode?.uri);
-
+  // A press on something in the toolbars that loads a page in this tab: a bookmark, Back or Forward.
+  // Presses on links are reported by the page, see below.
   function onPress(e) {
-    pressed = null;
-    if (e.button > 1) return; // left or middle button
-    const inPage = visiblePage(e.target);
-    if (!(inPage ? onLink() : onLoader(e.target))) return;
-    const browser = inPage ? e.target : gBrowser.selectedBrowser, page = inPage || visiblePage(browser);
-    if (!page) return;
-    if (inPage) pressed = { browser, time: performance.now() };
-    // Let Firefox pass the press on to the page first
-    setTimeout(() => {
-      if (pageOf(browser) !== page) return;
-      takePicture(browser, page, { early: true }).catch(() => {});
-      removeIn(browser, AFTER_PRESS);
-    });
+    if (e.button || e.ctrlKey || e.shiftKey || e.metaKey) return; // those open a new tab or window
+    if (e.target.closest?.('#back-button, #forward-button') ||
+        /^https?:/.test(e.target.closest?.('toolbarbutton, menuitem')?._placesNode?.uri)) {
+      setTimeout(takeEarly, 0, gBrowser.selectedBrowser); // let the button react first
+    }
   }
 
   function onRequest(channel) {
@@ -236,21 +221,6 @@
       if (page.documentPrincipal.siteOriginNoSuffix !== next.siteOriginNoSuffix) takePicture(browser, page).catch(() => {});
       if (pictures.get(browser)?.page === page) removeIn(browser, LOADING);
     } catch (e) {}
-  }
-
-  // A tab that a link has just opened: the picture goes with it
-  function onTabSelect(e) {
-    const from = pressed?.browser, recent = pressed && performance.now() - pressed.time < 1500;
-    pressed = null;
-    const tab = e.target, browser = tab.linkedBrowser, p = pictures.get(from);
-    if (!recent || !p?.canvas || p.gone || visiblePage(browser)) return;
-    // Firefox notes which tab a link came from; tabs you open yourself have none
-    if (tab.openerTab?.linkedBrowser !== from || e.detail?.previousTab !== tab.openerTab) return;
-    const { canvas, page } = p;
-    p.canvas = null;
-    remove(from);
-    show(browser, { canvas, page, gone: true });
-    removeIn(browser, NEW_TAB);
   }
 
   // ── What the page tells us ──────────────────────────────────────────────
@@ -275,6 +245,17 @@
     addEventListener('scroll', moved, { capture: true, passive: true });
     addEventListener('mozvisualresize', moved, { capture: true, mozSystemGroup: true });
     addEventListener('mozvisualscroll', moved, { capture: true, mozSystemGroup: true });
+
+    // A press on a web link that opens in this tab
+    addEventListener('mousedown', e => {
+      if (e.button || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+      let link = e.composedTarget;
+      while (link && !link.matches?.('a[*|href], area[href]')) link = link.parentNode ?? link.host;
+      if (!link) return;
+      const target = link.getAttribute('target') || link.ownerDocument.querySelector('base[target]')?.target || '_self';
+      const url = link.href?.baseVal ?? link.href;
+      if (/^_(self|top|parent)$/i.test(target) && URL.parse(url, link.baseURI)?.host) sendAsyncMessage('PageHold:Press');
+    }, true);
 
     // Firefox's own event for every video that's put in the page
     let videos = [];
@@ -333,10 +314,10 @@
   }
 
   window.addEventListener('mousedown', onPress, true);
-  window.addEventListener('TabSelect', onTabSelect);
   window.addEventListener('WillChangeBrowserRemoteness', onSwap);
   window.addEventListener('TabClose', e => remove(e.target.linkedBrowser));
   Services.obs.addObserver(onRequest, 'http-on-modify-request');
+  window.messageManager.addMessageListener('PageHold:Press', ({ target }) => takeEarly(target));
   window.messageManager.addMessageListener('PageHold:Moved', onMoved);
   window.messageManager.addMessageListener('PageHold:Drawn', onDrawn);
   window.messageManager.addMessageListener('PageHold:HasVideo', onHasVideo);
