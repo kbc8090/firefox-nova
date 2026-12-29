@@ -225,7 +225,8 @@ Firefox only completes addresses that *start* with what you typed. This also loo
 - **It learns:** pick a page from the list once, and from then on those letters go to that page. The only exception: a word from the middle of a page's name never beats a site that starts with what you typed.
 - **A bookmark goes before the pages inside it,** even ones you picked before. With `reddit.com/r/browsers` bookmarked, `browsers` takes you there and not to an old thread in it.
 - **A slash ends the word:** if `firefox` completes to `reddit.com/r/FirefoxCSS`, type `firefox/` for `reddit.com/r/firefox`. If several pages fit (`firefox.com`, say), the one you use most wins, until you pick another.
-- **To search instead,** press Backspace or Space before Enter, or go down one row.
+- **Bookmarks before the search:** if another bookmark fits what you typed, it's the second row, one Tab away. The search row comes right after it.
+- **To search instead,** press Backspace or Space before Enter, or go down to the search row.
 - **To get rid of one,** delete its completion three times in a row and Firefox leaves that site's pages alone for two days. That's Firefox's own rule, and needs `browser.urlbar.autoFill.adaptiveHistory.enabled` on.
 - **A site's own name** still means its front page, unless you picked another page for it.
 - **To make it pickier,** change `MIN_CHARS` or `MIN_VISITS` at the top of the file.

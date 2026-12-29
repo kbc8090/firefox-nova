@@ -7,8 +7,8 @@
 //
 // Firefox only fills in an address that starts with what you typed, so "wor" can never become
 // nytimes.com/games/wordle. This also looks at the start of every other word, in the address and in
-// the page's name, and makes the best page the first row, so Enter opens it. The search row stays
-// right below it.
+// the page's name, and makes the best page the first row, so Enter opens it. Right below it comes
+// your best bookmark for what you typed, if there's another one that fits, and then the search row.
 //
 // Which page wins follows Chromium's own rules (shortcuts_provider.cc and history_url_provider.cc):
 //   1. A page you picked before after typing this. The one you picked most wins, and picking a site
@@ -27,7 +27,7 @@
 // If firefox.com fits too, the one you use most wins.
 // More of the address works too, like "r/firefox/".
 //
-// To search anyway: press Backspace or Space first, or go down one row. If you delete a site's
+// To search anyway: press Backspace or Space first, or go down to the search row. If you delete a site's
 // completion three times in a row, Firefox leaves that site's pages alone for two days (its own rule,
 // with browser.urlbar.autoFill.adaptiveHistory.enabled on).
 //
@@ -198,15 +198,42 @@ async function best(typed, usable) {
   const top = found.slice(0, 10).flatMap(page => [bookmarkAbove(page, found), page]).filter(Boolean);
   for (const page of top) {
     if (isSearch(page.url)) continue;
-    if ((await query(ALLOWED, { url: page.url, now: Date.now() })).length) return page;
+    if ((await query(ALLOWED, { url: page.url, now: Date.now() })).length) {
+      return { page, bookmarks: found.filter(other => other.bookmarked && !isSearch(other.url)).slice(0, 3) };
+    }
   }
   return null;
 }
 
 // ---- The address bar's side ----
 
+// The page Firefox itself completes to, for each search. It works that out before any row is made.
+const completions = new WeakMap();
+
+function watchCompletions() {
+  const autofill = lazy.ProvidersManager.getInstanceForSap('urlbar').getProvider('UrlbarProviderAutofill');
+  const original = autofill?._getAutofillResult;
+  if (!original) return;
+  autofill._getAutofillResult = async function (context) {
+    const found = await original.call(this, context);
+    completions.set(context, found?.result?.payload.url);
+    return found;
+  };
+}
+
+const withoutScheme = url => url.replace(/^https?:\/\/(www\.)?/, '');
+
 function makeProvider() {
   const { RESULT_TYPE, RESULT_SOURCE, RESULT_GROUP, PROVIDER_TYPE, HIGHLIGHT } = lazy.UrlbarShared;
+
+  const details = page => ({
+    payload: {
+      url: page.url,
+      title: page.title || page.shown,
+      icon: lazy.UrlbarShared.getIconForUrl(page.url),
+    },
+    highlights: { url: HIGHLIGHT.TYPED, title: HIGHLIGHT.TYPED },
+  });
 
   return new class UrlbarProviderWordComplete extends lazy.UrlbarProvider {
     #found = null;
@@ -233,27 +260,28 @@ function makeProvider() {
       if (!history && !bookmarks) return false;
       if (!PART.test(text) && lazy.UrlbarProviderHeuristicFallback.matchUnknownUrl(context)) return false; // you typed an address
 
-      const page = await best(typed, page => (page.bookmarked ? bookmarks || history : history));
-      if (!page || query !== this.queryInstance) return false;
-      this.#found = { page, query };
+      const found = await best(typed, page => (page.bookmarked ? bookmarks || history : history));
+      if (!found || query !== this.queryInstance) return false;
+      this.#found = { ...found, query };
       return true;
     }
 
     async startQuery(context, add) {
-      const { page, query } = this.#found ?? {};
+      const { page, bookmarks, query } = this.#found ?? {};
       this.#found = null;
       if (!page || query !== this.queryInstance) return;
 
       const text = context.searchString;
       const isStart = page.shown.toLowerCase().startsWith(text.toLowerCase());
       // (a no-break space, so a normal space typed after the word drops the completion at once)
+      const goesFirst = page.rank === PICKED && !isStart;
       const value = text + (isStart ? page.shown.slice(text.length) : `${page.rest}\u00a0– ${page.shown}`);
       add(this, new lazy.UrlbarResult({
         type: RESULT_TYPE.URL,
         source: page.bookmarked ? RESULT_SOURCE.BOOKMARKS : RESULT_SOURCE.HISTORY,
         heuristic: true,
         // Firefox's own completion goes first, except when you picked this page for these letters before
-        group: page.rank === PICKED && !isStart ? RESULT_GROUP.HEURISTIC_BOOKMARK_KEYWORD : RESULT_GROUP.HEURISTIC_HISTORY_URL,
+        group: goesFirst ? RESULT_GROUP.HEURISTIC_BOOKMARK_KEYWORD : RESULT_GROUP.HEURISTIC_HISTORY_URL,
         autofill: {
           type: 'adaptive_url', // Firefox remembers what you typed when you pick one of these
           adaptiveHistoryInput: text.toLowerCase(),
@@ -262,17 +290,21 @@ function makeProvider() {
           selectionEnd: value.length,
           noVisitAction: true,
         },
-        payload: {
-          url: page.url,
-          title: page.title || page.shown,
-          icon: lazy.UrlbarShared.getIconForUrl(page.url),
-        },
-        highlights: { url: HIGHLIGHT.TYPED, title: HIGHLIGHT.TYPED },
+        ...details(page),
       }));
 
-      // Firefox drops its search row when a page is first, so put it back as the second one
+      // The bookmark for the second row: not the page that's first
+      const first = withoutScheme((!goesFirst && completions.get(context)) || page.url);
+      const bookmark = bookmarks.find(other => withoutScheme(other.url) !== first);
+      if (bookmark) {
+        add(this, new lazy.UrlbarResult({
+          type: RESULT_TYPE.URL, source: RESULT_SOURCE.BOOKMARKS, suggestedIndex: 1, ...details(bookmark),
+        }));
+      }
+
+      // Firefox drops its search row when a page is first, so put it back below those
       const fallback = lazy.ProvidersManager.getInstanceForSap('urlbar').getProvider('UrlbarProviderHeuristicFallback');
-      const search = context.keywordEnabled && await fallback?._engineSearchResult({ queryContext: context, suggestedIndex: 1 });
+      const search = context.keywordEnabled && await fallback?._engineSearchResult({ queryContext: context, suggestedIndex: bookmark ? 2 : 1 });
       if (search && query === this.queryInstance) add(this, search);
     }
 
@@ -284,6 +316,7 @@ function makeProvider() {
 }
 
 function start() {
+  watchCompletions();
   lazy.ProvidersManager.getInstanceForSap('urlbar').registerProvider(makeProvider());
   lazy.PlacesUtils.observers.addListener(CHANGES, () => { pages = null; });
 }
