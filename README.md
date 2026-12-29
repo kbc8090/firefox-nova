@@ -20,7 +20,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 
 - [Requirements](#requirements) · [Installation](#installation) · [Options](#options)
 - [HeliumFox Colors](#heliumfox-colors), the matching theme add-on
-- [Scripts](#scripts): [Options Menu](#options-menu), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Menu Animation](#menu-animation), [Tooltips](#tooltips), [Address Bar Hover Hold](#address-bar-hover-hold), [Address Bar Complete](#address-bar-complete), [Tab Drag](#tab-drag), [Theme Everywhere](#theme-everywhere), [Page Hold](#page-hold), [Theme Startup](#theme-startup)
+- [Scripts](#scripts): [Options Menu](#options-menu), [Theme Everywhere](#theme-everywhere), [Theme Startup](#theme-startup), [Tooltips](#tooltips), [Menu Animation](#menu-animation), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Address Bar Complete](#address-bar-complete), [Address Bar Hover Hold](#address-bar-hover-hold), [Tab Drag](#tab-drag), [Page Hold](#page-hold)
 - [user.js](#userjs) · [userChrome.css](#userchromecss) · [userContent.css](#usercontentcss)
 - [Rounded page frame](#rounded-page-frame) · [Chrome mode](#chrome-mode) · [Helium mode](#helium-mode)
 - [Known limitations](#known-limitations) · [Credits](#credits)
@@ -115,21 +115,21 @@ Get it from its [GitHub page](https://github.com/kbc8090/HeliumFox-Colors), whic
 
 ## Scripts
 
-Eleven small scripts in the `JS` folder, for things CSS can't do. They're all optional and separate, so use only the ones you want.
+Eleven small scripts in the `JS` folder. Each one fixes something CSS can't reach. They're separate and all optional, so take only the ones you like.
 
-| Script | What it does | Needs |
+| Script | What you get | Needs |
 |---|---|---|
-| [`options-menu.sys.mjs`](#options-menu) | A toolbar button with a panel to switch this theme's options and your scripts | this `userChrome.css` |
-| [`margin-scrollbar.uc.js`](#margin-scrollbar) | Grab the scrollbar from the window's very edge, through the frame | `userChrome.ui-rounded-corners` |
-| [`scrollbar-arrows.uc.js`](#scrollbar-arrows) | Edge-style arrows, and hover and pressed shades for the scrollbar | the scrollbar lines in `user.js` |
-| [`menu-animation.uc.js`](#menu-animation) | Right-click menus open with the main menu's animation | |
-| [`tooltips.uc.js`](#tooltips) | Every tooltip in your theme's colors, even the ones CSS can't reach | |
-| [`urlbar-hover.uc.js`](#address-bar-hover-hold) | No stray hover color on the address bar after you press Enter | this `userChrome.css` |
-| [`urlbar-complete.sys.mjs`](#address-bar-complete) | Type any word of a page's address or name and press Enter to go there | |
-| [`tab-drag.uc.js`](#tab-drag) | Drag a tab all the way across the tab strip, taking the + button along | |
-| [`theme-everywhere.uc.js`](#theme-everywhere) | Your theme's colors in Settings, the Library window, dialogs, sidebars and the new tab page | this `userChrome.css` and `userContent.css` |
-| [`page-hold.uc.js`](#page-hold) | No flash of empty color between two sites | |
-| [`theme-startup.sys.mjs`](#theme-startup) | Firefox starts in your add-on's theme right away | a theme add-on, such as HeliumFox Colors |
+| [Options Menu](#options-menu)<br>`options-menu.sys.mjs` | A toolbar button for switching the theme's looks and your scripts, instead of digging in `about:config` | this `userChrome.css` |
+| [Theme Everywhere](#theme-everywhere)<br>`theme-everywhere.uc.js` | Settings, the Library, dialogs and sidebars in your theme's colors, instead of Firefox's standard ones | this `userChrome.css` and `userContent.css` |
+| [Theme Startup](#theme-startup)<br>`theme-startup.sys.mjs` | Firefox opens in your add-on's theme, without showing another one first | a theme add-on, such as HeliumFox Colors |
+| [Tooltips](#tooltips)<br>`tooltips.uc.js` | Tooltips that match your menus, all of them | |
+| [Menu Animation](#menu-animation)<br>`menu-animation.uc.js` | Right-click menus that open as smoothly as the main menu | |
+| [Margin Scrollbar](#margin-scrollbar)<br>`margin-scrollbar.uc.js` | Throw the mouse to the edge of the window and drag: you've got the scrollbar | `userChrome.ui-rounded-corners` |
+| [Scrollbar Arrows](#scrollbar-arrows)<br>`scrollbar-arrows.uc.js` | A scrollbar like Edge's, with solid arrows and a thumb that reacts to the mouse | the scrollbar lines in `user.js` |
+| [Address Bar Complete](#address-bar-complete)<br>`urlbar-complete.sys.mjs` | Type `wor`, press Enter, and you're at Wordle, like in Chrome | |
+| [Address Bar Hover Hold](#address-bar-hover-hold)<br>`urlbar-hover.uc.js` | An address bar that doesn't change color by itself after you press Enter | this `userChrome.css` |
+| [Tab Drag](#tab-drag)<br>`tab-drag.uc.js` | Tabs that stick to the mouse and can be dragged across the whole tab strip | |
+| [Page Hold](#page-hold)<br>`page-hold.uc.js` | No empty flash between two websites | |
 
 ### Installing the scripts
 
@@ -153,58 +153,55 @@ To turn a script off, use the **Scripts** page of the [Options Menu](#options-me
 |---|---|---|
 | <img src="screenshots/options-panel-helium.png" width="260" alt="The options panel open below its toolbar button in Helium mode, with buttons for the look and the loading spinner, and switches"> | <img src="screenshots/options-panel-chrome.png" width="260" alt="The same panel in Chrome mode"> | <img src="screenshots/options-panel-scripts.png" width="260" alt="The Scripts page of the panel, with a switch for each script and buttons to restart, open the folder and check for updates"> |
 
-A paintbrush button on the toolbar that opens a small panel with the theme's [options](#options). Everything applies right away, in every window.
+Adds a paintbrush button to the toolbar. It opens a small panel with all the theme's [options](#options), so you can try a look with one click. Changes show right away, in every window.
 
-- **Look:** normal, Chrome mode or Helium mode, each with its extra color option.
-- **HeliumFox Colors** opens the [add-on](#heliumfox-colors)'s sidebar, and closes it again. In Chrome mode the button says ChromeFox Colors. It only shows if you have the add-on.
+**In the panel:**
+
+- **Look:** normal, Chrome mode or Helium mode, each with its own extra color option.
+- **HeliumFox Colors:** opens or closes the [add-on](#heliumfox-colors)'s sidebar. It only shows if you have the add-on, and says ChromeFox Colors in Chrome mode.
 - **Loading spinner:** Firefox's, Chrome's or Edge's.
-- **Rounded frame**, **[Menu icons](#menu-icons)** and **Reduce motion** switches. Reduce motion also tells websites you want less movement; the ones that support it will follow.
-- **Scripts** opens a second page with a switch for each of your scripts, like the loader's own **Tools → userScripts** menu. A change needs a restart, and **Restart to apply** lights up when there is one. **Open folder** shows your scripts' folder, and **Check for updates** looks for a new fx-autoconfig (you only hear back if there is one). The Options Menu itself isn't in the list, since without it there'd be no panel to turn it back on.
-- **Clear startup cache & Restart** makes Firefox pick up changed scripts and CSS. It asks first.
-- **Leave these prefs out of `user.js`** if you use the panel. `user.js` wins at every start, so your choice would be undone.
-- **Opens and closes with the main menu's animation,** in full on slower PCs too. With reduced motion on, it just appears.
+- **Rounded frame, [Menu icons](#menu-icons) and Reduce motion** switches. Reduce motion also tells websites you want less movement.
+- **Scripts:** a second page with a switch for each script. Switching one needs a restart, and **Restart to apply** lights up when it does. **Open folder** shows your scripts, and **Check for updates** looks for a new fx-autoconfig (you only hear back if there is one).
+- **Clear startup cache & Restart:** makes Firefox pick up scripts and CSS you changed. It asks first.
+
+**Good to know:**
+
+- **Leave these options out of `user.js`** if you use the panel. `user.js` wins at every start and would undo your choice.
+- The Options Menu isn't in its own list of scripts, since switching it off would take the panel away. Use **Tools → userScripts** for that.
 - Move or remove the button like any other, with **Customize toolbar**.
 
-### Margin Scrollbar
+### Theme Everywhere
 
-<img src="screenshots/margin-scrollbar.gif" width="380" alt="The mouse pointer in the thin gap to the right of the scrollbar, dragging the page up and down">
+Firefox themes normally stop at the toolbar. Open Settings, the Library or a dialog, and you're back to Firefox's standard colors. This script passes your theme's colors on to the rest of Firefox, and they change along when you switch themes. The History sidebar, for example:
 
-With the [rounded page frame](#rounded-page-frame) on, the scrollbar no longer touches the edge of the window, so throwing the mouse to the edge and dragging misses it. This script makes the gap count as part of the scrollbar, like in Edge: you can grab it, click it, click its arrows, use the mouse wheel there, and it lights up as you come near.
-
-- **It's Firefox's own scrolling.** The script presses the real scrollbar at the same height and Firefox does the rest, so dragging stays smooth on heavy pages.
-- **Scrollbars inside the page** that sit at the right edge work too, including ones in embedded pages.
-- With no gap beside the page, it does nothing.
-
-### Scrollbar Arrows
-
-| Firefox's own | With the script | Hovered | Pressed | Light pages | Hovered | Pressed |
-|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="screenshots/scrollbar-firefox.png" width="90" alt="Firefox's own scrollbar arrow, a thin chevron"> | <img src="screenshots/scrollbar-dark-rest.png" width="90" alt="A solid triangle arrow above a grey thumb"> | <img src="screenshots/scrollbar-dark-hover.png" width="90" alt="The thumb slightly lighter"> | <img src="screenshots/scrollbar-dark-pressed.png" width="90" alt="The thumb much lighter"> | <img src="screenshots/scrollbar-light-rest.png" width="90" alt="The scrollbar on a light page"> | <img src="screenshots/scrollbar-light-hover.png" width="90" alt="The thumb slightly darker"> | <img src="screenshots/scrollbar-light-pressed.png" width="90" alt="The thumb much darker"> |
-
-Solid triangle arrows shaped like Edge's, and a scrollbar thumb that changes shade when you hover and press it.
-
-- **Follows the page:** separate shades for dark and light pages. Sites that color their own scrollbar keep their colors, and the arrows match them.
-- **Follows your sizes:** the arrows scale with the scrollbar width and thumb size set in `user.js`.
-- **To change the shades,** edit the `DARK` and `LIGHT` lines at the top of the file.
-
-### Menu Animation
-
-Firefox animates the main menu but not right-click menus. This gives right-click menus, submenus and bookmark folders the same animation. It's Firefox's own, so the speed always matches, and Windows' "Animation effects" setting turns both off together.
-
-- Right-click menus grow out of the mouse pointer, submenus out of their row, and bookmark folders out of their button.
-- Picking something closes the menu at once, so it never holds you up.
-
-| Helium mode | Chrome mode |
+| Without | With |
 |---|---|
-| <img src="screenshots/helium-context-menu.png" width="300" alt="A right-click menu in Helium mode"> | <img src="screenshots/chrome-context-menu.png" width="300" alt="A right-click menu in Chrome mode"> |
+| <img src="screenshots/theme-everywhere-without.png" width="350" alt="The History sidebar in a purple theme, with a blue search box outline and a blue button"> | <img src="screenshots/theme-everywhere-with.png" width="350" alt="The same sidebar with the search box and button in the theme's own purple"> |
+
+It covers:
+
+- **Sidebars** and their right-click menus
+- **[Settings](#settings-add-ons-and-other-firefox-pages)**, add-ons, the new tab page and Firefox's other `about:` pages
+- **The [Library window](#library-window)**, with your bookmarks, history and downloads
+- **[Dialogs](#dialogs)**, such as confirm boxes and website prompts
+- **The screenshot bar**, with Copy and Download, that shows on the page when you take a screenshot
+
+**To change the look,** edit `userChrome.css` or `userContent.css`; the script only hands over the colors. The screenshot bar is the one exception: its look is in the script, under `OVERLAY_CSS`.
+
+### Theme Startup
+
+If an add-on makes your theme, Firefox starts in a different one and switches a moment later. This script remembers your add-on's last theme and has it ready before the first window appears.
+
+- **Works with** any add-on that themes the whole browser, such as HeliumFox Colors or Firefox Color.
+- **Forgets by itself** when you turn the add-on's colors off or pick another theme.
+- **Where it's kept:** in `theme-startup.json` in your profile folder.
+- **If you remove it** and don't use this `user.js`, reset `browser.startup.blankWindow` in `about:config`, since the script may have turned it off.
 
 ### Tooltips
 
-Colors all of Firefox's tooltips to match its menus. That includes the ones on toolbar buttons, which Firefox makes itself and keeps out of reach of `userChrome.css`.
+Gives every tooltip in Firefox the colors of your menus. That includes the ones on toolbar buttons, which `userChrome.css` can't change. They follow your theme, also when you switch themes or go from light to dark.
 
-- They follow your theme, and change along when you switch themes or between light and dark.
-- It works by itself, with or without the rest of this setup.
-- To change something, set any of these on `:root` in `userChrome.css`:
+It works by itself, with or without the rest of this setup. To change something, set any of these on `:root` in `userChrome.css`:
 
 | Variable | What it sets | Default |
 |---|---|---|
@@ -213,71 +210,100 @@ Colors all of Firefox's tooltips to match its menus. That includes the ones on t
 | `--uc-tooltip-border` | border | the text color at 20% |
 | `--uc-tooltip-radius` | corners | `6px` |
 
-### Address Bar Hover Hold
+### Menu Animation
 
-If the mouse is resting over the address bar when you press Enter, Firefox makes the hover color pop in. With this script the bar stays calm until the mouse really moves, like in Chrome.
+Firefox animates its main menu, but right-click menus just pop up. This script gives right-click menus, submenus and bookmark folders the same animation.
+
+- **They open from where you clicked:** right-click menus grow out of the mouse pointer, submenus out of their row, and bookmark folders out of their button.
+- **It doesn't slow you down:** pick something and the menu closes at once.
+- **It's Firefox's own animation,** so the speed always matches. Turn off "Animation effects" in Windows and they all stop together.
+
+| Helium mode | Chrome mode |
+|---|---|
+| <img src="screenshots/helium-context-menu.png" width="300" alt="A right-click menu in Helium mode"> | <img src="screenshots/chrome-context-menu.png" width="300" alt="A right-click menu in Chrome mode"> |
+
+### Margin Scrollbar
+
+<img src="screenshots/margin-scrollbar.gif" width="380" alt="The mouse pointer in the thin gap to the right of the scrollbar, dragging the page up and down">
+
+With the [rounded page frame](#rounded-page-frame) on, there's a thin gap between the scrollbar and the edge of the window. Throw the mouse to the edge, and you miss the scrollbar. This script makes the gap part of the scrollbar, like in Edge: drag it, click it, click the arrows or use the mouse wheel there. The scrollbar also lights up as you come near.
+
+- **Smooth on heavy pages too:** it's Firefox's own scrolling. The script only presses the real scrollbar for you.
+- **Works for scrollbars inside a page** as well, if they sit at the right edge.
+- **No gap, no change:** without a gap beside the page, it does nothing.
+
+### Scrollbar Arrows
+
+| Firefox's own | With the script | Hovered | Pressed | Light pages | Hovered | Pressed |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| <img src="screenshots/scrollbar-firefox.png" width="90" alt="Firefox's own scrollbar arrow, a thin chevron"> | <img src="screenshots/scrollbar-dark-rest.png" width="90" alt="A solid triangle arrow above a grey thumb"> | <img src="screenshots/scrollbar-dark-hover.png" width="90" alt="The thumb slightly lighter"> | <img src="screenshots/scrollbar-dark-pressed.png" width="90" alt="The thumb much lighter"> | <img src="screenshots/scrollbar-light-rest.png" width="90" alt="The scrollbar on a light page"> | <img src="screenshots/scrollbar-light-hover.png" width="90" alt="The thumb slightly darker"> | <img src="screenshots/scrollbar-light-pressed.png" width="90" alt="The thumb much darker"> |
+
+Swaps Firefox's thin scrollbar arrows for solid triangles shaped like Edge's, and makes the thumb change shade when you hover or press it.
+
+- **Fits the page:** there are separate shades for dark and light pages. If a site colors its own scrollbar, those colors stay and the arrows match them.
+- **Fits your sizes:** the arrows scale with the scrollbar width and thumb size set in `user.js`.
+- **To change the shades,** edit the `DARK` and `LIGHT` lines at the top of the file.
 
 ### Address Bar Complete
 
-Firefox only completes addresses that *start* with what you typed. This also looks at the other words, in the address and in the page's name, like Chrome does. Type `wor`, press Enter, and you're at `nytimes.com/games/wordle`.
+Firefox only completes addresses that *start* with what you typed, so `wor` never gets you to `nytimes.com/games/wordle`. With this script it does, like in Chrome: it also looks at the other words in the address, and at the page's name. Type a few letters, press Enter, and you're there.
 
-- **Same order as Chromium:** first the page you picked most after typing the same letters, then sites whose address starts with them. It then goes one step further, to your bookmarks and pages you visited at least 3 times, when a word in the address or the start of the name matches. Anything else you type is searched like before.
-- **It learns:** pick a page from the list once, and from then on those letters go to that page. The only exception: a word from the middle of a page's name never beats a site that starts with what you typed.
-- **A bookmark goes before the pages inside it,** even ones you picked before. With `reddit.com/r/browsers` bookmarked, `browsers` takes you there and not to an old thread in it.
-- **A slash ends the word:** if `firefox` completes to `reddit.com/r/FirefoxCSS`, type `firefox/` for `reddit.com/r/firefox`. If several pages fit (`firefox.com`, say), the one you use most wins, until you pick another.
-- **Bookmarks before the search:** if another bookmark fits what you typed, it's the second row, one Tab away. The search row comes right after it.
+**How it picks a page:**
+
+1. The page you picked most after typing the same letters
+2. A site whose address starts with them
+3. A bookmark, or a page you visited at least 3 times, if a word in its address or the start of its name matches
+
+If nothing fits, Enter searches like before.
+
+**Getting the page you want:**
+
+- **Pick it from the list once,** and from then on those letters go there. The one exception: a word from the middle of a page's name never beats a site that starts with what you typed.
+- **Bookmark it.** A bookmark goes before the pages inside it: with `reddit.com/r/browsers` bookmarked, `browsers` goes there and not to an old thread. And if another bookmark fits what you typed, it's the second row, one Tab away.
+- **End with a slash** if the word is complete. When `firefox` goes to `reddit.com/r/FirefoxCSS`, `firefox/` goes to `reddit.com/r/firefox`. If several pages fit, the one you use most wins.
+- **A site's own name** means its front page, unless you picked another page for it.
+
+**When you don't want it:**
+
 - **To search instead,** press Backspace or Space before Enter, or go down to the search row.
-- **To get rid of one,** delete its completion three times in a row and Firefox leaves that site's pages alone for two days. That's Firefox's own rule, and needs `browser.urlbar.autoFill.adaptiveHistory.enabled` on.
-- **A site's own name** still means its front page, unless you picked another page for it.
-- **To make it pickier,** change `MIN_CHARS` or `MIN_VISITS` at the top of the file.
+- **To get rid of a completion,** delete it three times in a row. Firefox then leaves that site's pages alone for two days. That's Firefox's own rule, and needs `browser.urlbar.autoFill.adaptiveHistory.enabled` on.
+- **To make it pickier,** raise `MIN_CHARS` or `MIN_VISITS` at the top of the file.
+
+It only reads the bookmarks and history on your PC. Nothing is sent anywhere.
+
+### Address Bar Hover Hold
+
+Press Enter while the mouse happens to rest on the address bar, and Firefox suddenly gives the bar its hover color. With this script the bar stays calm until you really move the mouse, like in Chrome.
 
 ### Tab Drag
 
-Firefox stops a dragged tab at the + button. With this script you can drag it all the way across the tab strip, like in Chrome, Edge and Helium. The + button moves ahead of the tab, and slides back with it when you let go.
+Firefox stops a dragged tab at the + button, and in a quick drag the tab lags behind the mouse and then jumps. With this script the tab follows the mouse right away, and you can drag it across the whole tab strip, like in Chrome, Edge and Helium. The + button moves out of the way and slides back when you let go.
 
-- **Smoother with fast mice:** Firefox redoes the tab strip every time the mouse reports, which can be 1000 times a second. The script does it once per frame.
-- **Works by itself,** with or without this `userChrome.css`. The CSS doesn't need it either: without the script you still get all the animations, and Firefox's own dragging. You don't need to turn off the drag overshoot.
-- **The tab follows the mouse right away.** Firefox hands every dragged tab to Windows' drag and drop, which takes a moment to start, so in a quick drag the tab stood still and then jumped. Over the tab strip and the address bar's row, the script now moves the tab itself. Pull it further out and Windows takes over, so you can still drop it in another window or make a new one. Tab groups, several tabs at once, vertical tabs, a full tab strip and dragging with Ctrl held down still go through Windows.
-- **The other tabs finish on time:** when you let go early, tabs that are still sliding carry on exactly like in Chromium. Without the script, `userChrome.css` gets close to that.
-- **With reduced motion on,** the tab you drop still slides into place, and the + button with it, like in Chrome and Helium. Firefox on its own lets it jump. The slide needs this `userChrome.css`.
-- **No wasted page picture:** Firefox makes a small picture of the page for every drag. The script only lets it when that picture can be seen: outside the tab strip, with `nglayout.enable_drag_images` on.
-- **Closing half of a split view:** the other tabs keep their size. Firefox would shrink them all to half a tab until the mouse leaves the strip.
-- **Keep Firefox's own limits:** pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's full enough to scroll.
+- **You can still pull a tab out,** to drop it in another window or make a new one.
+- **Smoother with fast mice:** Firefox redoes the tab strip every time the mouse reports, up to 1000 times a second. The script does it once per frame.
+- **Let go early** and the other tabs finish their slide, like in Chrome.
+- **With reduced motion on,** the tab you drop still slides into place, like in Chrome and Helium. This needs the `userChrome.css`.
+- **Closing half of a split view** no longer shrinks all the other tabs until the mouse leaves the strip.
+- **Works without this `userChrome.css`,** and the CSS works without the script: you then get the same animations with Firefox's own dragging.
 
-### Theme Everywhere
+**What stays Firefox's own:** pinned tabs, vertical tabs, right-to-left layouts and a tab strip that's full enough to scroll keep Firefox's limits. Tab groups, several tabs at once and dragging with Ctrl held down still go through Windows' drag and drop, so those can start a little later.
 
-Firefox barely tells the rest of itself about your theme, so sidebars and dialogs keep the system's blue, and Settings and the Library window keep Firefox's standard colors. This passes the window's colors on to all of them, and they change along when you switch themes:
+<details>
+<summary>How it works</summary>
 
-- **Sidebars** and their right-click menus.
-- **[Settings](#settings-add-ons-and-other-firefox-pages)**, add-ons and Firefox's other `about:` pages, including the new tab page.
-- **The [Library window](#library-window)**, with your bookmarks, history and downloads.
-- **[Dialogs](#dialogs)**, such as confirm boxes and website prompts.
-- **The screenshot bar**, with Copy and Download, that Firefox puts on the page when you take a screenshot.
+Firefox hands every dragged tab to Windows' drag and drop, which takes a moment to start. Over the tab strip and the address bar's row, the script moves the tab itself instead. Pull the tab further out and Windows takes over.
 
-The script only hands over the colors. The look itself is in `userChrome.css` and `userContent.css`, so you can change it there. (The screenshot bar is the one exception: neither file can reach it, so its look is in the script, under `OVERLAY_CSS`.) The History sidebar, for example:
+Firefox also makes a small picture of the page for every drag. The script only lets it when you can see that picture: outside the tab strip, with `nglayout.enable_drag_images` on.
 
-| Without | With |
-|---|---|
-| <img src="screenshots/theme-everywhere-without.png" width="350" alt="The History sidebar in a purple theme, with a blue search box outline and a blue button"> | <img src="screenshots/theme-everywhere-with.png" width="350" alt="The same sidebar with the search box and button in the theme's own purple"> |
+</details>
 
 ### Page Hold
 
-Going from one site to another can flash the window's color for a moment before the new page draws. This keeps a picture of the old page on screen until the new one is ready.
+Going from one website to another, Firefox can show an empty window for a moment before the new page draws. This script keeps the old page on screen until the new one is ready.
 
-- It covers the pages Firefox can't already do this for.
-- Links that open in a new tab are left alone.
-- The picture stays in memory and is thrown away once the new page has drawn.
-- If a video is showing, the page draws the picture itself instead of the screen being copied. Copying made the video change size and color for a moment.
+- **Only where it's needed:** Firefox already does this for some pages, and the script covers the rest. Links that open in a new tab are left alone.
+- **Nothing is saved:** what you see is a picture of the old page. It stays in memory and is thrown away once the new page has drawn.
 - **On very heavy pages** a quick click on a link can register slightly later, because the picture is taken as you press. If links feel slow, turn this one off first.
-
-### Theme Startup
-
-Themes made by an add-on normally arrive a moment after Firefox opens, so your selected theme shows first. This remembers the last add-on theme and has it ready before the first window appears.
-
-- Works with any add-on that themes the whole browser, such as HeliumFox Colors or Firefox Color.
-- Turn the add-on's colors off, or pick another theme, and it forgets them.
-- It keeps its memory in `theme-startup.json` in your profile folder.
-- **If you remove it** and don't use this `user.js`, reset `browser.startup.blankWindow` in `about:config`, since the script may have turned it off.
 
 ---
 
