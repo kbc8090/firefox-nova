@@ -2153,6 +2153,16 @@ findbar checkbox .checkbox-check {
 	  -webkit-mask-image: none !important;
 	}
 
+	/* The star on bookmarks: bottom left of the icon instead of bottom right, further from the text.
+	   This is Firefox's own mirrored star. Delete this block to put it back on the right. */
+	.urlbarView-row:is([type="bookmark"], [type^="bookmark_"]) > .urlbarView-row-inner:dir(ltr) {
+		& > .urlbarView-favicon {
+			mask-image: url("chrome://browser/skin/urlbar/badge-bookmark.svg#rtl-mask") !important;
+		}
+		& > .urlbarView-type-icon {
+			background-image: url("chrome://browser/skin/urlbar/badge-bookmark.svg#rtl-icon") !important;
+		}
+	}
 	/* The star in the theme's accent, like the addresses */
 	@media not (forced-colors) {
 		.urlbarView-row:not([selected]) .urlbarView-type-icon {
