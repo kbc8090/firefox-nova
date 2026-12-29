@@ -2037,16 +2037,17 @@ findbar checkbox .checkbox-check {
 	}*/
 	
 	
-	@keyframes urlbar-reveal {
-		from { clip-path: inset(-100px -100px 100% -100px); }
-		to   { clip-path: inset(-100px); }
+	/* The dropdown opens like Chrome's: all of it at once, with an 82ms fade
+	   (Chromium's omnibox_popup_view_views.cc). Instant with reduced motion. */
+	@keyframes urlbar-fade {
+		from { opacity: 0; }
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
 		.urlbarView:popover-open {
-			animation: urlbar-reveal 240ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+			animation: urlbar-fade 82ms cubic-bezier(0.4, 0, 0.2, 1) !important;
 		}
-	}	
+	}
 	
 	/* Tint layer over the urlbar gradient */
 	:root {

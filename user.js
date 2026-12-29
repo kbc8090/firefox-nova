@@ -192,6 +192,7 @@ user_pref("browser.sessionstore.interval", 60000);
 // No separate search engine for private windows. Its "Search in a Private Window" result makes the address bar results grow and shrink by a row on every key
 user_pref("browser.search.separatePrivateDefault.featureGate", false);
 user_pref("browser.urlbar.maxRichResults", 9);
+user_pref("browser.urlbar.delay", 0);  // all rows at once. By default Firefox shows one row and waits 50ms before it looks for the rest
 user_pref("browser.urlbar.update2.engineAliasRefresh", true);
 user_pref("browser.urlbar.fakespot.featureGate", false);
 user_pref("browser.search.suggest.enabled", true);
