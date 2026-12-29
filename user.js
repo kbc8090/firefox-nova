@@ -207,7 +207,7 @@ user_pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
 user_pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
 user_pref("browser.urlbar.quicksuggest.enabled", false);
 user_pref("browser.urlbar.suggest.topsites", false);
-user_pref("browser.urlbar.oneOffSearches", false);
+user_pref("browser.urlbar.scotchBonnet.disableOneOffs", true);
 user_pref("browser.urlbar.weather.featureGate", false);
 user_pref("browser.urlbar.wikipedia.featureGate", false);
 user_pref("browser.urlbar.resultExplanations.featureGate", true);

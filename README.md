@@ -320,7 +320,7 @@ Physics-based ("MSD") smooth scrolling with custom spring constants and a faster
 - **IPv6 is disabled.**
 - **Hardware video:** `media.wmf.zero-copy-nv12-textures-force-enabled` forces a hardware video path that isn't enabled for every GPU by default. Remove it if videos glitch.
 - **Video shifting:** the two `gfx.webrender.dcomp-video-...-overlay-win` lines stop videos from changing size and color slightly as you scroll, such as under YouTube's blurred top bar. They also turn off HDR video and the graphics driver's video effects in Firefox. If you use those, remove both lines and reset them in `about:config`.
-- **Prefs that no longer do anything:** Firefox 161 removed cookie banner handling and the network predictor, so the `cookiebanners.*` and `network.predictor.*` lines are leftovers. `browser.urlbar.oneOffSearches` is gone too, so the row of search buttons under the address bar results shows again.
+- **Prefs that no longer do anything:** Firefox 161 removed cookie banner handling and the network predictor, so the `cookiebanners.*` and `network.predictor.*` lines are leftovers.
 - **Leftover MaterialFox block:** the commented-out MaterialFox section is from an older setup and isn't used. Leave it commented out: it also contains `userChrome.ui-rounded-corners`, which now controls the [page frame](#rounded-page-frame).
 
 ---
