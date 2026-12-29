@@ -119,7 +119,7 @@ Eleven small scripts in the `JS` folder, for things CSS can't do. They're all op
 
 | Script | What it does | Needs |
 |---|---|---|
-| [`options-menu.sys.mjs`](#options-menu) | A toolbar button with a panel to switch the options in this theme | this `userChrome.css` |
+| [`options-menu.sys.mjs`](#options-menu) | A toolbar button with a panel to switch this theme's options and your scripts | this `userChrome.css` |
 | [`margin-scrollbar.uc.js`](#margin-scrollbar) | Grab the scrollbar from the window's very edge, through the frame | `userChrome.ui-rounded-corners` |
 | [`scrollbar-arrows.uc.js`](#scrollbar-arrows) | Edge-style arrows, and hover and pressed shades for the scrollbar | the scrollbar lines in `user.js` |
 | [`menu-animation.uc.js`](#menu-animation) | Right-click menus open with the main menu's animation | |
@@ -141,7 +141,7 @@ Firefox doesn't load scripts like these by itself, so they need a loader: [fx-au
 4. Copy the scripts you want into `chrome\JS`.
 5. Open `about:support`, click **Clear startup cache…** and let Firefox restart.
 
-To turn a script off, use **Tools → userScripts** in the menu bar (right-click the tab strip and tick **Menu Bar** to show it), or take its file out of the `JS` folder. Then restart.
+To turn a script off, use the **Scripts** page of the [Options Menu](#options-menu) or **Tools → userScripts** in the menu bar (right-click the tab strip and tick **Menu Bar** to show it), or take its file out of the `JS` folder. Then restart.
 
 > **Good to know**
 > - Scripts like these can do anything Firefox can, so only add ones you trust. None of these eleven goes online.
@@ -149,9 +149,9 @@ To turn a script off, use **Tools → userScripts** in the menu bar (right-click
 
 ### Options Menu
 
-| Helium mode | Chrome mode |
-|---|---|
-| <img src="screenshots/options-panel-helium.png" width="380" alt="The options panel open below its toolbar button in Helium mode, with buttons for the look and the loading spinner, and switches"> | <img src="screenshots/options-panel-chrome.png" width="380" alt="The same panel in Chrome mode"> |
+| Helium mode | Chrome mode | The Scripts page |
+|---|---|---|
+| <img src="screenshots/options-panel-helium.png" width="260" alt="The options panel open below its toolbar button in Helium mode, with buttons for the look and the loading spinner, and switches"> | <img src="screenshots/options-panel-chrome.png" width="260" alt="The same panel in Chrome mode"> | <img src="screenshots/options-panel-scripts.png" width="260" alt="The Scripts page of the panel, with a switch for each script and buttons to restart, open the folder and check for updates"> |
 
 A paintbrush button on the toolbar that opens a small panel with the theme's [options](#options). Everything applies right away, in every window.
 
@@ -159,6 +159,7 @@ A paintbrush button on the toolbar that opens a small panel with the theme's [op
 - **HeliumFox Colors** opens the [add-on](#heliumfox-colors)'s sidebar, and closes it again. In Chrome mode the button says ChromeFox Colors. It only shows if you have the add-on.
 - **Loading spinner:** Firefox's, Chrome's or Edge's.
 - **Rounded frame**, **[Menu icons](#menu-icons)** and **Reduce motion** switches. Reduce motion also tells websites you want less movement; the ones that support it will follow.
+- **Scripts** opens a second page with a switch for each of your scripts, like the loader's own **Tools → userScripts** menu. A change needs a restart, and **Restart to apply** lights up when there is one. **Open folder** shows your scripts' folder, and **Check for updates** looks for a new fx-autoconfig (you only hear back if there is one). The Options Menu itself isn't in the list, since without it there'd be no panel to turn it back on.
 - **Clear startup cache & Restart** makes Firefox pick up changed scripts and CSS. It asks first.
 - **Leave these prefs out of `user.js`** if you use the panel. `user.js` wins at every start, so your choice would be undone.
 - **Opens and closes with the main menu's animation,** in full on slower PCs too. With reduced motion on, it just appears.

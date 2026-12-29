@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name           Options Menu
-// @description    A toolbar button with a small panel to switch this userChrome.css's options: Chrome or Helium mode, the rounded page frame, icons in menus, the loading spinner and reduced motion, open HeliumFox Colors, and restart Firefox
+// @description    A toolbar button with a small panel to switch this userChrome.css's options: Chrome or Helium mode, the rounded page frame, icons in menus, the loading spinner and reduced motion, switch your scripts on and off, open HeliumFox Colors, and restart Firefox
 // ==/UserScript==
 //
 // For fx-autoconfig. The .sys.mjs ending matters: it makes the loader run this once for all windows.
@@ -13,6 +13,7 @@
 
 const BUTTON = 'uc-options-button';
 const VIEW = 'uc-options-view';
+const SCRIPTS_VIEW = 'uc-options-scripts-view';
 const TITLE = 'Firefox Nova Tweaks'; // the panel's heading, and the button's name
 
 const CHROME = 'userChrome.ui-chrome-mode';
@@ -49,6 +50,26 @@ function colorsSidebar(win) {
   return null;
 }
 
+// The script loader's own functions, or nothing if it has none we know
+let loader;
+function scriptLoader() {
+  if (loader === undefined) {
+    try { loader = ChromeUtils.importESModule('chrome://userchromejs/content/uc_api.sys.mjs').Scripts ?? null; } catch { loader = null; }
+  }
+  return loader;
+}
+
+// The scripts that are switched off, by file name. The loader reads this list when Firefox starts, so
+// what was on it then is what's off now.
+const switchedOff = () => new Set(Services.prefs.getStringPref('userChromeJS.scriptsDisabled', '').split(','));
+const offAtStart = switchedOff();
+
+// All scripts but this one: without it there would be no panel to switch it back on
+const getScripts = () => [...(scriptLoader()?.getScriptData() ?? []), ...(scriptLoader()?.getStyleData?.() ?? [])]
+  .filter(script => !import.meta.url.split('?')[0].endsWith(`/${script.filename}`))
+  .map(({ filename, name, description }) => ({ filename, name: name || filename, description }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
 // Restarts the way about:support's "Clear startup cache" does, so changed scripts and CSS are picked
 // up, and with the same question first (Firefox's own text, so it's in your language). Your windows and
 // tabs come back; private windows don't.
@@ -68,6 +89,7 @@ async function restart(win) {
 }
 
 // "shown": only when it does something. A switch sets a pref, unless it has an "isOn" and "set" of its own.
+// "opens": a second page of the panel.
 const PANEL = [
   { label: 'Look', current: look, choices: [['Normal', ''], ['Chrome', CHROME], ['Helium', HELIUM]] },
   {
@@ -87,12 +109,13 @@ const PANEL = [
     isOn: win => Services.prefs.getIntPref(MOTION, lessMotion(win) ? 1 : 0) === 1,
     set: on => Services.prefs.setIntPref(MOTION, on ? 1 : 0),
   },
+  { label: 'Scripts', opens: SCRIPTS_VIEW, tooltip: 'Switch your scripts on and off', shown: () => !!scriptLoader() },
   { label: 'Clear startup cache & Restart', run: restart },
 ];
 
 // Everything takes its colours from the panel, so it follows your theme
 const STYLE = `
-#${VIEW} {
+.uc-options-view {
   --_accent: var(--color-accent-primary, AccentColor);
   --_tint: color-mix(in srgb, currentColor 9%, transparent);
   --_hover: color-mix(in srgb, currentColor 15%, transparent);
@@ -138,7 +161,20 @@ const STYLE = `
     &::before { translate: 16px; background-color: var(--_on-accent); }
     &:dir(rtl)::before { translate: -16px; }
   }
+  .uc-next {
+    flex: none; width: 16px; height: 16px; background: url("chrome://global/skin/icons/arrow-right.svg") center no-repeat;
+    -moz-context-properties: fill; fill: currentColor; opacity: .7;
+    &:dir(rtl) { transform: scaleX(-1); }
+  }
   .uc-run { padding: 8px; &[hidden] { display: none; } background: var(--_tint); &:hover { background: var(--_hover); } &:active { background: var(--_picked); } }
+  .uc-row { display: flex; gap: 6px; > .uc-run { flex: 1 1 auto; } }
+  .uc-apply:not(:disabled) { &, &:hover, &:active { background: var(--_accent); color: var(--_on-accent); } &:hover { opacity: .9; } }
+  .uc-apply:disabled { background: var(--_tint); opacity: .5; }
+}
+/* With a lot of scripts, the list scrolls and the buttons stay */
+#${SCRIPTS_VIEW} {
+  .uc-body { flex: 0 1 auto; min-height: 0; > :not(.uc-switches) { flex: none; } }
+  .uc-switches { overflow-y: auto; min-height: 0; > button { flex: none; } }
 }`;
 
 // The panel opens with Firefox's own animation, the same one as the main menu's. But Firefox makes a new
@@ -159,17 +195,41 @@ function animateFully(panel) {
   win.requestAnimationFrame(() => win.requestAnimationFrame(play)); // the first one draws it
 }
 
-function buildView(doc) {
+function makeTools(doc) {
   const html = (tag, className, text) => {
     const el = doc.createElementNS('http://www.w3.org/1999/xhtml', tag);
     if (className) el.className = className;
     if (text) el.textContent = text;
     return el;
   };
-  const view = doc.createXULElement('panelview');
-  view.id = VIEW;
-  view.setAttribute('tooltip', 'aHTMLTooltip'); // Firefox's tooltip for HTML titles
-  const body = html('div', 'uc-body');
+  const updates = [];
+  const refresh = () => updates.forEach(update => update());
+  const button = (label, role, pick) => {
+    const el = html('button', '', label);
+    if (role) el.setAttribute('role', role);
+    el.addEventListener('click', () => { pick(); refresh(); });
+    return el;
+  };
+  const toggle = (label, tooltip, isOn, flip) => {
+    const el = button(label, 'switch', flip);
+    el.append(html('span', 'uc-switch'));
+    if (tooltip) el.title = tooltip;
+    updates.push(() => el.setAttribute('aria-checked', isOn()));
+    return el;
+  };
+  const page = id => {
+    const view = doc.createXULElement('panelview');
+    view.id = id;
+    view.className = 'uc-options-view';
+    view.setAttribute('tooltip', 'aHTMLTooltip'); // Firefox's tooltip for HTML titles
+    return view;
+  };
+  return { html, updates, refresh, button, toggle, page };
+}
+
+function buildView(doc) {
+  const { html, updates, refresh, button, toggle, page } = makeTools(doc);
+  const view = page(VIEW), body = html('div', 'uc-body');
   // The same heading as Firefox's own panels. In the overflow menu, Firefox adds a back arrow to it.
   view.setAttribute('mainview-with-header', 'true');
   const header = doc.createXULElement('box'), h1 = html('h1');
@@ -178,13 +238,10 @@ function buildView(doc) {
   header.append(h1);
   view.append(header, doc.createXULElement('toolbarseparator'), html('style', '', STYLE), body);
 
-  const updates = [];
-  const refresh = () => updates.forEach(update => update());
-  const button = (label, role, pick) => {
-    const el = html('button', '', label);
-    if (role) el.setAttribute('role', role);
-    el.addEventListener('click', () => { pick(); refresh(); });
-    return el;
+  // Rows that follow each other share a block
+  const addRow = el => {
+    if (!body.lastElementChild?.matches('.uc-switches')) body.append(html('div', 'uc-switches'));
+    body.lastElementChild.append(el);
   };
 
   for (const entry of PANEL) {
@@ -202,16 +259,15 @@ function buildView(doc) {
       body.append(group);
     } else if (entry.pref || entry.set) {
       const { pref, isOn: on = () => isOn(pref), set = value => setTo(pref, value) } = entry;
-      const el = button(entry.label, 'switch', () => set(!on(doc.defaultView)));
-      el.append(html('span', 'uc-switch'));
-      if (entry.tooltip) el.title = entry.tooltip;
-      updates.push(() => {
-        el.setAttribute('aria-checked', on(doc.defaultView));
-        el.hidden = entry.shown ? !entry.shown() : false;
-      });
-      // Switches that follow each other share a block
-      if (!body.lastElementChild?.matches('.uc-switches')) body.append(html('div', 'uc-switches'));
-      body.lastElementChild.append(el);
+      const el = toggle(entry.label, entry.tooltip, () => on(doc.defaultView), () => set(!on(doc.defaultView)));
+      updates.push(() => { el.hidden = entry.shown ? !entry.shown() : false; });
+      addRow(el);
+    } else if (entry.opens) {
+      const el = button(entry.label, '', () => view.closest('panelmultiview').showSubView(entry.opens, el));
+      el.append(html('span', 'uc-next'));
+      el.title = entry.tooltip;
+      updates.push(() => { el.hidden = !entry.shown(); });
+      addRow(el);
     } else {
       const { label, shown } = entry;
       const el = button('', '', () => {
@@ -235,6 +291,45 @@ function buildView(doc) {
   return view;
 }
 
+// The same as the loader's own "userScripts" menu in the menu bar's Tools menu
+function buildScriptsView(doc) {
+  const { html, updates, refresh, button, toggle, page } = makeTools(doc);
+  const view = page(SCRIPTS_VIEW), body = html('div', 'uc-body'), list = html('div', 'uc-switches'), row = html('div', 'uc-row');
+  view.setAttribute('title', 'Scripts'); // Firefox makes the heading and the back arrow from it
+  const run = (label, tooltip, action) => {
+    const el = button(label, '', () => {
+      view.closest('panel')?.hidePopup();
+      action();
+    });
+    el.className = 'uc-run';
+    el.title = tooltip;
+    return el;
+  };
+
+  const apply = run('Restart to apply', '', () => restart(doc.defaultView));
+  apply.classList.add('uc-apply');
+  updates.push(() => {
+    const off = switchedOff();
+    apply.disabled = !getScripts().some(({ filename }) => off.has(filename) !== offAtStart.has(filename));
+  });
+  const checkItem = () => scriptLoader().getScriptMenuForDocument?.(doc)?.querySelector('#userScriptsMenu-CheckUpdate');
+  const check = run('Check for updates', 'Looks for a new version of fx-autoconfig, which loads your scripts', () => checkItem()?.doCommand());
+  updates.push(() => { check.hidden = !checkItem(); });
+  row.append(run('Open folder', 'The folder your scripts are in', () => scriptLoader().openScriptDir()), check);
+  body.append(list, apply, row);
+  view.append(body);
+
+  view.addEventListener('ViewShowing', () => {
+    if (!list.hasChildNodes()) {
+      for (const { filename, name, description } of getScripts()) {
+        list.append(toggle(name, description, () => !switchedOff().has(filename), () => scriptLoader().toggleScript(filename)));
+      }
+    }
+    refresh();
+  });
+  return view;
+}
+
 function addButton() {
   const { CustomizableUI } = ChromeUtils.importESModule('moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs');
   CustomizableUI.createWidget({
@@ -245,7 +340,7 @@ function addButton() {
     tooltiptext: TITLE,
     defaultArea: CustomizableUI.AREA_NAVBAR,
     // Firefox keeps the panels of its own buttons here until they're first opened
-    onBeforeCreated: doc => { doc.getElementById('appMenu-viewCache').content.append(buildView(doc)); },
+    onBeforeCreated: doc => { doc.getElementById('appMenu-viewCache').content.append(buildView(doc), buildScriptsView(doc)); },
     onCreated: button => { button.style.listStyleImage = 'url("chrome://browser/skin/customize.svg")'; },
   });
 }
