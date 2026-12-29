@@ -366,9 +366,8 @@ function makeProvider() {
 
       const text = context.searchString;
       const isStart = page.shown.toLowerCase().startsWith(text.toLowerCase());
-      // (a no-break space, so a normal space typed after the word drops the completion at once)
       const goesFirst = rank === PICKED && !isStart;
-      const value = text + (isStart ? page.shown.slice(text.length) : `${rest}\u00a0– ${page.shown}`);
+      const value = text + (isStart ? page.shown.slice(text.length) : rest);
       add(this, new lazy.UrlbarResult({
         type: RESULT_TYPE.URL,
         source: page.bookmarked ? RESULT_SOURCE.BOOKMARKS : RESULT_SOURCE.HISTORY,
@@ -382,6 +381,7 @@ function makeProvider() {
           selectionStart: text.length,
           selectionEnd: value.length,
           noVisitAction: true,
+          goesTo: isStart ? '' : page.shown, // for showCompletions
         },
         ...details(page),
       }));
@@ -414,9 +414,98 @@ function makeProvider() {
   }();
 }
 
+// ---- What the address bar shows ----
+
+// Like in Chrome: the address it completes to stands next to what you typed, and the icon is that of
+// the page Enter goes to. The address is only drawn there. It isn't part of the text, so it doesn't
+// get selected, copied or edited.
+const HINT = `
+  position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden;
+  white-space: pre; direction: ltr; pointer-events: none;`;
+const HINT_COLOR = 'color-mix(in oklab, var(--toolbar-field-border-color-focus, var(--focus-outline-color, AccentColor)) 75%, currentColor)';
+
+function showCompletions(win) {
+  const bar = win.gURLBar, field = bar?.inputField, { document } = win;
+  const box = field?.closest('.urlbar-input-box'), icon = document.getElementById('identity-icon');
+  if (!box || !icon || typeof bar.setValue !== 'function' || typeof bar.setResultForCurrentValue !== 'function') return;
+
+  const make = (parent, style) => {
+    const el = parent.appendChild(document.createElementNS('http://www.w3.org/1999/xhtml', 'span'));
+    el.style.cssText = style;
+    return el;
+  };
+  const hint = make(box, HINT);
+  hint.style.display = 'none';
+  hint.setAttribute('aria-hidden', 'true'); // the first row says it already
+  const typed = make(hint, 'visibility: hidden; flex: none;'); // takes up the room of the text in front
+  const address = make(hint, `overflow: hidden; text-overflow: ellipsis; color: ${HINT_COLOR};`);
+
+  let completion = null; // the one on show
+  let lined = false;     // is the hint in line with the text? (checked once each time you go to the address bar)
+
+  function showHint(goesTo) {
+    if (goesTo) {
+      if (!lined) {
+        const style = win.getComputedStyle(field);
+        for (const name of ['margin-inline-start', 'padding-inline-start', 'font', 'letter-spacing']) {
+          hint.style.setProperty(name, style.getPropertyValue(name));
+        }
+        lined = true;
+      }
+      typed.textContent = field.value;
+      address.textContent = ` - ${goesTo}`;
+    }
+    hint.style.display = goesTo ? 'flex' : 'none';
+  }
+
+  function showIcon(url) {
+    if (url) icon.style.setProperty('list-style-image', `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")`, 'important');
+    else icon.style.removeProperty('list-style-image');
+  }
+
+  function refresh() {
+    const typing = document.activeElement === field && bar.getAttribute('pageproxystate') !== 'valid' && field.value;
+    if (!typing) {
+      completion = null;
+      showHint('');
+      showIcon('');
+      return;
+    }
+    const result = bar._resultForCurrentValue;
+    if (result) {
+      completion = result.autofill;
+      showIcon(result.type === lazy.UrlbarShared.RESULT_TYPE.URL && result.payload.icon);
+    } else if (!bar._autofillPlaceholder) {
+      completion = null;
+    } // else you typed the next letter of the same completion, and the new rows aren't there yet
+    const fits = completion?.goesTo && completion.value.toLowerCase() === field.value.toLowerCase();
+    showHint(fits ? completion.goesTo : '');
+  }
+
+  // Firefox tells nobody about these two, so this goes along with them
+  for (const name of ['setValue', 'setResultForCurrentValue']) {
+    const original = bar[name];
+    bar[name] = function (...args) {
+      const answer = original.apply(this, args);
+      refresh();
+      return answer;
+    };
+  }
+  field.addEventListener('focus', () => { lined = false; refresh(); });
+  field.addEventListener('blur', refresh);
+  win.addEventListener('input', event => { if (event.composedTarget === field) refresh(); }); // after Firefox itself
+  new win.MutationObserver(refresh).observe(bar, { attributeFilter: ['pageproxystate'] });
+}
+
+const WINDOW_READY = 'browser-delayed-startup-finished';
+
 function start() {
   watchCompletions();
   speedUpW();
+  for (const win of Services.wm.getEnumerator('navigator:browser')) {
+    if (win.gBrowserInit?.delayedStartupFinished) showCompletions(win);
+  }
+  Services.obs.addObserver(showCompletions, WINDOW_READY);
   lazy.ProvidersManager.getInstanceForSap('urlbar').registerProvider(makeProvider());
   lazy.PlacesUtils.observers.addListener(CHANGES, onChanges);
   readSoon();
@@ -425,10 +514,9 @@ function start() {
 // Once the first window is up, so it doesn't slow the start down
 if (Services.wm.getMostRecentWindow('navigator:browser')?.gBrowserInit?.delayedStartupFinished) start();
 else {
-  const topic = 'browser-delayed-startup-finished';
   const ready = () => {
-    Services.obs.removeObserver(ready, topic);
+    Services.obs.removeObserver(ready, WINDOW_READY);
     start();
   };
-  Services.obs.addObserver(ready, topic);
+  Services.obs.addObserver(ready, WINDOW_READY);
 }

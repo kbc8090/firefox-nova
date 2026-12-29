@@ -246,7 +246,7 @@ Swaps Firefox's thin scrollbar arrows for solid triangles shaped like Edge's, an
 
 ### Address Bar Complete
 
-Firefox only completes addresses that *start* with what you typed, so `wor` never gets you to `nytimes.com/games/wordle`. With this script it does, like in Chrome: it also looks at the other words in the address, and at the page's name. Type a few letters, press Enter, and you're there.
+Firefox only completes addresses that *start* with what you typed, so `wor` never gets you to `nytimes.com/games/wordle`. With this script it does, like in Chrome: it also looks at the other words in the address, and at the page's name. Type a few letters, press Enter, and you're there. The page's icon and address show up in the address bar as you type.
 
 **How it picks a page:**
 
