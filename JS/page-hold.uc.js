@@ -22,8 +22,10 @@
 // ready, you get the flash as before.
 //
 // Pages with a video on screen draw themselves too. Windows shows videos on a layer of their own, and
-// Firefox takes them off it for as long as it copies the screen. That makes the video change size and
-// colour for a moment.
+// if Firefox takes one off it, even briefly, the video changes size and colour. Copying the screen
+// does that. So does adding a normal canvas: Firefox gives those layers of their own, which moves
+// the page up a few, and it then takes the video for a new one. A canvas that only shows a finished
+// image ("bitmaprenderer") goes in as a plain picture and leaves the layers alone.
 //
 // A link that opens in a new tab has the same gap, as the new tab starts out empty. The picture of
 // the page you clicked on moves over to the new tab to cover it.
@@ -130,10 +132,9 @@
     const image = pinch
       ? await page.drawSnapshot(new DOMRect(pinch.x, pinch.y, pinch.width, pinch.height), scale * pinch.scale, 'transparent', { drawView: true })
       : await page.drawSnapshot(null, scale, 'transparent');
-    // Pictures of Firefox's own pages come back bigger, with empty space to the right and below;
-    // that falls outside the canvas
-    const canvas = newCanvas(areaOf(browser));
-    canvas.getContext('2d').drawImage(image, 0, 0);
+    // Pictures of Firefox's own pages come back bigger, with empty space to the right and below
+    const area = areaOf(browser), canvas = newCanvas(area);
+    canvas.getContext('bitmaprenderer').transferFromImageBitmap(await createImageBitmap(image, 0, 0, area.width, area.height));
     image.close();
     return canvas;
   }
