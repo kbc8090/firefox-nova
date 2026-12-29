@@ -32,6 +32,9 @@ user_pref("gfx.canvas.max-size", 65535);
 user_pref("gfx.canvas.accelerated.cache-items", 8192);
 user_pref("gfx.canvas.accelerated.cache-size", 256);
 user_pref("media.wmf.zero-copy-nv12-textures-force-enabled", true);
+// Draws videos the same way all the time. Otherwise they shift slightly when they scroll under a blurred bar (YouTube). No HDR video with these
+user_pref("gfx.webrender.dcomp-video-hw-overlay-win", false);
+user_pref("gfx.webrender.dcomp-video-sw-overlay-win", false);
 user_pref("webgl.max-size", 16384);
 //user_pref("layers.acceleration.force-enabled", false);
 user_pref("dom.webgpu.enabled", true);
