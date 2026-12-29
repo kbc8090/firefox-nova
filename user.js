@@ -120,7 +120,7 @@ user_pref("browser.places.speculativeConnect.enabled", true);
 user_pref("dom.enable_web_task_scheduling", true);
 user_pref("dom.event.clipboardevents.enabled", true);
 user_pref("dom.battery.enabled", false);
-user_pref("dom.events.dataTransfer.imageAsFile.enabled", true);
+user_pref("dom.events.dataTransfer.imageAsFile.enabled", false);  // true freezes the page after you drag a picture: Firefox then makes a PNG of it for every mouse movement
 user_pref("dom.element.animate.enabled", true);
 user_pref("dom.fs.enabled", true);
 user_pref("dom.push.enabled", false);
