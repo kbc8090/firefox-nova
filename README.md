@@ -335,7 +335,7 @@ The goal is that any theme looks intentional, with no stray Windows accent color
 Thin 1px separators drawn with pseudo-elements, built to behave like part of the tabs rather than fixed lines:
 - **Hover and selection:** they disappear around the selected and hovered tabs and reappear instantly.
 - **Closing:** they stay hidden while a neighboring tab closes, so they never flash.
-- **Pinned divider:** the line between pinned and normal tabs has its own rules, including when the tab strip is overflowing. It hides while the first normal tab is closing, or while you drag another tab into first place. When you drag your first normal tab to the right, the next tab brings the line along as it slides in.
+- **Pinned divider:** the line between pinned and normal tabs has its own rules, including when the tab strip is overflowing. It hides while the first normal tab is closing, or while you drag another tab into first place. When a tab slides into first place, or back to it, it brings the line along, also if you let go halfway.
 - **Dragging:** separators slide along with the tabs in both directions, even when you change direction mid-drag. When you drop, they hand back to the normal separators on the exact same pixel, with no flicker.
 
 ### Tab animations

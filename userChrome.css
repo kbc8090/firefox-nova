@@ -1355,7 +1355,15 @@ findbar checkbox .checkbox-check {
 /* Tabs to the left of the dragged tab (at home, or sliding back home after you
    change direction) carry their own left-edge separator, so a tab sliding back
    brings it along instead of it popping in at the end */
-#tabbrowser-tabs:where([orient="horizontal"])[movingtab] .tabbrowser-tab:not([selected], [multiselected]) + .tabbrowser-tab:not([selected], [multiselected], [style*="translateX("]):has(~ [dragtarget])::before {
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] .tabbrowser-tab:not([selected], [multiselected]) + .tabbrowser-tab:not([selected], [multiselected], [style*="translateX("]):has(~ [dragtarget])::before,
+/* ...your first normal tab too: there it's the pinned divider */
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] :where(#pinned-tabs-container:not(:empty) ~ #tabbrowser-arrowscrollbox:not([overflowing])) > .tabbrowser-tab:first-child:not([selected], [multiselected], [style*="translateX("]):has(~ [dragtarget])::before,
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] :where(#pinned-tabs-container:not(:empty) ~ #tabbrowser-arrowscrollbox:not([overflowing])) > tab-split-view-wrapper:first-child:not([style*="translateX("]):has(~ [dragtarget]) > .tabbrowser-tab:first-child::before,
+/* ...and tabs that are still sliding when you let go */
+#tabbrowser-tabs:where([orient="horizontal"]) .tabbrowser-tab:not([selected], [multiselected], :hover) + .tabbrowser-tab[tabdrop-samewindow]:not([selected], [multiselected], :hover)::before,
+#tabbrowser-tabs:where([orient="horizontal"]) .tabbrowser-tab:not([selected], [multiselected], :hover) + tab-split-view-wrapper[tabdrop-samewindow]:not([hasactivetab], [multiselected], :hover) > .tabbrowser-tab:first-child::before,
+#tabbrowser-tabs:where([orient="horizontal"]) :where(#pinned-tabs-container:not(:empty) ~ #tabbrowser-arrowscrollbox:not([overflowing])) > .tabbrowser-tab[tabdrop-samewindow]:first-child:not([selected], [multiselected], :hover)::before,
+#tabbrowser-tabs:where([orient="horizontal"]) :where(#pinned-tabs-container:not(:empty) ~ #tabbrowser-arrowscrollbox:not([overflowing])) > tab-split-view-wrapper[tabdrop-samewindow]:first-child:not([hasactivetab], [multiselected], :hover) > .tabbrowser-tab:first-child::before {
 	content: "" !important;
 	display: block !important;
 	position: absolute !important;
@@ -1368,15 +1376,18 @@ findbar checkbox .checkbox-check {
 }
 
 /* ...and hide the static separator each of those replaces */
-#tabbrowser-tabs:where([orient="horizontal"])[movingtab] .tabbrowser-tab:has(+ .tabbrowser-tab:not([style*="translateX("]) ~ [dragtarget])::after {
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] .tabbrowser-tab:has(+ .tabbrowser-tab:not([style*="translateX("]) ~ [dragtarget])::after,
+#tabbrowser-tabs:where([orient="horizontal"]) .tabbrowser-tab:has(+ :is(.tabbrowser-tab, tab-split-view-wrapper)[tabdrop-samewindow])::after,
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab]:has(:where(#tabbrowser-arrowscrollbox:not([overflowing])) > :is(.tabbrowser-tab, tab-split-view-wrapper):first-child ~ [dragtarget]) :where(#pinned-tabs-container) > .tabbrowser-tab:last-of-type::after,
+#tabbrowser-tabs:where([orient="horizontal"]):has(:where(#tabbrowser-arrowscrollbox:not([overflowing])) > :is(.tabbrowser-tab, tab-split-view-wrapper):first-child[tabdrop-samewindow]) :where(#pinned-tabs-container) > .tabbrowser-tab:last-of-type::after {
 	opacity: 0 !important;
 	transition: none !important;
 }
 
-/* Dragging your first normal tab right: the tab sliding into first place brings its separator along too, and
-   that becomes the pinned divider. Its last pixel sticks out of the box that holds the tabs, so let it show
+/* The tab that slides into first place, or back to it, brings its separator along too, and that becomes the
+   pinned divider. Its last pixel sticks out of the box that holds the tabs, so let it show
    (see --uc-tab-slide-overflow further down). Firefox only puts the real divider back after the drop. */
-#pinned-tabs-container:where([orient="horizontal"]):not(:empty) ~ #tabbrowser-arrowscrollbox:not([overflowing]):has(> [dragtarget]:first-child) {
+#pinned-tabs-container:where([orient="horizontal"]):not(:empty) ~ #tabbrowser-arrowscrollbox:not([overflowing]):has(> [dragtarget]) {
 	--uc-tab-slide-overflow: visible;
 }
 
