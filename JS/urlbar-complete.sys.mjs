@@ -60,15 +60,18 @@ const pagesWhere = condition => `
          (SELECT title FROM moz_bookmarks WHERE fk = h.id AND title NOTNULL ORDER BY lastModified DESC LIMIT 1) AS name,
          (SELECT json_group_array(json_array(input, use_count)) FROM moz_inputhistory WHERE place_id = h.id AND input <> '') AS picks
   FROM moz_places h
-  WHERE h.id IN (SELECT fk FROM moz_bookmarks WHERE type = 1
-                 UNION SELECT place_id FROM moz_inputhistory
-                 UNION SELECT id FROM moz_places WHERE visit_count >= :visits AND hidden = 0)
-    AND h.url BETWEEN 'http' AND 'httpt'
-    AND ${condition}
+  WHERE h.url BETWEEN 'http' AND 'httpt' AND ${condition}
   ORDER BY h.frecency DESC
   LIMIT 5000`;
-const ALL_PAGES = pagesWhere('TRUE');
-const ONE_PAGE = pagesWhere('h.url_hash = hash(:url) AND h.url = :url');
+const ALL_PAGES = pagesWhere(`
+    h.id IN (SELECT fk FROM moz_bookmarks WHERE type = 1
+             UNION SELECT place_id FROM moz_inputhistory
+             UNION SELECT id FROM moz_places WHERE visit_count >= :visits AND hidden = 0)`);
+const ONE_PAGE = pagesWhere(`
+    h.url_hash = hash(:url) AND h.url = :url
+    AND (h.visit_count >= :visits AND h.hidden = 0
+         OR EXISTS (SELECT 1 FROM moz_bookmarks WHERE fk = h.id AND type = 1)
+         OR EXISTS (SELECT 1 FROM moz_inputhistory WHERE place_id = h.id))`);
 
 // Is it still there, and not switched off by deleting its completion a few times?
 const ALLOWED = `
@@ -101,7 +104,7 @@ function toPage(row) {
     title: names[0] ?? '',
     names: names.map(text => ({ text, plain: plain(text) })),
     bookmarked: !!get('bookmarked'),
-    picks: JSON.parse(get('picks')),
+    picks: JSON.parse(get('picks')).map(([input, count]) => [plain(input), count]),
     frecency: get('frecency'),
   };
 }
@@ -172,8 +175,9 @@ function onChanges(events) {
 
 // ---- Matching ----
 
-// For comparing: lower case, and "brave shields" finds "brave-shields". Same length as the original.
-const plain = text => text.toLowerCase().replace(/[-_+\s]/g, ' ');
+// For comparing: lower case, and "brave shields" finds "brave-shields". Same length as the original
+// (İ is the one letter that gets longer in lower case).
+const plain = text => text.replace(/İ/g, 'I').toLowerCase().replace(/[-_+\s]/g, ' ');
 
 // What to show for an address, and the part of it that's searched: not www, .com, index.html or
 // anything after a ? or #, since those say nothing about the page.
@@ -207,45 +211,50 @@ const PART = /^[^\s.:?#@\\/]+\/[^\s:?#\\]*$/;
 
 const PICKED = 3, SITE = 2, PICKED_BY_NAME = 1, WORD = 0;
 
-// How well a page fits what you typed: { rank, times, rest }, or null if it doesn't. "times" is how often
-// you picked it for this, "rest" the end of the word you're typing ("dle" for "wor").
-function judge(page, typed) {
-  const { where, names, siteEnd } = page;
-  const word = typed.replace(/\/$/, '');
+// What you typed, taken apart once for all pages
+const takeApart = typed => ({
+  typed,
+  word: typed.replace(/\/$/, ''),
+  slash: typed.includes('/'),
+  whole: typed.endsWith('/'),
+});
+
+// How well a page fits what you typed: { page, rank, times, at }, or null if it doesn't. "times" is how
+// often you picked it for this, "at" where it is in the address (-1: only in the name).
+function judge(page, { typed, word, slash, whole }) {
+  const { where, names, picks, siteEnd } = page;
   if (!where.plain.includes(word) && !names.some(part => part.plain.includes(word))) return null; // (quick, for most pages)
-  const slash = typed.includes('/');
-  const whole = typed.endsWith('/');
   if (whole && !`/${where.plain.replace(/\/$/, '')}/`.endsWith(`/${typed}`)) return null;
-  const starts = [where, ...names].some(part => part.plain.startsWith(typed));
+  const nameStarts = names.some(part => part.plain.startsWith(typed));
   let times = 0;
-  for (const [input, count] of page.picks) {
-    const before = plain(input);
+  for (const [before, count] of picks) {
     if (PART.test(before) !== slash) continue; // "firefox/" says nothing about "fire", or the other way round
     // What you typed then starts with this, or the other way round: "vi" then, and "vid" now
-    if (before.startsWith(typed) || (starts && typed.startsWith(before))) times += count;
+    if (before.startsWith(typed) || (typed.startsWith(before) && (nameStarts || where.plain.startsWith(typed)))) times += count;
   }
 
   // The site's own name means its front page ("nyt" isn't Wordle), unless you picked another one before
-  const inAddress = wordStart(where.plain, word, times || slash ? 0 : siteEnd, whole);
-  const inNames = names.map(part => wordStart(part.plain, typed));
-  const byName = inAddress < 0 && !inNames.includes(0);
-  if (byName && !(times && inNames.some(at => at > 0))) return null;
+  const at = wordStart(where.plain, word, times || slash ? 0 : siteEnd, whole);
+  const byName = at < 0 && !nameStarts;
+  if (byName && !(times && names.some(part => wordStart(part.plain, typed) > 0))) return null;
+  const rank = times ? (byName ? PICKED_BY_NAME : PICKED) : at === 0 && !whole ? SITE : WORD;
+  return { page, rank, times, at };
+}
 
-  const rest = whole ? '' : [where, ...names].map((part, i) => {
-    const at = i ? inNames[i - 1] : inAddress;
-    return at < 0 ? '' : part.text.slice(at + typed.length).match(/^[\p{L}\p{N}]*/u)[0];
-  }).find(Boolean) ?? '';
-  const rank = times ? (byName ? PICKED_BY_NAME : PICKED) : inAddress === 0 && !whole ? SITE : WORD;
-  return { rank, times, rest, at: inAddress };
+// The end of the word you're typing: "dle" for "wor"
+function restOfWord({ page, at }, { typed, whole }) {
+  if (whole) return '';
+  const end = (part, from) => (from < 0 ? '' : part.text.slice(from + typed.length).match(/^[\p{L}\p{N}]*/u)[0]);
+  return end(page.where, at) || page.names.map(part => end(part, wordStart(part.plain, typed))).find(Boolean) || '';
 }
 
 // The bookmark a page is inside of, if what you typed is in the bookmark's own part of the address
 // ("browsers" for reddit.com/r/browsers/comments/...). Not a site's front page: it's above everything.
-function bookmarkAbove(page, found) {
-  if (page.bookmarked || page.at < 0) return null;
-  const above = found.filter(other => other.bookmarked && other.siteEnd && other.at === page.at && page.shown.startsWith(`${other.shown}/`));
-  const [first] = above.sort((a, b) => a.shown.length - b.shown.length);
-  return first ? { ...first, rank: page.rank } : null; // takes the page's place
+function bookmarkAbove({ page, rank, at }, bookmarks) {
+  if (page.bookmarked || at < 0) return null;
+  const above = bookmarks.filter(other => other.page.siteEnd && other.at === at && page.shown.startsWith(`${other.page.shown}/`));
+  const [first] = above.sort((a, b) => a.page.shown.length - b.page.shown.length);
+  return first ? { ...first, rank } : null; // takes the page's place
 }
 
 const isSearch = url => {
@@ -253,18 +262,26 @@ const isSearch = url => {
 };
 
 async function best(typed, usable) {
+  const search = takeApart(typed);
   const found = [];
   for (const page of await getPages()) {
-    const fit = usable(page) && judge(page, typed);
-    if (fit) found.push({ ...page, ...fit });
+    const fit = usable(page) && judge(page, search);
+    if (fit) found.push(fit);
   }
   // (the list is in Firefox's own order already, and sorting keeps that among equals)
   found.sort((a, b) => b.rank - a.rank || b.times - a.times);
-  const top = found.slice(0, 10).flatMap(page => [bookmarkAbove(page, found), page]).filter(Boolean);
-  for (const page of top) {
-    if (isSearch(page.url)) continue;
-    if ((await query(ALLOWED, { url: page.url, now: Date.now() })).length) {
-      return { page, bookmarks: found.filter(other => other.bookmarked && !isSearch(other.url)).slice(0, 3) };
+  const bookmarks = found.filter(fit => fit.page.bookmarked);
+  const top = found.slice(0, 10).flatMap(fit => [bookmarkAbove(fit, bookmarks), fit]).filter(Boolean);
+  for (const fit of top) {
+    const { url } = fit.page;
+    if (isSearch(url)) continue;
+    if ((await query(ALLOWED, { url, now: Date.now() })).length) {
+      const others = [];
+      for (const { page } of bookmarks) {
+        if (!isSearch(page.url)) others.push(page);
+        if (others.length === 3) break;
+      }
+      return { page: fit.page, rank: fit.rank, rest: restOfWord(fit, search), bookmarks: others };
     }
   }
   return null;
@@ -329,15 +346,15 @@ function makeProvider() {
     }
 
     async startQuery(context, add) {
-      const { page, bookmarks, query } = this.#found ?? {};
+      const { page, rank, rest, bookmarks, query } = this.#found ?? {};
       this.#found = null;
       if (!page || query !== this.queryInstance) return;
 
       const text = context.searchString;
       const isStart = page.shown.toLowerCase().startsWith(text.toLowerCase());
       // (a no-break space, so a normal space typed after the word drops the completion at once)
-      const goesFirst = page.rank === PICKED && !isStart;
-      const value = text + (isStart ? page.shown.slice(text.length) : `${page.rest}\u00a0– ${page.shown}`);
+      const goesFirst = rank === PICKED && !isStart;
+      const value = text + (isStart ? page.shown.slice(text.length) : `${rest}\u00a0– ${page.shown}`);
       add(this, new lazy.UrlbarResult({
         type: RESULT_TYPE.URL,
         source: page.bookmarked ? RESULT_SOURCE.BOOKMARKS : RESULT_SOURCE.HISTORY,
