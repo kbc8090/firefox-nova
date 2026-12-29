@@ -345,6 +345,19 @@ function addButton() {
   });
 }
 
+// Tabs are a different width in each mode. Firefox looks up the widest a tab can get once per window, the first
+// time you close a tab with the mouse, and with the old mode's width the tabs jumped after a close until the
+// mouse moved. This makes it look again.
+const measureTabsAgain = () => {
+  for (const { gBrowser } of Services.wm.getEnumerator('navigator:browser')) {
+    const tabs = gBrowser?.tabContainer;
+    if (!tabs?._tabDefaultMaxWidth) continue;
+    tabs._unlockTabSizing?.();
+    tabs._tabDefaultMaxWidth = 0;
+  }
+};
+for (const mode of [CHROME, HELIUM]) Services.prefs.addObserver(mode, measureTabsAgain);
+
 // As soon as there's a first window, before it's drawn
 if (Services.wm.getMostRecentWindow('navigator:browser')) addButton();
 else {
