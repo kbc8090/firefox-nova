@@ -122,6 +122,27 @@
     return canvas;
   }
 
+  // The link's address in the corner, if it's showing: where it is in the picture
+  function labelIn(browser) {
+    const r = document.getElementById('statuspanel-label')?.getBoundingClientRect();
+    if (!r?.height) return null;
+    const area = areaOf(browser), dpr = window.devicePixelRatio;
+    const x = Math.floor(r.x * dpr) - area.x, y = Math.floor(r.y * dpr) - area.y;
+    return { x, y, width: Math.ceil(r.right * dpr) - area.x - x, height: Math.ceil(r.bottom * dpr) - area.y - y };
+  }
+
+  // It's on screen, so it's in a copy of the screen too, and would show up under the next page's
+  // "Waiting for...". Hiding it for the copy makes it flicker, so the page draws that bit again.
+  async function eraseLabel(browser, page, canvas, { x, y, width, height }) {
+    const pinch = pinches.get(page) ?? { x: 0, y: 0, scale: 1 }, scale = scaleOf(browser) * pinch.scale;
+    const image = await page.drawSnapshot(new DOMRect(pinch.x + x / scale, pinch.y + y / scale, width / scale, height / scale),
+      scale, 'transparent', { drawView: true });
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(x, y, width, height);
+    ctx.drawImage(image, 0, 0, width, height, x, y, width, height);
+    image.close();
+  }
+
   // early: the load hasn't started yet, so there's time to copy the screen
   async function takePicture(browser, page, { early = false, again = false } = {}) {
     let p = pictures.get(browser);
@@ -134,6 +155,8 @@
     p.taken = performance.now();
     let canvas = null;
     if (early) try { canvas = copyScreen(browser); } catch (e) {}
+    const label = canvas && labelIn(browser);
+    if (label) eraseLabel(browser, page, canvas, label).catch(() => {});
     canvas ??= await drawAgain(browser, page);
     // Too late if the page has already gone
     if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) return;
