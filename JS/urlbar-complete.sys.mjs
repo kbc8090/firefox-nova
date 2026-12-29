@@ -10,11 +10,15 @@
 // the page's name, and makes the best page the first row, so Enter opens it. The search row stays
 // right below it.
 //
-// A page has to earn it. It must be one of these:
-//   - a page you picked before after typing the same thing (these always come first)
-//   - a bookmark
-//   - a page you visited a few times (MIN_VISITS), if the word is in its address or starts its name
-// Everything else you type searches like before.
+// Which page wins follows Chromium's own rules (shortcuts_provider.cc and history_url_provider.cc):
+//   1. A page you picked before after typing this. The one you picked most wins, and picking a site
+//      for "vi" counts for "vid" and "video" too.
+//   2. A site whose address starts with it. Firefox's own completion does most of these.
+// Chromium stops there, so it has to be shown a page once. This goes on, so your bookmarks and the
+// pages you visited a few times (MIN_VISITS) work right away:
+//   3. A page with a word in its address, or a name, that starts with it.
+// A word in the middle of a page's name only counts if you picked that page before, and it never beats
+// a site that starts with what you typed. Everything else you type searches like before.
 //
 // To search anyway: press Backspace or Space first, or go down one row. If you delete a site's
 // completion three times in a row, Firefox leaves that site's pages alone for two days (its own rule,
@@ -127,28 +131,32 @@ function wordStart(where, typed, from = 0) {
   return at;
 }
 
-// Gives the rest of the word you're typing ("dle" for "wor"), or null if the page doesn't match
-function match(page, typed) {
-  let found = null;
-  for (const part of [page.where, ...page.names]) {
-    // The site's own name means its front page ("nyt" isn't Wordle), unless you picked another one before
-    const from = part === page.where && !page.picked ? page.siteEnd : 0;
-    const at = wordStart(part.plain, typed, from);
-    if (at < 0) continue;
-    // A page that was only visited: a word somewhere in its name isn't enough
-    if (at && part !== page.where && !page.bookmarked && !page.picked) continue;
-    const rest = part.text.slice(at + typed.length).match(/^[\p{L}\p{N}]*/u)[0];
-    found ??= rest;
-    if (rest) return rest;
-  }
-  return found;
-}
+const PICKED = 3, SITE = 2, PICKED_BY_NAME = 1, WORD = 0;
 
-// How often you picked this page after typing this, or something that starts with it
-function picked(page, typed) {
-  let most = 0;
-  for (const [input, count] of page.picks) if (count > most && plain(input).startsWith(typed)) most = count;
-  return most;
+// How well a page fits what you typed: { rank, times, rest }, or null if it doesn't. "times" is how often
+// you picked it for this, "rest" the end of the word you're typing ("dle" for "wor").
+function judge(page, typed) {
+  const { where, names, siteEnd } = page;
+  const starts = [where, ...names].some(part => part.plain.startsWith(typed));
+  let times = 0;
+  for (const [input, count] of page.picks) {
+    const before = plain(input);
+    // What you typed then starts with this, or the other way round: "vi" then, and "vid" now
+    if (before.startsWith(typed) || (starts && typed.startsWith(before))) times += count;
+  }
+
+  // The site's own name means its front page ("nyt" isn't Wordle), unless you picked another one before
+  const inAddress = wordStart(where.plain, typed, times ? 0 : siteEnd);
+  const inNames = names.map(part => wordStart(part.plain, typed));
+  const byName = inAddress < 0 && !inNames.includes(0);
+  if (byName && !(times && inNames.some(at => at > 0))) return null;
+
+  const rest = [where, ...names].map((part, i) => {
+    const at = i ? inNames[i - 1] : inAddress;
+    return at < 0 ? '' : part.text.slice(at + typed.length).match(/^[\p{L}\p{N}]*/u)[0];
+  }).find(Boolean) ?? '';
+  const rank = times ? (byName ? PICKED_BY_NAME : PICKED) : inAddress === 0 ? SITE : WORD;
+  return { rank, times, rest };
 }
 
 const isSearch = url => {
@@ -158,12 +166,11 @@ const isSearch = url => {
 async function best(typed, usable) {
   const found = [];
   for (const page of await getPages()) {
-    const times = picked(page, typed);
-    const rest = match({ ...page, picked: times }, typed);
-    if (rest !== null && usable(page)) found.push({ ...page, picked: times, rest });
+    const fit = usable(page) && judge(page, typed);
+    if (fit) found.push({ ...page, ...fit });
   }
   // (the list is in Firefox's own order already, and sorting keeps that among equals)
-  found.sort((a, b) => b.picked - a.picked);
+  found.sort((a, b) => b.rank - a.rank || b.times - a.times);
   for (const page of found.slice(0, 10)) {
     if (isSearch(page.url)) continue;
     if ((await query(ALLOWED, { url: page.url, now: Date.now() })).length) return page;
@@ -221,7 +228,7 @@ function makeProvider() {
         source: page.bookmarked ? RESULT_SOURCE.BOOKMARKS : RESULT_SOURCE.HISTORY,
         heuristic: true,
         // Firefox's own completion goes first, except when you picked this page for these letters before
-        group: page.picked && !isStart ? RESULT_GROUP.HEURISTIC_BOOKMARK_KEYWORD : RESULT_GROUP.HEURISTIC_HISTORY_URL,
+        group: page.rank === PICKED && !isStart ? RESULT_GROUP.HEURISTIC_BOOKMARK_KEYWORD : RESULT_GROUP.HEURISTIC_HISTORY_URL,
         autofill: {
           type: 'adaptive_url', // Firefox remembers what you typed when you pick one of these
           adaptiveHistoryInput: text.toLowerCase(),

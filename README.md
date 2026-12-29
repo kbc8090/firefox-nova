@@ -220,8 +220,8 @@ If the mouse is resting over the address bar when you press Enter, Firefox makes
 
 Firefox only completes addresses that *start* with what you typed. This also looks at the other words, in the address and in the page's name, like Chrome does. Type `wor`, press Enter, and you're at `nytimes.com/games/wordle`.
 
-- **What it completes to:** pages you picked before after typing the same thing, your bookmarks, and pages you visited at least 3 times. Anything else you type is searched like before.
-- **It learns:** pick a page from the list once, and from then on those letters go to that page.
+- **Same order as Chromium:** first the page you picked most after typing the same letters, then sites whose address starts with them. It then goes one step further, to your bookmarks and pages you visited at least 3 times, when a word in the address or the start of the name matches. Anything else you type is searched like before.
+- **It learns:** pick a page from the list once, and from then on those letters go to that page. The only exception: a word from the middle of a page's name never beats a site that starts with what you typed.
 - **To search instead,** press Backspace or Space before Enter, or go down one row.
 - **To get rid of one,** delete its completion three times in a row and Firefox leaves that site's pages alone for two days. That's Firefox's own rule, and needs `browser.urlbar.autoFill.adaptiveHistory.enabled` on.
 - **A site's own name** still means its front page, unless you picked another page for it.
