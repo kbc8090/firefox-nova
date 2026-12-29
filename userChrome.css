@@ -2192,6 +2192,16 @@ findbar checkbox .checkbox-check {
 	  .urlbarView-row-inner {
 		padding-block: 0.36rem !important;
 	}
+	/* Icons in the list right below the address bar's icon. Compact density pulls the list out by the
+	   gutter (1.5px on Windows), which also put the icons between two pixels: add the same back here. */
+	:root[uidensity="compact"] .urlbarView-row-inner {
+		padding-inline-start: calc(var(--urlbarview-row-padding-inline) + var(--urlbarview-row-gutter)) !important;
+	}
+	/* The text too: the address bar's own gap between icon and text, 11px less because the icon in the
+	   list already has 14px behind it and the address bar's text only 3px */
+	:root[uidensity="compact"] .urlbarView-row-body {
+		margin-inline-start: calc(var(--urlbar-input-gap) - var(--urlbar-component-gap) - 11px) !important;
+	}
 
 	  .urlbarView-button {
 		min-width: 20px !important;
