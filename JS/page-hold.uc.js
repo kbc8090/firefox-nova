@@ -21,6 +21,10 @@
 // at in-between zoom levels can land up to a pixel off. If a site answers before the picture is
 // ready, you get the flash as before.
 //
+// Pages with a video on screen draw themselves too. Windows shows videos on a layer of their own, and
+// Firefox takes them off it for as long as it copies the screen. That makes the video change size and
+// colour for a moment.
+//
 // A link that opens in a new tab has the same gap, as the new tab starts out empty. The picture of
 // the page you clicked on moves over to the new tab to cover it.
 
@@ -43,6 +47,8 @@
   //             gone: true once that page has been swapped out }
   const pictures = new Map();
   const pinches = new WeakMap(); // page → the part of it on screen, while it's pinch zoomed
+  const withVideo = new WeakSet(); // pages that have had a video in them, on screen or not
+  const asked = new WeakMap();     // browser → what to do with the page's answer about that
 
   const pageOf = browser => browser.browsingContext?.currentWindowGlobal;
 
@@ -108,6 +114,16 @@
     return px.every(v => v === px[0]);
   }
 
+  // Is there a video on screen? Only pages that have one get asked, so the others don't have to wait
+  function showsVideo(browser, page) {
+    if (page.browsingContext.mediaController?.isPlaying) return true; // also one in a frame from another site
+    if (!withVideo.has(page)) return false;
+    return new Promise(resolve => {
+      asked.set(browser, resolve);
+      browser.messageManager.sendAsyncMessage('PageHold:Video?');
+    });
+  }
+
   // The page, drawn again by its own process
   async function drawAgain(browser, page) {
     const pinch = pinches.get(page), scale = scaleOf(browser);
@@ -154,7 +170,7 @@
     }
     p.taken = performance.now();
     let canvas = null;
-    if (early) try { canvas = copyScreen(browser); } catch (e) {}
+    if (early && !await showsVideo(browser, page) && pageOf(browser) === page) try { canvas = copyScreen(browser); } catch (e) {}
     const label = canvas && labelIn(browser);
     if (label) eraseLabel(browser, page, canvas, label).catch(() => {});
     canvas ??= await drawAgain(browser, page);
@@ -259,6 +275,25 @@
     addEventListener('mozvisualresize', moved, { capture: true, mozSystemGroup: true });
     addEventListener('mozvisualscroll', moved, { capture: true, mozSystemGroup: true });
 
+    // Firefox's own event for every video that's put in the page
+    let videos = [];
+    addEventListener('UAWidgetSetupOrChange', e => {
+      const video = e.composedTarget;
+      if (video.localName !== 'video') return;
+      videos = videos.filter(ref => ref.get()?.isConnected && ref.get() !== video);
+      videos.push(Cu.getWeakReference(video));
+      sendAsyncMessage('PageHold:HasVideo');
+    }, true);
+    addMessageListener('PageHold:Video?', () => {
+      const { innerWidth, innerHeight } = content;
+      sendAsyncMessage('PageHold:Video', videos.some(ref => {
+        const video = ref.get();
+        if (!video?.isConnected || video.readyState < 2) return false; // nothing to show yet
+        const r = video.getBoundingClientRect(), framed = video.ownerDocument !== content.document;
+        return r.width > 0 && r.height > 0 && (framed || (r.right > 0 && r.bottom > 0 && r.x < innerWidth && r.y < innerHeight));
+      }));
+    });
+
     let drawn = null; // the last page that said it has drawn
     addEventListener('MozAfterPaint', e => {
       const doc = content.document;
@@ -274,6 +309,11 @@
     data.pinch ? pinches.set(page, data.pinch) : pinches.delete(page);
     const p = pictures.get(browser);
     if (data.again && p?.page === page && !p.gone) takePicture(browser, page, { again: true }).catch(() => {});
+  }
+
+  function onHasVideo({ target: browser }) {
+    const page = pageOf(browser);
+    if (page) withVideo.add(page);
   }
 
   // A new page has drawn, so the picture of the one before it is done
@@ -298,6 +338,8 @@
   Services.obs.addObserver(onRequest, 'http-on-modify-request');
   window.messageManager.addMessageListener('PageHold:Moved', onMoved);
   window.messageManager.addMessageListener('PageHold:Drawn', onDrawn);
+  window.messageManager.addMessageListener('PageHold:HasVideo', onHasVideo);
+  window.messageManager.addMessageListener('PageHold:Video', ({ target, data }) => asked.get(target)?.(data));
   window.messageManager.loadFrameScript(PAGE_SCRIPT, true);
   window.addEventListener('unload', () => {
     Services.obs.removeObserver(onRequest, 'http-on-modify-request');
