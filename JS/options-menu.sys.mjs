@@ -141,6 +141,24 @@ const STYLE = `
   .uc-run { padding: 8px; &[hidden] { display: none; } background: var(--_tint); &:hover { background: var(--_hover); } &:active { background: var(--_picked); } }
 }`;
 
+// The panel opens with Firefox's own animation, the same one as the main menu's. But Firefox makes a new
+// window for a panel like this on every click, and on a slower PC the animation was over before that was
+// drawn. So it waits at its first step until the panel is there. With reduced motion on, Firefox doesn't
+// animate it and there's nothing to wait for.
+function animateFully(panel) {
+  const win = panel.ownerDocument.defaultView;
+  const animations = panel.getAnimations().filter(animation => animation.transitionProperty);
+  if (!animations.length) return;
+  for (const animation of animations) animation.pause();
+  const play = () => {
+    win.clearTimeout(late);
+    // Not if the panel was closed again in the meantime
+    for (const animation of animations) if (animation.playState === 'paused') animation.play();
+  };
+  const late = win.setTimeout(play, 400); // no frames, when the window is covered up, say
+  win.requestAnimationFrame(() => win.requestAnimationFrame(play)); // the first one draws it
+}
+
 function buildView(doc) {
   const html = (tag, className, text) => {
     const el = doc.createElementNS('http://www.w3.org/1999/xhtml', tag);
@@ -208,7 +226,12 @@ function buildView(doc) {
       body.append(el);
     }
   }
-  view.addEventListener('ViewShowing', refresh);
+  view.addEventListener('ViewShowing', () => {
+    refresh();
+    const panel = view.closest('panel'); // already open if this is in the overflow menu
+    if (panel?.state !== 'closed') return;
+    panel.addEventListener('popupshowing', event => { if (event.target === panel) animateFully(panel); }, { once: true });
+  });
   return view;
 }
 

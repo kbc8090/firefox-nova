@@ -159,6 +159,7 @@ A paintbrush button on the toolbar that opens a small panel with the theme's [op
 - **Rounded frame**, **[Menu icons](#menu-icons)** and **Reduce motion** switches. Reduce motion also tells websites you want less movement; the ones that support it will follow.
 - **Clear startup cache & Restart** makes Firefox pick up changed scripts and CSS. It asks first.
 - **Leave these prefs out of `user.js`** if you use the panel. `user.js` wins at every start, so your choice would be undone.
+- **Opens and closes with the main menu's animation,** in full on slower PCs too. With reduced motion on, it just appears.
 - Move or remove the button like any other, with **Customize toolbar**.
 
 ### Margin Scrollbar
