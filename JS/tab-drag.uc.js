@@ -131,11 +131,12 @@
     const front = () => Math.max(rect(lead).right, ...others.map(el => rect(el).right));
     const ahead = front() - rect(lead).right;
 
-    // Firefox keeps the tab 1px away from this
-    const room = window.mozInnerScreenX + rect(strip).right - rect(plus).width - gap - ahead - 1;
     // Where the button is itself, so userChrome.css's own overshoot for the + button makes no difference
     const natural = window.mozInnerScreenX + rect(plus).left - pushed;
-    const wall = Math.max(natural, room);
+    // The tab can go as far as the + button can, with the usual space between them. In a full strip
+    // that's where the last tab already is, so that one stays put.
+    const room = window.mozInnerScreenX + rect(strip).right - rect(plus).width;
+    const furthest = Math.max(natural, room) - gap - ahead;
 
     // Out in the empty space the tab isn't over another one, and then Firefox keeps the last drop spot
     // it found. A fast flick can jump there from halfway along the strip, so this stops at the last
@@ -143,6 +144,9 @@
     const { screenX: grabbed, translatePos: moved = 0 } = item._dragData;
     const start = window.mozInnerScreenX + rect(lead).right - moved;
     const last = natural - gap - 1;
+    // Firefox keeps the tab 1px away from this, and goes by the tab's place in whole pixels
+    const rounded = item.screenX + rect(item).width - start;
+    const wall = furthest + 1 + (Math.abs(rounded) < 1 ? rounded : 0);
     const stop = start + moved < last && start + event.screenX - grabbed > last;
 
     Object.defineProperty(end, 'screenX', { configurable: true, get: () => wall });
