@@ -2153,6 +2153,13 @@ findbar checkbox .checkbox-check {
 	  -webkit-mask-image: none !important;
 	}
 
+	/* The star in the theme's accent, like the addresses */
+	@media not (forced-colors) {
+		.urlbarView-row:not([selected]) .urlbarView-type-icon {
+			fill: color-mix(in oklab, var(--toolbar-field-border-color-focus, var(--focus-outline-color, AccentColor)) 75%, currentColor) !important;
+		}
+	}
+
 	  /* Elevated shadow when popover is open
 	  #urlbar:is([popover-open] > .urlbar-background {
 		box-shadow: rgba(0, 0, 0, 0.45) 0px 22px 36px 6px !important;
