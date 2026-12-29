@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="3216" viewBox="0 0 16 3216" fill="none" stroke="context-fill" stroke-opacity="context-fill-opacity" fill-opacity="context-fill-opacity" stroke-width="1.5" stroke-linecap="round">
-<!-- The in-between pictures for Helium mode's reload/stop button, 16px each, top
+<!-- The in-between pictures for the reload/stop button, 16px each, top
      to bottom: 0 is reload-helium.svg, 100 is Firefox's X, 200 is the reload icon
      again. Same movement as Helium's own (Chromium's reload.json). The "RELOAD /
      STOP BUTTON" part of userChrome.css steps through them. -->
