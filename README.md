@@ -355,7 +355,7 @@ Thin 1px separators drawn with pseudo-elements, built to behave like part of the
 - **Dragging:** separators slide along with the tabs in both directions, even when you change direction mid-drag. When you drop, they hand back to the normal separators on the exact same pixel, with no flicker.
 
 ### Tab animations
-- **Open and close:** quicker than Firefox's default (90ms and 85ms) on a Material-style curve.
+- **Open and close:** quicker than Firefox's default (90ms and 80ms) on a Material-style curve.
 - **Dragging and dropping:** the other tabs move aside, and a dropped tab slides into place, with Chromium's timing (200ms) and curve. They set off in the same frame, too: CSS normally spends the first frame of a slide standing still, and the `-7ms` in that rule skips it (that's for 144 Hz; use `-17ms` for 60 Hz or `-4ms` for 240 Hz). In a quick drag, the first tabs you pass no longer jump, and the others no longer come in late when you let go early. All of this is CSS. With reduced motion on, the other tabs jump to their new place, like in Chrome and Helium; the dropped tab still slides if you use the [Tab Drag](#tab-drag) script.
 - **Drag overshoot:** a 27px overshoot zone lets you drag a tab slightly past the last tab, over the + button. To drag it all the way across, add the [Tab Drag](#tab-drag) script.
 - **Fixes:** corrects Firefox's 1px jump when dragging the last tab, and makes the + button keep up when tabs close.
@@ -381,7 +381,7 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 - **Placeholder:** the "Search with Google or enter address" text is hidden.
 - **Hover:** fades in over 180ms on Chrome's Material 3 easing curve. Hovering an icon inside the bar (the trust panel or page actions) fades the bar back over 240ms. The bookmark editor's fields use the same curve.
 - **Nova themes:** the dropdown reuses the toolbar's gradient with a subtle accent sweep, and opens with a short reveal animation.
-- **Results:** tighter rows and no badge on history results. Search suggestions with a picture take one line instead of two, so the dropdown keeps its height while you type.
+- **Results:** tighter rows and no badge on history results. The dropdown is as tall as its results; set how many with `browser.urlbar.maxRichResults`.
 - **Shape:** slightly tighter corner rounding than Nova's defaults.
 - **Site identity:** the site identity box is hidden on normal secure pages, leaving room for the trust panel icon.
 - **Permissions icon:** hidden until you open the trust panel (shield icon), then it slides out next to it so you can click it. Other notification icons, such as DRM, stay visible.
