@@ -535,9 +535,7 @@ Turned on with `userChrome.ui-chrome-mode` (see [Options](#options)). It reshape
 - **Edges of the strip:** the first and last tabs' curves can draw past the strip's clipping edge, but only at an end with nothing scrolled off it, so scrolled tabs never peek out beside the scroll arrows. Overflow detection still works normally.
 
 ### Selecting a tab
-- **Animation:** the hover background stretches down into the nav bar (150ms), then the two curves grow out of the corners (130ms, starting 60ms in), on Material's standard easing. The tab you leave switches back instantly.
-- **Where it runs:** Classic and add-on themes. It's off on the default Nova theme and the Nova color themes, where the lighter hover background showing through on their dark strips made it look flashy. It's also off when `ui.prefersReducedMotion` is on.
-- **Dragging:** the curves no longer blink out and grow back when you drop a dragged tab. They grow in with a transition that only runs when a tab becomes selected, not when Firefox moves it.
+The tab joins the nav bar at once, with no animation. The old one (the hover background stretched down into the bar, then the two curves grew out of the corners) is still in `userChrome.css`, commented out: search for `ANIMATION OFF`.
 
 ### Colors
 - **Every theme:** the selected tab and its curves use the nav bar's own color, so they join it seamlessly under any theme.
@@ -559,10 +557,6 @@ All in one `:root` rule at the top of the Chrome mode block, in this order.
 | Variable | Default | What it changes |
 |---|---|---|
 | `--uc-tab-flare` | 10px | Size of the curves at the selected tab's bottom corners |
-| `--uc-tab-join-ms` | 150ms | Selecting a tab: how long the background takes to stretch down |
-| `--uc-tab-join-curve-ms` | 130ms | How long each curve takes to grow |
-| `--uc-tab-join-curve-delay` | 60ms | When the curves start, after the stretch begins |
-| `--uc-tab-join-ease` | Material standard | Easing for the stretch and the curves |
 | `--uc-burst-fade-start` / `-end` | 0% / 75% | Loading flash: full strength down to here, fully faded by here |
 | `--uc-tab-fade-from` | the theme's selected-tab color | Tab-blend, Nova themes: color at the top of the selected tab (`transparent` lets the strip show) |
 | `--uc-tab-fade-start` / `-end` | 5% / 100% | Where the fade begins and where it reaches the nav bar color |

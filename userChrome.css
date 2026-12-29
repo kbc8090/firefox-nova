@@ -3596,14 +3596,6 @@ toolbarbutton[part="scrollbutton-down"] {
 		                                      corners (Chrome: 12px, or 11.5px when it also
 		                                      outlines the active tab) */
 
-		/* Selecting a tab: the background stretches down into the nav bar,
-		   then the two curves grow out of the corners. Only plays on
-		   Classic and add-on themes (Nova's own themes just switch). */
-		--uc-tab-join-ms: 150ms;           /* how long the background takes to stretch down */
-		--uc-tab-join-curve-ms: 130ms;     /* how long each curve takes to grow */
-		--uc-tab-join-curve-delay: 60ms;   /* when the curves start, after the stretch begins */
-		--uc-tab-join-ease: cubic-bezier(0.4, 0, 0.2, 1); /* easing for both (Material standard) */
-
 		/* Loading flash on the selected tab, faded top to bottom so it's
 		   gone before the edge that joins the nav bar */
 		--uc-burst-fade-start: 0%;         /* full strength down to here */
@@ -3987,10 +3979,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   nav-bar-coloured square cut to the curve by a tiny SVG mask. (An SVG
 	   edge is anti-aliased like text; the old radial-gradient cut-out had a
 	   sub-pixel blend that rendered as steps on high-contrast themes.)
-	   Every tab has them, shrunk to nothing unless selected: that way the
-	   grow-in below is a transition, which only runs when a tab gets selected.
-	   (An animation also re-ran whenever Firefox moved the tab, e.g. after
-	   dropping a dragged tab, so the curves blinked out and grew back.) */
+	   Every tab has them, shrunk to nothing unless selected. */
 	#tabbrowser-tabs[orient="horizontal"] .tab-background::before,
 	#tabbrowser-tabs[orient="horizontal"] .tab-background::after {
 		content: "" !important;
@@ -4048,11 +4037,19 @@ toolbarbutton[part="scrollbutton-down"] {
 		100% { opacity: 0;   transform: scale(70); }
 	}
 
-	/* Selecting a tab: the hover shape stretches down into the nav bar, then
-	   the two curves grow out of the corners where they meet it. Only on
-	   selecting; the tab you leave switches back instantly (nothing else puts
-	   a transition on the tab background, and the curves simply disappear).
-	   Settings: --uc-tab-join-* in the panel at the top of Chrome mode. */
+	/* Selecting a tab: the tab joins the nav bar at once, with or without
+	   reduced motion. The animation it used to have is switched off below: the
+	   hover shape stretched down into the bar, then the two curves grew out of
+	   the corners. It never played on Nova's own themes (the lighter hover pill
+	   showed through on their dark strips). To bring it back, delete the lines
+	   "ANIMATION OFF" and "END". */
+	/* ANIMATION OFF
+	:root {
+		--uc-tab-join-ms: 150ms;
+		--uc-tab-join-curve-ms: 130ms;
+		--uc-tab-join-curve-delay: 60ms;
+		--uc-tab-join-ease: cubic-bezier(0.4, 0, 0.2, 1);
+	}
 	@media (prefers-reduced-motion: no-preference) {
 		#tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *) {
 			transition:
@@ -4062,22 +4059,17 @@ toolbarbutton[part="scrollbutton-down"] {
 				margin-bottom var(--uc-tab-join-ms) var(--uc-tab-join-ease),
 				border-radius var(--uc-tab-join-ms) var(--uc-tab-join-ease) !important;
 		}
-		/* Transition only on the selected state, so the tab you leave loses
-		   its curves instantly */
 		#tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *)::before,
 		#tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *)::after {
 			transition: transform var(--uc-tab-join-curve-ms) var(--uc-tab-join-ease) var(--uc-tab-join-curve-delay);
 		}
-		/* No select animation on Nova's own themes (the default theme and the
-		   Nova colour themes): on their dark strips the lighter hover pill
-		   shows through while the tab stretches down, so it flashes. The tab
-		   just switches. Classic and add-on themes keep the animation. */
 		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *),
 		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *)::before,
 		:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *)::after {
 			transition: none !important;
 		}
 	}
+	END */
 
 	/* First tab selected (first pinned tab, or the first tab if nothing is
 	   pinned): square the nav bar's top-left corner under it */
