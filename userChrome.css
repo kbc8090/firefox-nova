@@ -1738,6 +1738,180 @@ findbar checkbox .checkbox-check {
 
 }
 
+/* =========================================================
+   RELOAD / STOP BUTTON (HELIUM MODE)
+   ========================================================= */
+
+/* Works like Helium's button:
+   - after you press reload it stays reload while the mouse is on it, for up to
+     half a second (Windows' double-click time), so a double click can't stop
+     the page. It turns into the X then, or as soon as the mouse leaves
+   - if the page finishes while the mouse is on the X, the X stays, greyed out,
+     for 1.35 seconds, or until the mouse leaves
+   - pressing the X brings the reload icon back at once
+   - the icons only turn into each other after you pressed the button yourself.
+     Any other page load just swaps them
+   Firefox only says "loading" or "not loading" (displaystop on #reload-button).
+   These numbers remember the rest:
+     press  1 = reload was pressed less than half a second ago
+     cut    1 = the X was just pressed
+     play   1 = the button was pressed, so animate
+     used   1 = the button was pressed at least once since the window opened
+     stop   1 = the X is showing
+     half   1 = still turning into the X
+     a, b   how far reload to X (a) and X to reload (b) are, 0 to 1
+   The pictures in between are in reload-stop-helium.svg. */
+@media -moz-pref("userChrome.ui-helium-mode") {
+
+@property --uc-rs-press { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --uc-rs-cut { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --uc-rs-play { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --uc-rs-used { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --uc-rs-stop { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --uc-rs-half { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --uc-rs-a { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --uc-rs-b { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+@keyframes uc-rs-press { from { --uc-rs-press: 1; } to { --uc-rs-press: 0; } }
+@keyframes uc-rs-cut { from { --uc-rs-cut: 1; } to { --uc-rs-cut: 0; } }
+@keyframes uc-rs-play { from { --uc-rs-play: 1; } to { --uc-rs-play: 0; } }
+@keyframes uc-rs-b {
+	from { --uc-rs-b: 0; object-position: 0 -99px; }
+	to { --uc-rs-b: 1; object-position: 0 -99px; }
+}
+
+.customization-target:has(> #stop-reload-button) {
+	transition: --uc-rs-used 0s 9999999s !important;
+	&:has(> #stop-reload-button > :active) {
+		--uc-rs-used: 1;
+		transition: none !important;
+	}
+}
+
+:root:not([customizing]) toolbar #stop-reload-button {
+	--uc-rs-curve: cubic-bezier(0.2, 0, 0, 1);
+	--uc-rs-time: 300ms;
+	@media (prefers-reduced-motion: reduce) {
+		--uc-rs-time: 0ms;
+	}
+
+	position: relative !important;
+	-moz-window-dragging: no-drag !important;
+	transition: none !important;
+	animation-name: uc-rs-press, uc-rs-cut, uc-rs-play !important;
+	animation-duration: 500ms, 500ms, 700ms !important;
+	animation-timing-function: steps(1) !important;
+
+	/* the pause keeps "play" for as long as the page loads */
+	&:is(:hover, :has(> #reload-button[displaystop])) {
+		animation-play-state: running, running, paused !important;
+	}
+
+	&:has(> #reload-button[displaystop]) {
+		--uc-rs-stop: 1;
+	}
+
+	&:hover {
+		transition: --uc-rs-stop 0s calc((1 - var(--uc-rs-cut)) * 1350ms) !important;
+
+		&:has(> #reload-button[displaystop]) {
+			transition: --uc-rs-stop 0s calc(var(--uc-rs-press) * 500ms) !important;
+		}
+	}
+
+	&:has(> :active) {
+		--uc-rs-play: 1;
+	}
+	&:has(> #reload-button:active) {
+		--uc-rs-press: 1;
+		animation-name: none, uc-rs-cut, none !important;
+	}
+	&:has(> #stop-button:active) {
+		--uc-rs-cut: 1;
+		animation-name: uc-rs-press, none, none !important;
+	}
+
+	/* Both buttons are always there, one on top of the other */
+	> .toolbarbutton-1 {
+		display: flex !important;
+		visibility: hidden !important;
+	}
+	> #stop-button {
+		position: absolute !important;
+		inset: 0 !important;
+	}
+	> #reload-button[displaystop] {
+		pointer-events: none !important; /* swallows the second click */
+	}
+
+	@container style(--uc-rs-stop: 0) {
+		> #reload-button {
+			visibility: visible !important;
+		}
+	}
+	@container style(--uc-rs-stop: 1) {
+		> #stop-button {
+			visibility: visible !important;
+		}
+	}
+
+	/* Turning into the X. If the page is done halfway, "a" gets a new goal (just
+	   next to the old one), so it takes its time to finish, then turns back */
+	> .toolbarbutton-1 {
+		--uc-rs-t: calc(var(--uc-rs-used) * var(--uc-rs-play) * var(--uc-rs-time));
+		--uc-rs-a: 1.0001;
+		--uc-rs-half: -1;
+		transition: --uc-rs-a var(--uc-rs-t) var(--uc-rs-curve), --uc-rs-half 0s var(--uc-rs-t) !important;
+	}
+	&:has(> #reload-button[displaystop]) > .toolbarbutton-1 {
+		--uc-rs-a: 1;
+		--uc-rs-half: 0;
+		/* loading, but waiting to show it */
+		@container style(--uc-rs-stop: 0) {
+			--uc-rs-a: 0;
+			--uc-rs-half: 1;
+			transition: none !important;
+		}
+	}
+
+	/* The strip lies behind the icon, out of view until it's needed */
+	> .toolbarbutton-1 > .toolbarbutton-icon {
+		--uc-rs-b: 9;
+		background-image: url("reload-stop-helium.svg"), none !important;
+		background-repeat: no-repeat !important;
+		background-origin: content-box !important;
+		background-clip: content-box, border-box !important;
+		background-size: 16px auto !important;
+		background-position: 0 calc(round((var(--uc-rs-a) + var(--uc-rs-b)) * 100, 1) * -16px) !important;
+	}
+	@container style(--uc-rs-half: 1) {
+		> .toolbarbutton-1 > .toolbarbutton-icon {
+			--uc-rs-b: 0;
+			object-position: 0 -99px !important;
+		}
+	}
+	@container (not style(--uc-rs-half: 1)) and style(--uc-rs-stop: 0) {
+		> .toolbarbutton-1 > .toolbarbutton-icon {
+			animation: uc-rs-b var(--uc-rs-t) var(--uc-rs-curve) !important;
+		}
+	}
+	/* waiting for the half second to pass: the plain reload icon */
+	@container style(--uc-rs-stop: 0) {
+		&:has(> #reload-button[displaystop]) > .toolbarbutton-1 > .toolbarbutton-icon {
+			--uc-rs-b: 9;
+			object-position: 50% 50% !important;
+			animation: none !important;
+		}
+	}
+
+	/* The hover colour belongs to the button, whichever icon it shows */
+	&:hover > .toolbarbutton-1:is(#reload-button, :not([disabled])):not(:active) > .toolbarbutton-icon {
+		background-color: var(--toolbarbutton-background-color-hover) !important;
+	}
+}
+
+}
+
 /* Bookmark and History scrollbar colors in the Arrowpanel menu */
 .panel-subview-body {
 	scrollbar-color: var(--chrome-content-separator-color) var(--lwt-accent-color) !important;

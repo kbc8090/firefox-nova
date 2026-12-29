@@ -55,6 +55,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
     ├── back-mac.svg       # back icon for Helium mode
     ├── forward-mac.svg    # forward icon for Helium mode
     ├── reload-helium.svg  # reload icon for Helium mode (Brave's, resized to match the arrows)
+    ├── reload-stop-helium.svg  # the pictures in between reload and stop, for Helium mode's animation
     └── JS/                # the scripts (optional, need fx-autoconfig)
 ```
 
@@ -451,6 +452,7 @@ Confirm boxes, website prompts, sign-in boxes, the bookmark dialogs, "Delete bro
 
 ### Everything else
 - **Icons:** custom back and forward icons (`Back.svg`, `Forward.svg`). Helium mode uses `back-mac.svg` and `forward-mac.svg` instead, plus `reload-helium.svg` (Brave's reload icon, sized to the same 14px so all three line up).
+- **Reload/stop button (Helium mode):** works like Helium's, in plain CSS. The reload icon curls up into the X and unwinds again, 300ms each way, but only after you pressed the button yourself. Any other page load just swaps the icons. While the mouse stays on the button after a press, it waits half a second before it becomes the X, so a double click can't stop the page. If the page finishes with the mouse on the X, the X stays, greyed out, for 1.35 seconds or until you move away. The movement comes from Chromium's own animation file, redrawn for these two icons (`reload-stop-helium.svg`). With "Reduce motion" on, the icons just swap.
 - **Toolbars:** rounded top corners on the navigation bar, and adjusted bookmarks toolbar spacing and separators. Bookmarks toolbar items sit 1px higher, moved without shifting the bar itself, since overlapping the nav bar darkened see-through Nova themes. Its separators are a fixed 16px, matching the icons.
 - **GitHub's icon** is turned white in dark mode in the bookmarks bar, bookmark menus and sidebars, since Firefox keeps the black one.
 - **Mute button:** the tab speaker icons are loaded in advance, so the button doesn't go blank the first time you click it.
