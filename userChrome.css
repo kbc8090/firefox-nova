@@ -1373,14 +1373,23 @@ findbar checkbox .checkbox-check {
 	transition: none !important;
 }
 
-/* Dragging your first normal tab right: the tab sliding into first place gets no
-   sliding separator (it would be cut off on its last pixel)... */
-#tabbrowser-tabs:where([orient="horizontal"])[movingtab] #tabbrowser-arrowscrollbox > .tabbrowser-tab[dragtarget]:first-of-type + .tabbrowser-tab[style*="translateX("]::before {
+/* Dragging your first normal tab right: the tab sliding into first place brings its separator along too, and
+   that becomes the pinned divider. Its last pixel sticks out of the box that holds the tabs, so let it show
+   (see --uc-tab-slide-overflow further down). Firefox only puts the real divider back after the drop. */
+#pinned-tabs-container:where([orient="horizontal"]):not(:empty) ~ #tabbrowser-arrowscrollbox:not([overflowing]):has(> [dragtarget]:first-child) {
+	--uc-tab-slide-overflow: visible;
+}
+
+/* Without pinned tabs there's no line in front of the first tab */
+#pinned-tabs-container:where([orient="horizontal"]):empty ~ #tabbrowser-arrowscrollbox > [dragtarget]:first-child + .tabbrowser-tab[style*="translateX("]::before,
+#pinned-tabs-container:where([orient="horizontal"]):empty ~ #tabbrowser-arrowscrollbox > [dragtarget]:first-child + tab-split-view-wrapper[style*="translateX("] > .tabbrowser-tab:first-child::before,
+/* A full strip cuts the line off, or the tabs scrolled off its ends would show... */
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab] #tabbrowser-arrowscrollbox[overflowing] > .tabbrowser-tab[dragtarget]:first-of-type + .tabbrowser-tab[style*="translateX("]::before {
 	display: none !important;
 }
 
-/* ...the pinned divider just shows up right away instead */
-#tabbrowser-tabs:where([orient="horizontal"])[movingtab]:has(#tabbrowser-arrowscrollbox > .tabbrowser-tab[dragtarget]:first-of-type + .tabbrowser-tab[style*="translateX("]) #pinned-tabs-container > .tabbrowser-tab:last-of-type:not([selected], [multiselected])::after {
+/* ...so there the pinned divider just shows up right away */
+#tabbrowser-tabs:where([orient="horizontal"])[movingtab]:has(#tabbrowser-arrowscrollbox[overflowing] > .tabbrowser-tab[dragtarget]:first-of-type + .tabbrowser-tab[style*="translateX("]) #pinned-tabs-container > .tabbrowser-tab:last-of-type:not([selected], [multiselected])::after {
 	opacity: 1 !important;
 	transition: none !important;
 }
@@ -3986,8 +3995,12 @@ toolbarbutton[part="scrollbutton-down"] {
 			border-end-start-radius: 0 !important;
 			&::before { display: none !important; }
 		}
-		> .tabbrowser-tab:last-child::after {
+		/* Separators on the same pixels as a normal tab's (the #_ makes these win over the rules above) */
+		> .tabbrowser-tab:last-child:is(*, #_)::after {
 			right: -3px !important; /* the pair's 2px + the usual 1px */
+		}
+		> .tabbrowser-tab:first-child:is(*, #_)::before {
+			left: -3px !important; /* the pair's 3px */
 		}
 		&:not([hasactivetab]):hover > .tabbrowser-tab > .tab-stack > .tab-background:not([multiselected]) {
 			background: var(--tab-background-color-hover) !important;

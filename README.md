@@ -334,7 +334,7 @@ The goal is that any theme looks intentional, with no stray Windows accent color
 Thin 1px separators drawn with pseudo-elements, built to behave like part of the tabs rather than fixed lines:
 - **Hover and selection:** they disappear around the selected and hovered tabs and reappear instantly.
 - **Closing:** they stay hidden while a neighboring tab closes, so they never flash.
-- **Pinned divider:** the line between pinned and normal tabs has its own rules, including when the tab strip is overflowing. It hides while the first normal tab is closing or being dragged into first place.
+- **Pinned divider:** the line between pinned and normal tabs has its own rules, including when the tab strip is overflowing. It hides while the first normal tab is closing, or while you drag another tab into first place. When you drag your first normal tab to the right, the next tab brings the line along as it slides in.
 - **Dragging:** separators slide along with the tabs in both directions, even when you change direction mid-drag. When you drop, they hand back to the normal separators on the exact same pixel, with no flicker.
 
 ### Tab animations
@@ -615,8 +615,7 @@ All in one `:root` rule at the top of the Helium mode block, in this order.
 - **Firefox updates can break things.** The CSS relies on Firefox's internal markup (attributes like `movingtab`, `dragtarget` and inline styles set during drags), and any update can change that, as Nova did.
 - **Context menu animation:** Firefox 161 added an open animation to panels like the main menu. Context menus can't get it from CSS alone, so that takes the [Menu Animation](#menu-animation) script.
 - **The Library's title bar** is drawn by Windows, so it doesn't take the theme's color.
-- **Dragging a tab into first place:** with pinned tabs, the divider appears instantly instead of sliding, because the sliding version gets clipped.
-- **Overflowing tab strip:** the drag overshoot is disabled when tabs overflow.
+- **Overflowing tab strip:** the drag overshoot is disabled when tabs overflow. And when you drag your first normal tab away, the pinned divider appears instantly instead of sliding in with the next tab, because the sliding version gets clipped there.
 - **Chrome mode, dragging over pinned tabs:** dragging a normal tab all the way left over your pinned tabs doesn't square the nav bar's corner. Firefox never drops a normal tab before pinned tabs, and CSS can't tell how far the dragged tab has moved.
 - **Chrome mode, glow colors:** the default theme's purple-to-orange glow runs across each tab's own glow, not across the window. CSS can't tell where a tab sits in the strip.
 - **Helium mode, Classic themes:** CSS can't tell Nova's Classic themes from any other installed theme, so they're matched by their add-on IDs. A Classic theme Mozilla adds later won't get the whiter address bar text until its ID is added to the list.
