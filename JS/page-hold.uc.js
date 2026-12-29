@@ -52,11 +52,20 @@
 
   const pageOf = browser => browser.browsingContext?.currentWindowGlobal;
 
+  // Gives the memory back at once (about 8 MB for a full HD screen). Otherwise it's only freed when
+  // Firefox next cleans up, and the pictures pile up until then.
+  function discard(canvas) {
+    if (!canvas) return;
+    canvas.remove();
+    canvas.getContext('bitmaprenderer')?.transferFromImageBitmap(null); // (null for a copy of the screen)
+    canvas.width = canvas.height = 0;
+  }
+
   function remove(browser) {
     const p = pictures.get(browser);
     if (!p) return;
     clearTimeout(p.timer);
-    p.canvas?.remove();
+    discard(p.canvas);
     browser.removeAttribute('uc-page-hold');
     pictures.delete(browser);
   }
@@ -174,12 +183,12 @@
     if (label) eraseLabel(browser, page, canvas, label).catch(() => {});
     canvas ??= await drawAgain(browser, page);
     // Too late if the page has already gone
-    if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) return;
+    if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) return discard(canvas);
     // The size is fixed, and the margins cancel it out, so the picture neither stretches nor pushes
     // anything if the page area changes size
     const width = canvas.width / window.devicePixelRatio, height = canvas.height / window.devicePixelRatio;
     canvas.style.cssText = `grid-area: 1 / 1; place-self: start; width: ${width}px; height: ${height}px; margin: 0 -${width}px -${height}px 0; pointer-events: none;`;
-    p.canvas?.remove();
+    discard(p.canvas);
     p.canvas = canvas;
     show(browser, p);
   }
