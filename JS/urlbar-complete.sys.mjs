@@ -35,6 +35,8 @@
 
 const MIN_CHARS = 3;  // letters to type before it starts looking
 const MIN_VISITS = 3; // visits a page needs when it's not a bookmark and you never picked it before
+const READ_DELAY = 1500; // how long after a change its pages are read again, in milliseconds
+const MANY = 50; // with more changes than this at once, it reads everything again
 
 const { XPCOMUtils } = ChromeUtils.importESModule('resource://gre/modules/XPCOMUtils.sys.mjs');
 const URLBAR = 'moz-src:///browser/components/urlbar/';
@@ -42,6 +44,7 @@ const lazy = XPCOMUtils.declareLazy({
   PlacesUtils: 'resource://gre/modules/PlacesUtils.sys.mjs',
   ProvidersManager: `${URLBAR}UrlbarProvidersManager.sys.mjs`,
   SearchService: 'moz-src:///toolkit/components/search/SearchService.sys.mjs',
+  setTimeout: 'resource://gre/modules/Timer.sys.mjs',
   UrlbarProvider: `${URLBAR}UrlbarUtils.sys.mjs`,
   UrlbarProviderHeuristicFallback: `${URLBAR}UrlbarProviderHeuristicFallback.sys.mjs`,
   UrlbarResult: 'chrome://browser/content/urlbar/UrlbarResult.mjs',
@@ -50,9 +53,9 @@ const lazy = XPCOMUtils.declareLazy({
 
 // ---- The pages that may be filled in ----
 
-// Bookmarks, pages picked from the address bar before, and pages visited often
-const PAGES = `
-  SELECT h.url, h.title, h.frecency,
+// Bookmarks, pages picked from the address bar before, and pages visited often: all of them, or one
+const pagesWhere = condition => `
+  SELECT h.url, h.title, h.frecency, h.recalc_frecency AS unranked,
          EXISTS (SELECT 1 FROM moz_bookmarks WHERE fk = h.id) AS bookmarked,
          (SELECT title FROM moz_bookmarks WHERE fk = h.id AND title NOTNULL ORDER BY lastModified DESC LIMIT 1) AS name,
          (SELECT json_group_array(json_array(input, use_count)) FROM moz_inputhistory WHERE place_id = h.id AND input <> '') AS picks
@@ -61,8 +64,11 @@ const PAGES = `
                  UNION SELECT place_id FROM moz_inputhistory
                  UNION SELECT id FROM moz_places WHERE visit_count >= :visits AND hidden = 0)
     AND h.url BETWEEN 'http' AND 'httpt'
+    AND ${condition}
   ORDER BY h.frecency DESC
   LIMIT 5000`;
+const ALL_PAGES = pagesWhere('TRUE');
+const ONE_PAGE = pagesWhere('h.url_hash = hash(:url) AND h.url = :url');
 
 // Is it still there, and not switched off by deleting its completion a few times?
 const ALLOWED = `
@@ -71,40 +77,97 @@ const ALLOWED = `
     AND IFNULL(CASE WHEN fixup_url(h.url) = fixup_url(o.host) || '/' THEN o.block_until_ms ELSE o.block_pages_until_ms END, 0) <= :now`;
 
 const CHANGES = ['page-visited', 'page-title-changed', 'page-removed', 'history-cleared',
-  'bookmark-added', 'bookmark-removed', 'bookmark-title-changed', 'bookmark-url-changed'];
+  'bookmark-added', 'bookmark-removed', 'bookmark-title-changed', 'bookmark-url-changed', 'pages-rank-changed'];
 
-let pages = null; // a promise for the list, or null when it has to be read (again)
+let pages = null; // the list, in Firefox's own order
+let readAll = true; // the next time, read all of it and not just what changed
+const changed = new Set(); // addresses to read again
+const unranked = new Set(); // pages that Firefox still has to give their new place in its order
+const picked = new Set(); // picked from the address bar since the start
+let reading = Promise.resolve();
+let planned = false;
 
-async function query(sql, params) {
+async function query(sql, params, onRow) {
   const db = await lazy.PlacesUtils.promiseLargeCacheDBConnection();
-  return db.executeCached(sql, params);
+  return db.executeCached(sql, params, onRow);
 }
 
-async function readPages() {
-  const rows = await query(PAGES, { visits: MIN_VISITS });
-  return rows.map(row => {
-    const get = name => row.getResultByName(name);
-    const url = get('url');
-    return {
-      url, ...address(url),
-      title: get('name') || get('title') || '',
-      names: [get('name'), get('title')].filter(Boolean).map(text => ({ text, plain: plain(text) })),
-      bookmarked: !!get('bookmarked'),
-      picks: JSON.parse(get('picks')),
-      frecency: get('frecency'),
-    };
-  });
+function toPage(row) {
+  const get = name => row.getResultByName(name);
+  const url = get('url');
+  const names = [get('name'), get('title')].filter(Boolean);
+  return {
+    url, ...address(url),
+    title: names[0] ?? '',
+    names: names.map(text => ({ text, plain: plain(text) })),
+    bookmarked: !!get('bookmarked'),
+    picks: JSON.parse(get('picks')),
+    frecency: get('frecency'),
+  };
 }
 
-function getPages() {
-  if (!pages) {
-    const mine = pages = readPages();
-    mine.catch(error => {
-      console.error('Address Bar Complete:', error);
-      if (pages === mine) pages = null;
-    });
+// Getting thousands of pages ready takes a moment, and doing that while the address bar opens makes it
+// stutter. So the whole list is read once, soon after the start, and then only the pages that changed.
+async function update() {
+  const urls = [...changed];
+  const all = readAll || urls.length > MANY;
+  changed.clear();
+  readAll = false;
+  const fresh = [];
+  const add = row => { // (gets a few rows at a time, so Firefox can draw in between)
+    const page = toPage(row);
+    fresh.push(page);
+    if (row.getResultByName('unranked')) unranked.add(page.url);
+  };
+  if (all) {
+    await query(ALL_PAGES, { visits: MIN_VISITS }, add);
+    pages = fresh;
+  } else if (urls.length) {
+    for (const url of urls) await query(ONE_PAGE, { visits: MIN_VISITS, url }, add);
+    pages = [...pages.filter(page => !urls.includes(page.url)), ...fresh].sort((a, b) => b.frecency - a.frecency);
   }
-  return pages;
+}
+
+function read() {
+  reading = reading.then(update).catch(error => {
+    readAll = true;
+    console.error('Address Bar Complete:', error);
+  });
+  return reading;
+}
+
+async function getPages() {
+  if (!pages) await read();
+  return pages ?? [];
+}
+
+// A moment later, because Firefox is still busy with the page then. Until that's done the old list is used.
+function readSoon() {
+  if (planned) return;
+  planned = true;
+  lazy.setTimeout(() => {
+    planned = false;
+    read();
+  }, READ_DELAY);
+}
+
+const isKnown = url => !pages || picked.has(url) || pages.some(page => page.url === url);
+
+function onChanges(events) {
+  for (const { type, url, visitCount } of events) {
+    if (type === 'history-cleared' || type === 'bookmark-url-changed') {
+      readAll = true;
+    } else if (type === 'pages-rank-changed') {
+      for (const one of unranked) changed.add(one);
+      unranked.clear();
+    } else {
+      // Most visits are to pages that aren't in the list, and still aren't after that
+      const matters = type === 'page-visited' ? visitCount >= MIN_VISITS || isKnown(url)
+        : type !== 'page-title-changed' || isKnown(url);
+      if (url && matters) changed.add(url);
+    }
+  }
+  if (readAll || changed.size) readSoon();
 }
 
 // ---- Matching ----
@@ -148,6 +211,8 @@ const PICKED = 3, SITE = 2, PICKED_BY_NAME = 1, WORD = 0;
 // you picked it for this, "rest" the end of the word you're typing ("dle" for "wor").
 function judge(page, typed) {
   const { where, names, siteEnd } = page;
+  const word = typed.replace(/\/$/, '');
+  if (!where.plain.includes(word) && !names.some(part => part.plain.includes(word))) return null; // (quick, for most pages)
   const slash = typed.includes('/');
   const whole = typed.endsWith('/');
   if (whole && !`/${where.plain.replace(/\/$/, '')}/`.endsWith(`/${typed}`)) return null;
@@ -161,7 +226,7 @@ function judge(page, typed) {
   }
 
   // The site's own name means its front page ("nyt" isn't Wordle), unless you picked another one before
-  const inAddress = wordStart(where.plain, typed.replace(/\/$/, ''), times || slash ? 0 : siteEnd, whole);
+  const inAddress = wordStart(where.plain, word, times || slash ? 0 : siteEnd, whole);
   const inNames = names.map(part => wordStart(part.plain, typed));
   const byName = inAddress < 0 && !inNames.includes(0);
   if (byName && !(times && inNames.some(at => at > 0))) return null;
@@ -247,9 +312,6 @@ function makeProvider() {
       const query = this.queryInstance;
       this.#found = null;
 
-      const list = getPages(); // from the first letter on, so it's ready in time
-      list.catch(() => {});
-
       const text = context.searchString;
       if (!context.allowAutofill || context.searchMode || context.restrictToken || context.restrictSource) return false;
       if (text.length < MIN_CHARS || text.length > 100 || text !== text.trim()) return false;
@@ -310,15 +372,22 @@ function makeProvider() {
 
     cancelQuery() { this.#found = null; }
 
-    // You went somewhere from the address bar: Firefox has just noted what you typed for it
-    onSearchSessionEnd() { pages = null; }
+    // You went somewhere from the address bar: Firefox notes what you typed for that page
+    onSearchSessionEnd(context, controller, details) {
+      const url = details?.result?.payload.url;
+      if (!url) return;
+      picked.add(url); // (for a new page it waits with that until you're there)
+      changed.add(url);
+      readSoon();
+    }
   }();
 }
 
 function start() {
   watchCompletions();
   lazy.ProvidersManager.getInstanceForSap('urlbar').registerProvider(makeProvider());
-  lazy.PlacesUtils.observers.addListener(CHANGES, () => { pages = null; });
+  lazy.PlacesUtils.observers.addListener(CHANGES, onChanges);
+  readSoon();
 }
 
 // Once the first window is up, so it doesn't slow the start down
