@@ -23,6 +23,9 @@
 // A bookmark also goes before the pages inside it, even ones you picked before: with
 // reddit.com/r/browsers bookmarked, "browsers" goes there and not to some old thread in it.
 //
+// A slash at the end means the word ends there: "firefox/" is reddit.com/r/firefox, never r/FirefoxCSS.
+// More of the address works too, like "r/firefox/".
+//
 // To search anyway: press Backspace or Space first, or go down one row. If you delete a site's
 // completion three times in a row, Firefox leaves that site's pages alone for two days (its own rule,
 // with browser.urlbar.autoFill.adaptiveHistory.enabled on).
@@ -128,11 +131,15 @@ function address(url) {
 const LETTER = /[\p{L}\p{N}]/u;
 
 // Where a word that starts with what you typed is, or -1
-function wordStart(where, typed, from = 0) {
+function wordStart(where, typed, from = 0, last = false) {
+  if (last) return where.lastIndexOf(typed);
   let at = where.indexOf(typed, from);
   while (at > 0 && LETTER.test(where[at - 1])) at = where.indexOf(typed, at + 1);
   return at;
 }
+
+// "firefox/" or "r/firefox": Firefox takes these for a site called "firefox" or "r"
+const PART = /^[^\s.:?#@\\/]+\/[^\s:?#\\]*$/;
 
 const PICKED = 3, SITE = 2, PICKED_BY_NAME = 1, WORD = 0;
 
@@ -140,21 +147,25 @@ const PICKED = 3, SITE = 2, PICKED_BY_NAME = 1, WORD = 0;
 // you picked it for this, "rest" the end of the word you're typing ("dle" for "wor").
 function judge(page, typed) {
   const { where, names, siteEnd } = page;
+  const slash = typed.includes('/');
+  const whole = typed.endsWith('/');
+  if (whole && !`/${where.plain.replace(/\/$/, '')}/`.endsWith(`/${typed}`)) return null;
   const starts = [where, ...names].some(part => part.plain.startsWith(typed));
   let times = 0;
   for (const [input, count] of page.picks) {
     const before = plain(input);
+    if (!slash && PART.test(before)) continue; // "firefox/" says nothing about "fire"
     // What you typed then starts with this, or the other way round: "vi" then, and "vid" now
     if (before.startsWith(typed) || (starts && typed.startsWith(before))) times += count;
   }
 
   // The site's own name means its front page ("nyt" isn't Wordle), unless you picked another one before
-  const inAddress = wordStart(where.plain, typed, times ? 0 : siteEnd);
+  const inAddress = wordStart(where.plain, typed.replace(/\/$/, ''), times || slash ? 0 : siteEnd, whole);
   const inNames = names.map(part => wordStart(part.plain, typed));
   const byName = inAddress < 0 && !inNames.includes(0);
   if (byName && !(times && inNames.some(at => at > 0))) return null;
 
-  const rest = [where, ...names].map((part, i) => {
+  const rest = whole ? '' : [where, ...names].map((part, i) => {
     const at = i ? inNames[i - 1] : inAddress;
     return at < 0 ? '' : part.text.slice(at + typed.length).match(/^[\p{L}\p{N}]*/u)[0];
   }).find(Boolean) ?? '';
@@ -219,7 +230,7 @@ function makeProvider() {
       const history = context.sources.includes(RESULT_SOURCE.HISTORY);
       const bookmarks = context.sources.includes(RESULT_SOURCE.BOOKMARKS);
       if (!history && !bookmarks) return false;
-      if (lazy.UrlbarProviderHeuristicFallback.matchUnknownUrl(context)) return false; // you typed an address
+      if (!PART.test(text) && lazy.UrlbarProviderHeuristicFallback.matchUnknownUrl(context)) return false; // you typed an address
 
       const page = await best(typed, page => (page.bookmarked ? bookmarks || history : history));
       if (!page || query !== this.queryInstance) return false;
