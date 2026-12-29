@@ -574,8 +574,9 @@ menupopup[placespopup="true"] > menuseparator {
 	margin-inline: 4px !important;
 }
 
-/* More consistent context menus with the current theme */
-menupopup,panel {
+/* More consistent context menus with the current theme. (The last two are the "..." menu
+   on the address bar's rows, which is made of other elements than the rest.) */
+menupopup, panel, .urlbarView-result-menu, .urlbarView-result-menu panel-list {
   --panel-background-color: var(--lwt-accent-color, Menu) !important;
   --panel-border-color: var(--chrome-content-separator-color, ThreeDShadow) !important;
 }
@@ -1937,7 +1938,7 @@ findbar checkbox .checkbox-check {
 	   Firefox paints ::part(content) with `background: var(--panel-background-color)` and
 	   `border: 1px solid var(--panel-border-color)`, so we feed it a two-layer ring through the variables. */
 	@media not ((prefers-contrast) or (-moz-native-theme)) {
-		  :root:is([theme-in-app], :not([lwtheme])) menupopup, :root:is([theme-in-app], :not([lwtheme])) panel {
+		  :root:is([theme-in-app], :not([lwtheme])) :is(menupopup, panel, :where(.urlbarView-result-menu, .urlbarView-result-menu panel-list)) {
 			--_menu-base: var(--toolbox-bgcolor, var(--lwt-accent-color, Menu));
 			--_menu-lead: color-mix(in srgb, var(--toolbox-background-gradient-leading, var(--tab-border-color-selected-leading,
 			var(--_menu-base))) 56%, black);
@@ -1973,7 +1974,7 @@ findbar checkbox .checkbox-check {
 		}
 
 		/* B: menus use it (looks the same as now) */
-		:root[theme-effective-id^="nova-"] :is(menupopup, panel) {
+		:root[theme-effective-id^="nova-"] :is(menupopup, panel, :where(.urlbarView-result-menu, .urlbarView-result-menu panel-list)) {
 			--panel-border-color: transparent !important;
 			--panel-background-color: var(--_nova-surface) !important;
 		}
@@ -2211,6 +2212,28 @@ findbar checkbox .checkbox-check {
 	  
 	  .urlbarView-results {
 		margin-top: -3px !important;
+	}
+
+	/* The "..." menu on a row (its colours are set along with the other menus'): shape, spacing
+	   and text position of the right-click menus on Windows */
+	.urlbarView-result-menu, .urlbarView-result-menu panel-list {
+		background: var(--panel-background-color) !important;
+		border-color: var(--panel-border-color) !important;
+		color: var(--panel-text-color) !important;
+		padding: 4px !important;
+		--panel-separator-padding: 4px 0 !important;
+		--panel-separator-color: var(--chrome-content-separator-color, ThreeDShadow) !important;
+	}
+	.urlbarView-result-menu panel-item {
+		--_block: calc(0.5em + 1px);
+		--_text: calc(1em + 22px); /* room for an icon or checkmark in front */
+		--icon-size: 14px !important;
+		--panel-menuitem-padding-inline: calc(1em - 3px) !important; /* where the icon is */
+		--panel-item-button-margin: 0 !important;
+		--panel-item-button-border-radius: 4px !important;
+		--panel-item-button-padding: var(--_block) 1em var(--_block) var(--_text) !important;
+		--panel-item-button-padding-inline-start: var(--_text) !important;
+		--panel-item-button-padding-inline-start-offset: 0px !important;
 	}
 
 	  /* Remove focus outline on active popover container */
@@ -4618,7 +4641,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		   (toward black on a light theme, so it stays readable). The vibrant
 		   variant keeps the theme's own coloured text. */
 		--uc-he-panel-text-orig: var(--panel-text-color);
-		& :is(panel, menupopup) {
+		& :is(panel, menupopup, :where(.urlbarView-result-menu, .urlbarView-result-menu panel-list)) {
 			--_pwhiten: var(--uc-he-field-whiten);
 			@media -moz-pref("userChrome.ui-helium-mode-vibrant") {
 				--_pwhiten: 0%;
@@ -5390,6 +5413,53 @@ toolbarbutton[part="scrollbutton-down"] {
 		&:is(#unified-extensions-context-menu-move-widget-down) > .menu-icon {
 			content: url("chrome://global/skin/icons/shaft-arrow-down.svg") !important;
 			visibility: inherit !important;
+		}
+	}
+
+	/* The "..." menu on the address bar's rows */
+	.urlbarView-result-menu panel-item {
+		&:is([data-open-in="tab"]) {
+			--panel-item-icon: url("chrome://browser/skin/new-tab.svg") !important;
+		}
+		&:is([data-open-in="container-tab"]) {
+			--panel-item-icon: url("chrome://browser/skin/tab.svg") !important;
+		}
+		&:is([data-open-in="window"]) {
+			--panel-item-icon: url("chrome://browser/skin/window.svg") !important;
+		}
+		&:is([data-open-in="private-window"]) {
+			--panel-item-icon: url("chrome://browser/skin/privateBrowsing.svg") !important;
+		}
+		&:is([data-l10n-id="urlbar-result-menu-dismiss-suggestion2"]) {
+			--panel-item-icon: url("chrome://global/skin/icons/close.svg") !important;
+		}
+		&:is(
+			[data-l10n-id="urlbar-result-menu-remove-from-history2"],
+			[data-l10n-id="urlbar-result-menu-remove-top-site"]
+		) {
+			--panel-item-icon: url("chrome://global/skin/icons/delete.svg") !important;
+		}
+		&:is([data-l10n-id="urlbar-result-menu-learn-more2"], [data-l10n-id="urlbar-result-menu-tip-get-help2"]) {
+			--panel-item-icon: url("chrome://global/skin/icons/help.svg") !important;
+		}
+		&:is(
+			[data-l10n-id="urlbar-result-menu-manage-firefox-suggest2"],
+			[data-l10n-id="user-context-manage-containers2-panel-item"]
+		) {
+			--panel-item-icon: url("chrome://global/skin/icons/settings.svg") !important;
+		}
+		&:is([data-l10n-id="urlbar-result-menu-report-inaccurate-location3"]) {
+			--panel-item-icon: url("chrome://global/skin/icons/warning.svg") !important;
+		}
+		&:is(
+			[data-l10n-id^="urlbar-result-menu-dont-show"],
+			[data-l10n-id="urlbar-result-menu-trending-dont-show3"],
+			[data-l10n-id="urlbar-result-menu-show-less-frequently3"]
+		) {
+			--panel-item-icon: url("chrome://global/skin/icons/eye-slash.svg") !important;
+		}
+		&:is([data-l10n-id="user-context-add-container2-panel-item"]) {
+			--panel-item-icon: url("chrome://global/skin/icons/plus.svg") !important;
 		}
 	}
 
