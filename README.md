@@ -381,7 +381,7 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 - **Placeholder:** the "Search with Google or enter address" text is hidden.
 - **Hover:** fades in over 180ms on Chrome's Material 3 easing curve. Hovering an icon inside the bar (the trust panel or page actions) fades the bar back over 240ms. The bookmark editor's fields use the same curve.
 - **Nova themes:** the dropdown reuses the toolbar's gradient with a subtle accent sweep, and opens with a short reveal animation.
-- **Results:** tighter rows, no badge on history results, and a capped height with a hidden scrollbar.
+- **Results:** tighter rows, no badge on history results, and a hidden scrollbar. Search suggestions with a picture take one line instead of two, so the dropdown keeps its height while you type.
 - **Shape:** slightly tighter corner rounding than Nova's defaults.
 - **Site identity:** the site identity box is hidden on normal secure pages, leaving room for the trust panel icon.
 - **Permissions icon:** hidden until you open the trust panel (shield icon), then it slides out next to it so you can click it. Other notification icons, such as DRM, stay visible.

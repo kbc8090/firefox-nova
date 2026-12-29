@@ -2222,28 +2222,53 @@ findbar checkbox .checkbox-check {
 		margin-block: -2px !important;
 	}
 	
-	/* Constrain the inner results container with manual height */
-	.urlbarView-body,
+	/* Results: no scrollbar. The height follows the number of results
+	   (browser.urlbar.maxRichResults), without a fixed pixel height. */
 	.urlbarView-results {
-		max-height: 288px !important;
-		overflow-y: auto !important;
 		overflow-x: hidden !important;
-		
-		/* Completely hide scrollbars across engines while keeping scrolling functional */
-		scrollbar-width: none !important; 
+		scrollbar-width: none !important;
 	}
 
-	/* For WebKit/Blink fallback if relevant */
-	.urlbarView-body::-webkit-scrollbar,
-	.urlbarView-results::-webkit-scrollbar {
-		display: none !important;
+	/* Search suggestions with a picture are two lines tall in Firefox, so the
+	   dropdown grew and shrank as they came and went while typing. Here they
+	   are one line, as tall as every other row, with the description after
+	   the name. */
+	.urlbarView-row[type="rich-search"] {
+		--urlbarview-icon-size: 18px !important;
+		min-height: 0 !important;
+
+		> .urlbarView-row-inner > .urlbarView-row-body {
+			display: flex !important;
+			align-items: baseline !important;
+
+			> .urlbarView-row-body-top {
+				flex: 0 1 auto !important;
+				min-width: 0 !important;
+			}
+
+			> .urlbarView-row-body-description {
+				flex: 1 1 0 !important;
+				min-width: 0 !important;
+				max-width: none !important;
+				overflow: hidden !important;
+				text-overflow: ellipsis !important;
+				white-space: nowrap !important;
+
+				&:not(:empty)::before {
+					content: "\2022";
+					margin-inline: 0.6em;
+					font-size: 1.18em;
+					line-height: 0;
+					opacity: 0.6;
+				}
+			}
+		}
 	}
 
-	/* Ensure the outer wrapper allows the drop-shadow to paint cleanly */
+	/* Let the drop shadow paint outside the box */
 	.urlbarView,
 	.urlbarView-background {
 		overflow: visible !important;
-		max-height: none !important;
 	}
 }
 
