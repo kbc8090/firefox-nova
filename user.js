@@ -28,13 +28,13 @@ user_pref("gfx.webrender.layer-compositor", true);
 //user_pref("gfx.webrender.layer-compositor-force-composition-surface", false);
 user_pref("gfx.webrender.precache-shaders", true);
 user_pref("gfx.webrender.software", false);
+// Draws videos the same way all the time. Otherwise they shift slightly when they scroll under a blurred bar (YouTube). No HDR video with these
+user_pref("gfx.webrender.dcomp-video-hw-overlay-win", false);
+user_pref("gfx.webrender.dcomp-video-sw-overlay-win", false);
 user_pref("gfx.canvas.max-size", 65535);
 user_pref("gfx.canvas.accelerated.cache-items", 8192);
 user_pref("gfx.canvas.accelerated.cache-size", 256);
 user_pref("media.wmf.zero-copy-nv12-textures-force-enabled", true);
-// Draws videos the same way all the time. Otherwise they shift slightly when they scroll under a blurred bar (YouTube). No HDR video with these
-user_pref("gfx.webrender.dcomp-video-hw-overlay-win", false);
-user_pref("gfx.webrender.dcomp-video-sw-overlay-win", false);
 user_pref("webgl.max-size", 16384);
 //user_pref("layers.acceleration.force-enabled", false);
 user_pref("dom.webgpu.enabled", true);
@@ -56,7 +56,7 @@ user_pref("dom.gamepad.haptic_feedback.enabled", false);
 user_pref("dom.multiple_import_maps.enabled", true);
 user_pref("sidebar.revamp", true);
 user_pref("sidebar.animation.enabled", false);
-user_pref("docshell.shistory.bfcache.allow_unload_listeners", true);
+user_pref("docshell.shistory.bfcache.allow_unload_listeners", false);
 
 
 /** DISK CACHE ***/
@@ -196,6 +196,7 @@ user_pref("browser.search.suggest.enabled", true);
 user_pref("browser.search.visualSearch.featureGate", true);
 user_pref("browser.urlbar.suggest.recentsearches", false);
 user_pref("browser.urlbar.scotchBonnet.enableOverride", false);
+user_pref("browser.urlbar.scotchBonnet.disableOneOffs", true);
 user_pref("browser.urlbar.yelp.featureGate", false);
 user_pref("browser.urlbar.formatting.enabled", true);
 user_pref("browser.urlbar.suggest.calculator", true);
@@ -207,7 +208,6 @@ user_pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
 user_pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
 user_pref("browser.urlbar.quicksuggest.enabled", false);
 user_pref("browser.urlbar.suggest.topsites", false);
-user_pref("browser.urlbar.scotchBonnet.disableOneOffs", true);
 user_pref("browser.urlbar.weather.featureGate", false);
 user_pref("browser.urlbar.wikipedia.featureGate", false);
 user_pref("browser.urlbar.resultExplanations.featureGate", true);
@@ -354,6 +354,7 @@ user_pref("browser.display.focus_ring_style", 0);
 user_pref("browser.display.focus_ring_width", 0);
 user_pref("layout.css.prefers-color-scheme.content-override", 2);
 user_pref("browser.privateWindowSeparation.enabled", false); // WINDOWS
+user_pref("ui.prefersReducedMotion", 0);
 user_pref("ui.tooltip.delay_ms", 750);
 user_pref("ui.key.menuAccessKeyFocuses", false);
 user_pref("slider.snapMultiplier", 50);

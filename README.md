@@ -32,7 +32,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 - **Firefox 161 or newer** with the Nova interface. `user.js` sets `browser.nova.enabled` so the Nova-only rules always apply.
 - **Windows.** Everything was built and tested on Windows 10. Most of it should work elsewhere, but it isn't tested.
 - **`toolkit.legacyUserProfileCustomizations.stylesheets` set to `true`.** `user.js` handles this.
-- **For the animations:** Windows' "Animation effects" setting on. If you keep that off but want them in Firefox, set `ui.prefersReducedMotion` to `0`, or use the switch in the [Options Menu](#options-menu).
+- **For the animations:** Windows' "Animation effects" setting on. If you keep that off but want them in Firefox, this `user.js` already takes care of it: it sets `ui.prefersReducedMotion` to `0`. Remove that line to follow Windows, or to use the **Reduce motion** switch in the [Options Menu](#options-menu), which would otherwise be undone at every start.
 - **For the scripts only:** [fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig), a small loader. See [Scripts](#scripts). Everything else works without it.
 - **Optional fonts:** [Inter](https://rsms.me/inter/) for add-on badges and the zoom indicator. Without it, Firefox falls back to the default font.
 
@@ -315,7 +315,7 @@ Physics-based ("MSD") smooth scrolling with custom spring constants and a faster
 
 ### Things to be aware of
 - **Strict encrypted DNS:** with `network.trr.mode = 3`, sites won't load at all if the DNS-over-HTTPS provider is unreachable, for example on some captive-portal Wi-Fi. Set it to `2` to allow a fallback.
-- **Pages kept for Back:** `docshell.shistory.bfcache.allow_unload_listeners` keeps more pages ready in memory, which means less flashing and a faster Back button. In rare cases an older site may not notice that you left it.
+- **Pages kept for Back:** `docshell.shistory.bfcache.allow_unload_listeners` is off, so sites that need to know when you leave them always do. Turn it on to keep more pages ready in memory, which means less flashing and a faster Back button.
 - **Dragging the scrollbar:** `slider.snapMultiplier` is set to `50`. If you pull the mouse very far sideways while dragging, the page jumps back to where you started. `0` turns that off.
 - **IPv6 is disabled.**
 - **Hardware video:** `media.wmf.zero-copy-nv12-textures-force-enabled` forces a hardware video path that isn't enabled for every GPU by default. Remove it if videos glitch.
