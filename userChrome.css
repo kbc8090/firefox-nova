@@ -5331,6 +5331,18 @@ toolbarbutton[part="scrollbutton-down"] {
 			content: url("chrome://global/skin/icons/close-fill.svg") !important;
 			visibility: inherit !important;
 		}
+		&:is(#context_closeTabsToTheStart) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M14.5 3a.5.5 0 0 0-.5.5V12a.5.5 0 0 0 1 0V3.5a.5.5 0 0 0-.5-.5m-9.15.65a.5.5 0 0 0-.7 0l-3.5 3.5a.5.5 0 0 0 0 .7l3.5 3.5a.5.5 0 0 0 .7-.7L2.71 8h8.79a.5.5 0 0 0 0-1H2.7l2.65-2.65a.5.5 0 0 0 0-.7'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_closeTabsToTheEnd) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M1.5 3c.28 0 .5.22.5.5V12a.5.5 0 0 1-1 0V3.5c0-.28.22-.5.5-.5m9.15.65c.2-.2.5-.2.7 0l3.5 3.5c.2.2.2.5 0 .7l-3.5 3.5a.5.5 0 0 1-.7-.7L13.29 8H4.5a.5.5 0 0 1 0-1h8.8l-2.65-2.65a.5.5 0 0 1 0-.7'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
+		&:is(#context_closeOtherTabs) > .menu-icon {
+			content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='1 1 14 14' fill='context-fill' fill-opacity='context-fill-opacity' stroke='context-fill' stroke-opacity='context-fill-opacity' stroke-width='.3'%3E%3Cpath d='M4.5 2A2.5 2.5 0 0 0 2 4.5v7A2.5 2.5 0 0 0 4.5 14h1.76a6 6 0 0 1-.66-1H4.5A1.5 1.5 0 0 1 3 11.5v-7C3 3.67 3.67 3 4.5 3h7c.83 0 1.5.67 1.5 1.5v1.1q.54.27 1 .66V4.5A2.5 2.5 0 0 0 11.5 2zm6 13a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9m1.85-6.35c.2.2.2.5 0 .7l-1.14 1.15 1.14 1.15a.5.5 0 0 1-.7.7l-1.15-1.14-1.15 1.14a.5.5 0 0 1-.7-.7l1.14-1.15-1.14-1.15a.5.5 0 1 1 .7-.7l1.15 1.14 1.15-1.14c.2-.2.5-.2.7 0'/%3E%3C/svg%3E") !important;
+			visibility: inherit !important;
+		}
 		&:is(#context_undoCloseTab, #toolbar-context-undoCloseTab) > .menu-icon {
 			content: url("chrome://global/skin/icons/arrow-counterclockwise-16.svg") !important;
 			visibility: inherit !important;
