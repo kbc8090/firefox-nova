@@ -1,6 +1,6 @@
 # Firefox Nova Tweaks
 
-My personal Firefox setup: a tuned `user.js` built on [Betterfox](https://github.com/yokoffing/Betterfox), a `userChrome.css` / `userContent.css` that restyle Firefox's **Nova** interface (Firefox 161+), and ten small [JavaScript tweaks](#scripts) for the things CSS can't do.
+My personal Firefox setup: a tuned `user.js` built on [Betterfox](https://github.com/yokoffing/Betterfox), a `userChrome.css` / `userContent.css` that restyle Firefox's **Nova** interface (Firefox 161+), and eleven small [JavaScript tweaks](#scripts) for the things CSS can't do.
 
 The theme follows whatever Firefox theme you use. Nova color themes, the new Classic themes, and older themes from addons.mozilla.org all get matching accents, menus and URL bar styling. With one of the scripts, [Theme Everywhere](#theme-everywhere), so do the parts of Firefox that themes normally leave out: Settings, the Library window, dialogs and sidebars. On top of that, it fine-tunes the tab strip: separators, animations and drag-and-drop. An optional **Chrome mode** reshapes the tab strip to look like Chrome's, an optional **Helium mode** gives the whole toolbar area the look of the [Helium](https://github.com/imputnet/helium) browser, an optional **rounded page frame** sits the page in a thin frame like Edge does, and the tab loading spinner can be switched to Chrome's or Edge's.
 
@@ -20,7 +20,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 
 - [Requirements](#requirements) · [Installation](#installation) · [Options](#options)
 - [HeliumFox Colors](#heliumfox-colors), the matching theme add-on
-- [Scripts](#scripts): [Options Menu](#options-menu), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Menu Animation](#menu-animation), [Tooltips](#tooltips), [Address Bar Hover Hold](#address-bar-hover-hold), [Tab Drag](#tab-drag), [Theme Everywhere](#theme-everywhere), [Page Hold](#page-hold), [Theme Startup](#theme-startup)
+- [Scripts](#scripts): [Options Menu](#options-menu), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Menu Animation](#menu-animation), [Tooltips](#tooltips), [Address Bar Hover Hold](#address-bar-hover-hold), [Address Bar Complete](#address-bar-complete), [Tab Drag](#tab-drag), [Theme Everywhere](#theme-everywhere), [Page Hold](#page-hold), [Theme Startup](#theme-startup)
 - [user.js](#userjs) · [userChrome.css](#userchromecss) · [userContent.css](#usercontentcss)
 - [Rounded page frame](#rounded-page-frame) · [Chrome mode](#chrome-mode) · [Helium mode](#helium-mode)
 - [Known limitations](#known-limitations) · [Credits](#credits)
@@ -115,7 +115,7 @@ Get it from its [GitHub page](https://github.com/kbc8090/HeliumFox-Colors), whic
 
 ## Scripts
 
-Ten small scripts in the `JS` folder, for things CSS can't do. They're all optional and separate, so use only the ones you want.
+Eleven small scripts in the `JS` folder, for things CSS can't do. They're all optional and separate, so use only the ones you want.
 
 | Script | What it does | Needs |
 |---|---|---|
@@ -125,6 +125,7 @@ Ten small scripts in the `JS` folder, for things CSS can't do. They're all optio
 | [`menu-animation.uc.js`](#menu-animation) | Right-click menus open with the main menu's animation | |
 | [`tooltips.uc.js`](#tooltips) | Every tooltip in your theme's colors, even the ones CSS can't reach | |
 | [`urlbar-hover.uc.js`](#address-bar-hover-hold) | No stray hover color on the address bar after you press Enter | this `userChrome.css` |
+| [`urlbar-complete.sys.mjs`](#address-bar-complete) | Type any word of a page's address or name and press Enter to go there | |
 | [`tab-drag.uc.js`](#tab-drag) | Drag a tab all the way across the tab strip, taking the + button along | |
 | [`theme-everywhere.uc.js`](#theme-everywhere) | Your theme's colors in Settings, the Library window, dialogs, sidebars and the new tab page | this `userChrome.css` and `userContent.css` |
 | [`page-hold.uc.js`](#page-hold) | No flash of empty color between two sites | |
@@ -143,7 +144,7 @@ Firefox doesn't load scripts like these by itself, so they need a loader: [fx-au
 To turn a script off, use **Tools → userScripts** in the menu bar (right-click the tab strip and tick **Menu Bar** to show it), or take its file out of the `JS` folder. Then restart.
 
 > **Good to know**
-> - Scripts like these can do anything Firefox can, so only add ones you trust. None of these ten goes online.
+> - Scripts like these can do anything Firefox can, so only add ones you trust. None of these eleven goes online.
 > - They lean on Firefox's internals, so a big update can break one. If something acts up after an update, take them all out, then put them back one at a time.
 
 ### Options Menu
@@ -214,6 +215,17 @@ Colors all of Firefox's tooltips to match its menus. That includes the ones on t
 ### Address Bar Hover Hold
 
 If the mouse is resting over the address bar when you press Enter, Firefox makes the hover color pop in. With this script the bar stays calm until the mouse really moves, like in Chrome.
+
+### Address Bar Complete
+
+Firefox only completes addresses that *start* with what you typed. This also looks at the other words, in the address and in the page's name, like Chrome does. Type `wor`, press Enter, and you're at `nytimes.com/games/wordle`.
+
+- **What it completes to:** pages you picked before after typing the same thing, your bookmarks, and pages you visited at least 3 times. Anything else you type is searched like before.
+- **It learns:** pick a page from the list once, and from then on those letters go to that page.
+- **To search instead,** press Backspace or Space before Enter, or go down one row.
+- **To get rid of one,** delete its completion three times in a row and Firefox leaves that site's pages alone for two days. That's Firefox's own rule, and needs `browser.urlbar.autoFill.adaptiveHistory.enabled` on.
+- **A site's own name** still means its front page, unless you picked another page for it.
+- **To make it pickier,** change `MIN_CHARS` or `MIN_VISITS` at the top of the file.
 
 ### Tab Drag
 
