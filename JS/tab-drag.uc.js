@@ -14,6 +14,9 @@
 // Let go in the middle of a quick drag, and Firefox starts the other tabs' slide over from wherever they
 // are, so they trail behind. Here they finish the slide they're in, like in Chromium.
 //
+// With reduced motion on, Firefox doesn't slide the dropped tab either. Chromium does, so this lets it.
+// The other tabs still jump.
+//
 // It also works out the tab strip once per frame, not once per mouse report. That keeps a drag smooth
 // with a mouse that reports 1000 times a second.
 //
@@ -213,22 +216,34 @@
     }
   }
 
+  // Firefox takes its mark off a tab when the slide ends. Without userChrome.css there's no slide with
+  // reduced motion on, so take it off right away.
+  function tidy() {
+    for (const el of strip.querySelectorAll(`[${SETTLING}]`)) {
+      if (!slideOf(el)) el.removeAttribute(SETTLING);
+    }
+  }
+
   drag.handle_drop = function (event) {
     catchUp(); // the drop goes by the last move
     const sliding = strip.verticalMode ? [] : slidingTabs();
     dropping = true;
+    const { gReduceMotionOverride: override } = window; // Firefox's own switch for this
+    window.gReduceMotionOverride = false;
     try {
       return drop.call(this, event);
     } finally {
+      window.gReduceMotionOverride = override;
       dropping = false;
+      requestAnimationFrame(tidy);
       if (sliding.length) requestAnimationFrame(() => carryOn(sliding));
       // Firefox starts the tab's slide in the next frame. This runs right after that, before it's drawn
       if (pushed) settling = { frame: requestAnimationFrame(settle) };
     }
   };
 
-  // The button goes back along with the tab. Some drops don't slide (a tab group, or with reduced
-  // motion), and then it's simply back in its place.
+  // The button goes back along with the tab. Some drops don't slide (a tab
+  // group, for one), and then it's simply back in its place.
   function settle() {
     push(0);
     const slide = lead?.hasAttribute(SETTLING) && lead.getAnimations().find(a => a.transitionProperty === 'transform');

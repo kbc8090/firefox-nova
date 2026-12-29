@@ -221,6 +221,7 @@ Firefox stops a dragged tab at the + button. With this script you can drag it al
 - **Works by itself,** with or without this `userChrome.css`. The CSS doesn't need it either: without the script you still get all the animations, and Firefox's own dragging. You don't need to turn off the drag overshoot.
 - **The tab follows the mouse right away.** Firefox hands every dragged tab to Windows' drag and drop, which takes a moment to start, so in a quick drag the tab stood still and then jumped. Over the tab strip and the address bar's row, the script now moves the tab itself. Pull it further out and Windows takes over, so you can still drop it in another window or make a new one. Tab groups, several tabs at once, vertical tabs, a full tab strip and dragging with Ctrl held down still go through Windows.
 - **The other tabs finish on time:** when you let go early, tabs that are still sliding carry on exactly like in Chromium. Without the script, `userChrome.css` gets close to that.
+- **With reduced motion on,** the tab you drop still slides into place, and the + button with it, like in Chrome and Helium. Firefox on its own lets it jump. The slide needs this `userChrome.css`.
 - **No wasted page picture:** Firefox makes a small picture of the page for every drag. The script only lets it when that picture can be seen: outside the tab strip, with `nglayout.enable_drag_images` on.
 - **Closing half of a split view:** the other tabs keep their size. Firefox would shrink them all to half a tab until the mouse leaves the strip.
 - **Keep Firefox's own limits:** pinned tabs, vertical tabs, right-to-left layouts, and a tab strip that's full enough to scroll.
@@ -338,7 +339,7 @@ Thin 1px separators drawn with pseudo-elements, built to behave like part of the
 
 ### Tab animations
 - **Open and close:** quicker than Firefox's default (85ms and 65ms) on a Material-style curve.
-- **Dragging and dropping:** the other tabs move aside, and a dropped tab slides into place, with Chromium's timing (200ms) and curve. In a quick drag, the first tabs you pass no longer jump, and the others no longer come in late when you let go early. All of this is CSS. With reduced motion on, tabs jump instead.
+- **Dragging and dropping:** the other tabs move aside, and a dropped tab slides into place, with Chromium's timing (200ms) and curve. In a quick drag, the first tabs you pass no longer jump, and the others no longer come in late when you let go early. All of this is CSS. With reduced motion on, the other tabs jump to their new place, like in Chrome and Helium; the dropped tab still slides if you use the [Tab Drag](#tab-drag) script.
 - **Drag overshoot:** a 27px overshoot zone lets you drag a tab slightly past the last tab, over the + button. To drag it all the way across, add the [Tab Drag](#tab-drag) script.
 - **Fixes:** corrects Firefox's 1px jump when dragging the last tab, and makes the + button keep up when tabs close.
 

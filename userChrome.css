@@ -2424,7 +2424,7 @@ findbar checkbox .checkbox-check {
 /* Tabs shifting out of the way during a drag, and the drop settle: Chrome and Helium's timing.
    Chromium moves every tab for 200ms along 1 - (1 - t)^2, however fast you drag, and this bezier is
    exactly that curve. Firefox uses this variable for the tabs that shift; its own curve is nearly done
-   after 40ms. With reduced motion on, tabs jump instead, in Chromium too. */
+   after 40ms. With reduced motion on, the tabs that shift jump instead, in Chromium too. */
 #tabbrowser-tabs {
 	--tab-dragover-transition: transform 200ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 }
@@ -2442,7 +2442,10 @@ findbar checkbox .checkbox-check {
 		transition-duration: 100ms !important;
 	}
 }
-.tabbrowser-tab[tabdrop-samewindow] {
+/* The dropped tab still slides with reduced motion on, like in Chromium. Firefox skips that slide then,
+   so there it needs the Tab Drag script. */
+.tabbrowser-tab[tabdrop-samewindow],
+tab-split-view-wrapper[tabdrop-samewindow] {
 	transition: transform 200ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
 }
 
@@ -5410,14 +5413,13 @@ toolbarbutton[part="scrollbutton-down"] {
 /* ── Reduced motion ──
    With "Reduce motion" on (the options panel, Windows' animation setting, or
    ui.prefersReducedMotion = 1) things jump into place instead of moving.
-   Colours still fade, delays stay, and the loading spinners still turn. */
+   Colours still fade, delays stay, the loading spinners still turn, and a dropped tab still slides. */
 @media (prefers-reduced-motion: reduce) {
 	.tabbrowser-tab:not([busy]) .tab-icon-image,
 	#urlbar #identity-box > #identity-permission-box,
 	#urlbar:has(#trust-icon-container[open], #identity-permission-box:is([open], :hover)) #identity-box > #identity-permission-box,
 	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:not([pinned]):not([fadein]),
-	#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) .tabbrowser-tab:not([pinned])[fadein]:not([style*="transition: none"]):not([tabdrop-samewindow]),
-	.tabbrowser-tab[tabdrop-samewindow] {
+	#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) .tabbrowser-tab:not([pinned])[fadein]:not([style*="transition: none"]):not([tabdrop-samewindow]) {
 		transition-duration: 0s !important;
 	}
 }
