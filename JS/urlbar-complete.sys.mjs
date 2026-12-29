@@ -303,6 +303,20 @@ function watchCompletions() {
   };
 }
 
+// Every "www." address starts with a "w", so for that one letter Firefox goes through nearly the whole
+// history, and the letters after it have to wait. This leaves out the ones that only match by their "www.":
+// "w" still completes to wikipedia.org and www.washingtonpost.com.
+function speedUpW() {
+  const autofill = lazy.ProvidersManager.getInstanceForSap('urlbar').getProvider('UrlbarProviderAutofill');
+  const original = autofill?._getOriginQuery;
+  if (!original) return;
+  autofill._getOriginQuery = function (context) {
+    const [sql, params] = original.call(this, context);
+    if (!'www.'.startsWith(params.searchString)) return [sql, params];
+    return [sql.replace(/\(host BETWEEN :searchString AND [^)]*(?=\))/, "$& AND substr(host, 1, 4) <> 'www.'"), params];
+  };
+}
+
 const withoutScheme = url => url.replace(/^https?:\/\/(www\.)?/, '');
 
 function makeProvider() {
@@ -402,6 +416,7 @@ function makeProvider() {
 
 function start() {
   watchCompletions();
+  speedUpW();
   lazy.ProvidersManager.getInstanceForSap('urlbar').registerProvider(makeProvider());
   lazy.PlacesUtils.observers.addListener(CHANGES, onChanges);
   readSoon();
