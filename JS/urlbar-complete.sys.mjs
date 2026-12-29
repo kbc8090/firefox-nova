@@ -20,6 +20,9 @@
 // A word in the middle of a page's name only counts if you picked that page before, and it never beats
 // a site that starts with what you typed. Everything else you type searches like before.
 //
+// A bookmark also goes before the pages inside it, even ones you picked before: with
+// reddit.com/r/browsers bookmarked, "browsers" goes there and not to some old thread in it.
+//
 // To search anyway: press Backspace or Space first, or go down one row. If you delete a site's
 // completion three times in a row, Firefox leaves that site's pages alone for two days (its own rule,
 // with browser.urlbar.autoFill.adaptiveHistory.enabled on).
@@ -156,7 +159,16 @@ function judge(page, typed) {
     return at < 0 ? '' : part.text.slice(at + typed.length).match(/^[\p{L}\p{N}]*/u)[0];
   }).find(Boolean) ?? '';
   const rank = times ? (byName ? PICKED_BY_NAME : PICKED) : inAddress === 0 ? SITE : WORD;
-  return { rank, times, rest };
+  return { rank, times, rest, at: inAddress };
+}
+
+// The bookmark a page is inside of, if what you typed is in the bookmark's own part of the address
+// ("browsers" for reddit.com/r/browsers/comments/...). Not a site's front page: it's above everything.
+function bookmarkAbove(page, found) {
+  if (page.bookmarked || page.at < 0) return null;
+  const above = found.filter(other => other.bookmarked && other.siteEnd && other.at === page.at && page.shown.startsWith(`${other.shown}/`));
+  const [first] = above.sort((a, b) => a.shown.length - b.shown.length);
+  return first ? { ...first, rank: page.rank } : null; // takes the page's place
 }
 
 const isSearch = url => {
@@ -171,7 +183,8 @@ async function best(typed, usable) {
   }
   // (the list is in Firefox's own order already, and sorting keeps that among equals)
   found.sort((a, b) => b.rank - a.rank || b.times - a.times);
-  for (const page of found.slice(0, 10)) {
+  const top = found.slice(0, 10).flatMap(page => [bookmarkAbove(page, found), page]).filter(Boolean);
+  for (const page of top) {
     if (isSearch(page.url)) continue;
     if ((await query(ALLOWED, { url: page.url, now: Date.now() })).length) return page;
   }
