@@ -340,7 +340,7 @@ Thin 1px separators drawn with pseudo-elements, built to behave like part of the
 
 ### Tab animations
 - **Open and close:** quicker than Firefox's default (85ms and 65ms) on a Material-style curve.
-- **Dragging and dropping:** the other tabs move aside, and a dropped tab slides into place, with Chromium's timing (200ms) and curve. In a quick drag, the first tabs you pass no longer jump, and the others no longer come in late when you let go early. All of this is CSS. With reduced motion on, the other tabs jump to their new place, like in Chrome and Helium; the dropped tab still slides if you use the [Tab Drag](#tab-drag) script.
+- **Dragging and dropping:** the other tabs move aside, and a dropped tab slides into place, with Chromium's timing (200ms) and curve. They set off in the same frame, too: CSS normally spends the first frame of a slide standing still, and the `-7ms` in that rule skips it (that's for 144 Hz; use `-17ms` for 60 Hz or `-4ms` for 240 Hz). In a quick drag, the first tabs you pass no longer jump, and the others no longer come in late when you let go early. All of this is CSS. With reduced motion on, the other tabs jump to their new place, like in Chrome and Helium; the dropped tab still slides if you use the [Tab Drag](#tab-drag) script.
 - **Drag overshoot:** a 27px overshoot zone lets you drag a tab slightly past the last tab, over the + button. To drag it all the way across, add the [Tab Drag](#tab-drag) script.
 - **Fixes:** corrects Firefox's 1px jump when dragging the last tab, and makes the + button keep up when tabs close.
 

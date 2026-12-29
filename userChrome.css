@@ -2444,9 +2444,12 @@ findbar checkbox .checkbox-check {
 /* Tabs shifting out of the way during a drag, and the drop settle: Chrome and Helium's timing.
    Chromium moves every tab for 200ms along 1 - (1 - t)^2, however fast you drag, and this bezier is
    exactly that curve. Firefox uses this variable for the tabs that shift; its own curve is nearly done
-   after 40ms. With reduced motion on, the tabs that shift jump instead, in Chromium too. */
+   after 40ms. With reduced motion on, the tabs that shift jump instead, in Chromium too.
+   The -7ms: CSS spends the first frame of a slide standing still, so every tab set off a frame late.
+   This skips that frame, and the tab moves right away, like in Chromium. 7ms is one frame at 144 Hz;
+   for 60 Hz it's 17ms, for 240 Hz 4ms. */
 #tabbrowser-tabs {
-	--tab-dragover-transition: transform 200ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
+	--tab-dragover-transition: transform 200ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) -7ms !important;
 }
 /* Firefox turns transitions off for a moment as a drag starts, so its own changes to the tabs' size and
    place don't show. In a quick drag the first tabs you pass then jumped. This only moves them, so keep it on. */
@@ -2466,7 +2469,7 @@ findbar checkbox .checkbox-check {
    so there it needs the Tab Drag script. */
 .tabbrowser-tab[tabdrop-samewindow],
 tab-split-view-wrapper[tabdrop-samewindow] {
-	transition: transform 200ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) !important;
+	transition: transform 200ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) -7ms !important;
 }
 
 #tabbrowser-tabs[movingtab] .tabbrowser-tab,

@@ -211,7 +211,7 @@
     for (const { el, now, left } of sliding) {
       const slide = el.hasAttribute(SETTLING) && slideOf(el);
       if (!slide) continue;
-      slide.effect.updateTiming({ duration: Math.max(left, 0) });
+      slide.effect.updateTiming({ delay: 0, duration: Math.max(left, 0) });
       slide.startTime = now; // no pause for the frame in between
     }
   }
