@@ -281,6 +281,7 @@ Firefox stops a dragged tab at the + button, and in a quick drag the tab lags be
 
 - **You can still pull a tab out,** to drop it in another window or make a new one.
 - **Smoother with fast mice:** Firefox redoes the tab strip every time the mouse reports, up to 1000 times a second. The script does it once per frame.
+- **Quicker when you let go:** Firefox first puts the tab in its new place, and the tab stands still until that's done. Here it slides right away, and Firefox does its part after the slide.
 - **Let go early** and the other tabs finish their slide, like in Chrome.
 - **With reduced motion on,** the tab you drop still slides into place, like in Chrome and Helium. This needs the `userChrome.css`.
 - **Closing half of a split view** no longer shrinks all the other tabs until the mouse leaves the strip.

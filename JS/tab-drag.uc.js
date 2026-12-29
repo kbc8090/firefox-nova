@@ -17,6 +17,10 @@
 // With reduced motion on, Firefox doesn't slide the dropped tab either. Chromium does, so this lets it.
 // The other tabs still jump.
 //
+// Firefox only puts the tab in its new place when you let go, and the tab stood still until that was done.
+// Chromium has done that by then, during the drag. Here the tab slides first, and Firefox does its part right
+// after the slide, or as soon as you press a key or a mouse button.
+//
 // It also works out the tab strip once per frame, not once per mouse report. That keeps a drag smooth
 // with a mouse that reports 1000 times a second.
 //
@@ -87,6 +91,8 @@
   let handing = null;    // the tab that's being handed over to Windows
   let pressing = false;  // in the middle of the extra mouse press that needs
   let released = false;  // a tab was just let go, and the click that comes with it is still to come
+  let pressCheck = null; // Firefox's own check for a drag that got stuck, as it is while the mouse does the drag
+  let landing = null;    // a tab that was let go and slides first: what's left to do when it's there
 
   const rect = el => el.getBoundingClientRect();
   // A tab group is dragged by its label, and Firefox moves the box around that
@@ -190,6 +196,8 @@
     if (waiting) cancelAnimationFrame(waiting.frame);
     waiting = null;
     finish.call(this);
+    if (pressCheck) window.removeEventListener('mousedown', pressCheck, true);
+    pressCheck = null;
     gap = null;
     if (!dropping && !settling) push(0);
   };
@@ -289,14 +297,20 @@
     preventDefault() {}, stopPropagation() {},
   });
 
-  // Firefox checks every second whether Windows is still dragging, and stops the drag if it isn't.
-  // That check has to wait for as long as the mouse does it.
+  // Firefox checks every second whether Windows is still dragging, and stops the drag if it isn't. It also
+  // stops it at the next mouse press. Both have to wait for as long as the mouse does it.
   function quietly(callback) {
     const { setInterval } = window;
     window.setInterval = (check, delay) => setInterval.call(window, () => { if (!direct && !handing) check(); }, delay);
+    window.addEventListener = function (type, check, options) {
+      if (type !== 'mousedown') return EventTarget.prototype.addEventListener.call(this, type, check, options);
+      pressCheck = event => { if (!direct && !handing) check(event); };
+      return EventTarget.prototype.addEventListener.call(window, type, pressCheck, true);
+    };
     try {
       return callback();
     } finally {
+      delete window.addEventListener;
       window.setInterval = setInterval;
     }
   }
@@ -305,6 +319,7 @@
   window.addEventListener('pointerdown', event => { mouse = event.pointerType === 'mouse'; }, true);
 
   drag.handle_dragstart = function (event) {
+    if (landing) land(true);
     if (handing) { // Windows takes over a drag that's under way
       const { item, data } = handing;
       handing = null;
@@ -372,12 +387,94 @@
     letGo();
     transfer.mozUserCancelled = cancelled;
     released = event.type !== 'blur';
-    try {
-      if (!cancelled) quietly(() => drag.handle_drop(asDrag(event, transfer)));
-    } finally {
-      dragend.call(drag, asDrag(event, transfer));
-      direct = null;
+    const last = asDrag(event, transfer);
+    const drop = () => {
+      try {
+        if (!cancelled) quietly(() => drag.handle_drop(last));
+      } finally {
+        dragend.call(drag, last);
+        direct = null;
+      }
+    };
+    if (cancelled || !slideFirst(event, drop)) drop();
+  }
+
+  // How far the tab is from its old place when it's in its new one. Null: leave this drop to Firefox
+  function newPlace(item, target) {
+    const data = item._dragData;
+    if (lead !== item || item.pinned || strip.overflowing || data.fromTabList || data.movingTabs?.length !== 1
+      || data.shouldCreateGroupOnDrop || data.shouldDropIntoCollapsedTabGroup || gBrowser.tabGroups?.length
+      || strip.pinnedTabsContainer?.contains(target) || document.getElementById('drag-to-pin-promo-card')?.contains(target)
+      || document.getElementById('pinned-drop-indicator')?.hasAttribute('visible')) return null;
+    const items = strip.dragAndDropElements;
+    const from = items.indexOf(item);
+    const others = items.filter(el => el !== item);
+    const beside = others.indexOf(data.dropElement);
+    if (from < 0 || beside < 0 || data.dropBefore === undefined) return null;
+    const to = data.dropBefore ? beside : beside + 1;
+    if (to === from) return 0;
+    // screenX is where an element is without its transform
+    const start = el => el.screenX;
+    const finish = el => el.screenX + rect(el).width;
+    return to > from ? finish(items[to]) - finish(item) : start(items[to]) - start(item);
+  }
+
+  function slideFirst(event, drop) {
+    catchUp();
+    const { item } = direct;
+    const to = newPlace(item, event.target);
+    if (to === null || Math.abs(to - (item._dragData.translatePos ?? 0)) < 1) return false;
+    // Firefox's mark for a tab that was dropped, so userChrome.css sets the speed
+    const before = item.style.transform;
+    item.setAttribute(SETTLING, '');
+    item.style.transform = `translateX(${to}px)`;
+    const slide = slideOf(item);
+    if (!slide) { // no slide without userChrome.css and with reduced motion on
+      item.removeAttribute(SETTLING);
+      item.style.transform = before;
+      return false;
     }
+    // Firefox lets the mouse through a tab while it's dragged. This one can be pressed again
+    for (const tab of item.tabs ?? [item]) tab.style.pointerEvents = 'auto';
+    if (pushed) settle();
+    landing = { item, drop };
+    const mine = landing;
+    slide.finished.catch(() => {}).then(() => { if (landing === mine && !mine.held) land(); });
+    return true;
+  }
+
+  function land(picked = false) {
+    const { item, drop } = landing;
+    landing = null;
+    // Still on its way: Firefox slides it on from here. Not when it's picked up again
+    if (!picked && slideOf(item)?.playState === 'running') item.style.transform = getComputedStyle(item).transform;
+    item.removeAttribute(SETTLING);
+    drop();
+  }
+
+  // Everything that could need the real order of the tabs
+  for (const type of ['pointerdown', 'keydown', 'blur', 'unload']) {
+    window.addEventListener(type, event => {
+      if (!landing || (type === 'blur' && event.target !== window)) return;
+      // Moving a tab that's just being pressed would make Firefox forget about the press. That one waits
+      // until it's dragged again or let go.
+      if (type === 'pointerdown' && landing.item.contains(event.target)) landing.held = true;
+      else land();
+    }, true);
+  }
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, () => {
+      const mine = landing;
+      if (mine?.held) setTimeout(() => { if (landing === mine) land(); }, 0); // after the click
+    }, true);
+  }
+  for (const name of ['addTab', 'removeTab', 'moveTabTo', 'pinTab']) {
+    const method = gBrowser[name];
+    if (typeof method !== 'function') continue;
+    gBrowser[name] = function (...args) {
+      if (landing) land();
+      return method.apply(this, args);
+    };
   }
 
   // Firefox only starts a real drag after a mouse press, so this presses once more on the tab.
