@@ -24,6 +24,7 @@
 // reddit.com/r/browsers bookmarked, "browsers" goes there and not to some old thread in it.
 //
 // A slash at the end means the word ends there: "firefox/" is reddit.com/r/firefox, never r/FirefoxCSS.
+// If firefox.com fits too, the one you use most wins.
 // More of the address works too, like "r/firefox/".
 //
 // To search anyway: press Backspace or Space first, or go down one row. If you delete a site's
@@ -154,7 +155,7 @@ function judge(page, typed) {
   let times = 0;
   for (const [input, count] of page.picks) {
     const before = plain(input);
-    if (!slash && PART.test(before)) continue; // "firefox/" says nothing about "fire"
+    if (PART.test(before) !== slash) continue; // "firefox/" says nothing about "fire", or the other way round
     // What you typed then starts with this, or the other way round: "vi" then, and "vid" now
     if (before.startsWith(typed) || (starts && typed.startsWith(before))) times += count;
   }
@@ -169,7 +170,7 @@ function judge(page, typed) {
     const at = i ? inNames[i - 1] : inAddress;
     return at < 0 ? '' : part.text.slice(at + typed.length).match(/^[\p{L}\p{N}]*/u)[0];
   }).find(Boolean) ?? '';
-  const rank = times ? (byName ? PICKED_BY_NAME : PICKED) : inAddress === 0 ? SITE : WORD;
+  const rank = times ? (byName ? PICKED_BY_NAME : PICKED) : inAddress === 0 && !whole ? SITE : WORD;
   return { rank, times, rest, at: inAddress };
 }
 
