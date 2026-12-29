@@ -504,6 +504,13 @@
 		filter: invert(1) !important;
 	}
 }
+/* The same in the address bar and its dropdown. The pages in your history can have the dark or the
+   white logo, so this makes either one light, in the shade the bookmarks get. */
+@media (prefers-color-scheme: dark) {
+	.urlbarView-favicon[src*="://github.com"], #identity-icon[style*="://github.com"] {
+		filter: brightness(0) invert(0.86) !important;
+	}
+}
 /* The same in the History sidebar (its rows show the icon as a background
    image whose address names the site) */
 @-moz-document url("chrome://browser/content/sidebar/sidebar-history.html"),
