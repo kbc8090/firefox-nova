@@ -2037,15 +2037,17 @@ findbar checkbox .checkbox-check {
 	}*/
 	
 	
-	/* The dropdown opens like Chrome's: all of it at once, with an 82ms fade
-	   (Chromium's omnibox_popup_view_views.cc). Instant with reduced motion. */
-	@keyframes urlbar-fade {
-		from { opacity: 0; }
+	/* The address bar's dropdown rolls out from the top. The curve is Material
+	   Design's for things that enter the screen: off at once, then a soft
+	   landing. Instant with reduced motion. */
+	@keyframes urlbar-reveal {
+		from { clip-path: inset(-100px -100px 100% -100px); }
+		to   { clip-path: inset(-100px); }
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
 		.urlbarView:popover-open {
-			animation: urlbar-fade 82ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+			animation: urlbar-reveal 180ms cubic-bezier(0, 0, 0.2, 1) !important;
 		}
 	}
 	

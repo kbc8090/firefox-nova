@@ -412,7 +412,7 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 - **Placeholder:** the "Search with Google or enter address" text is hidden.
 - **Hover:** fades in over 180ms on Chrome's Material 3 easing curve. Hovering an icon inside the bar (the trust panel or page actions) fades the bar back over 240ms. The bookmark editor's fields use the same curve.
 - **Nova themes:** the dropdown reuses the toolbar's gradient with a subtle accent sweep.
-- **Opens like Chrome's:** the whole dropdown at once with a quick 82ms fade, or instantly with reduced motion. `browser.urlbar.delay` at `0` in `user.js` makes all its rows show together. Without that, Firefox shows one row and adds the rest a moment later.
+- **Opens fast:** the dropdown rolls out in 180ms on Material Design's curve for things that enter the screen, or instantly with reduced motion. `browser.urlbar.delay` at `0` in `user.js` makes all its rows show together. Without that, Firefox shows one row and adds the rest a moment later.
 - **Results:** tighter rows and no badge on history results. The dropdown is as tall as its results; set how many with `browser.urlbar.maxRichResults`.
 - **Shape:** slightly tighter corner rounding than Nova's defaults.
 - **Site identity:** the site identity box is hidden on normal secure pages, leaving room for the trust panel icon.
