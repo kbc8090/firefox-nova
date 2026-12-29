@@ -191,6 +191,7 @@ user_pref("browser.sessionstore.interval", 60000);
 /** SEARCH / URL BAR ***/
 // No separate search engine for private windows. Its "Search in a Private Window" result makes the address bar results grow and shrink by a row on every key
 user_pref("browser.search.separatePrivateDefault.featureGate", false);
+user_pref("browser.urlbar.maxRichResults", 9);
 user_pref("browser.urlbar.update2.engineAliasRefresh", true);
 user_pref("browser.urlbar.fakespot.featureGate", false);
 user_pref("browser.search.suggest.enabled", true);
