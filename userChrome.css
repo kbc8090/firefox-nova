@@ -2170,10 +2170,12 @@ findbar checkbox .checkbox-check {
 			background-image: url("chrome://browser/skin/urlbar/badge-bookmark.svg#rtl-icon") !important;
 		}
 	}
-	/* The star in the theme's accent, like the addresses */
+	/* The star in the theme's accent, but stronger, so it stands out: brighter on dark themes, darker on
+	   light ones (first number: 0 is black, 1 is white; second: how colourful). Grey themes keep it grey. */
 	@media not (forced-colors) {
 		.urlbarView-row:not([selected]) .urlbarView-type-icon {
-			fill: color-mix(in oklab, var(--toolbar-field-border-color-focus, var(--focus-outline-color, AccentColor)) 75%, currentColor) !important;
+			--_accent: var(--toolbar-field-border-color-focus, var(--focus-outline-color, AccentColor));
+			fill: light-dark(oklch(from var(--_accent) 0.55 min(3 * c, 0.2) h), oklch(from var(--_accent) 0.82 min(3 * c, 0.17) h)) !important;
 		}
 	}
 
