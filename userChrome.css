@@ -3879,16 +3879,14 @@ toolbarbutton[part="scrollbutton-down"] {
 		--urlbarview-border-radius: 16px !important;
 	}
 	/* ── Address bar dropdown, Chrome style ──
-	   The highlighted row starts at the very left edge with a bar in the accent,
-	   stops short of the right edge, and is only a little lighter than the rest. */
+	   The highlighted row runs from edge to edge, with a bar in the accent at the
+	   left, and is only a little lighter than the rest. */
 	#urlbar {
 		--uc-drop-row: 36px;         /* row height (Chrome: 40px) */
 		--uc-drop-shift: 0px;        /* how far the icons and text move right when the list opens, in the
 		                                address bar too (Chrome does this; keep the "px", also for 0) */
-		--uc-drop-corner: 12px;      /* the highlight's right corners (Chrome: half the row height) */
-		--uc-drop-end: 6px;          /* space to the right of the highlight */
-		--uc-drop-bottom: 14px;      /* space under the last row, so its square left end stays clear of the
-		                                box's round corner */
+		--uc-drop-bottom: 14px;      /* space under the last row, so its square ends stay clear of the
+		                                box's round corners */
 		--uc-drop-bar: 4px;          /* width of the accent bar */
 		--uc-drop-highlight: 14%;    /* strength of the highlight, */
 		--uc-drop-hover: 7%;         /* and of the row under the mouse */
@@ -3924,10 +3922,9 @@ toolbarbutton[part="scrollbutton-down"] {
 	#urlbar .urlbarView-row {
 		--_drop-icon: calc(var(--urlbarview-row-padding-inline) + 6px + var(--_drop-out) + var(--uc-drop-shift));
 		padding: 0 !important;
-		margin-inline-end: var(--uc-drop-end) !important;
+		padding-inline-end: 6px !important; /* the "..." and the dates off the edge, */
+		background-clip: border-box !important; /* but not the highlight */
 		border-radius: 0 !important;
-		border-start-end-radius: var(--uc-drop-corner) !important;
-		border-end-end-radius: var(--uc-drop-corner) !important;
 
 		/* A group's name, above its first row: in line with the icons */
 		&[label]::before {

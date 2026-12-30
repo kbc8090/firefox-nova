@@ -413,7 +413,7 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 - **Nova themes:** the dropdown reuses the toolbar's gradient with a subtle accent sweep.
 - **Opens fast:** the dropdown rolls out in 230ms on Material Design's curve for things that enter the screen, or instantly with reduced motion. `browser.urlbar.delay` at `0` in `user.js` makes all its rows show together. Without that, Firefox shows one row and adds the rest a moment later.
 - **Results:** tighter rows and no badge on history results. The dropdown is as tall as its results; set how many with `browser.urlbar.maxRichResults`.
-- **Chrome mode** has a dropdown like Chrome's: taller rows, and a quiet highlight with an accent bar at the left edge. The sizes are at the top of that block in `userChrome.css` (`--uc-drop-...`).
+- **Chrome mode** has a dropdown like Chrome's: taller rows, and a quiet highlight that runs from edge to edge, with an accent bar at the left. The sizes are at the top of that block in `userChrome.css` (`--uc-drop-...`).
 - **Shape:** slightly tighter corner rounding than Nova's defaults.
 - **Site identity:** the site identity box is hidden on normal secure pages, leaving room for the trust panel icon.
 - **Permissions icon:** hidden until you open the trust panel (shield icon), then it slides out next to it so you can click it. Other notification icons, such as DRM, stay visible.
