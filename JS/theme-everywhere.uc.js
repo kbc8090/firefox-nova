@@ -19,7 +19,7 @@
 // pages also get their accent bar moved here, because a style sheet can't tell where it came from.
 //
 // The Library (bookmarks, history and downloads) is a window of its own. It and the dialogs (confirm
-// boxes, website prompts, bookmark editors, Page Info, "open or save"...) get both sets, the window's colours and the
+// boxes, website prompts, bookmark editors, Page Info, About Firefox, "open or save"...) get both sets, the window's colours and the
 // --uc-page-... values, and userChrome.css does the rest. The picture preview in Page Info is a small
 // page inside that window, so it gets the colour of the box around it.
 //
@@ -47,7 +47,7 @@
     // own colours), the new tab pages (done separately), developer tools, and the red warning page.
     const LIBRARY = 'chrome://browser/content/places/places.xhtml';
     // Dialogs that are windows of their own when the Library opens them
-    const OWN_WINDOW = /^chrome:\/\/(browser\/content\/(places\/bookmarkProperties|pageinfo\/pageInfo|setDesktopBackground|preferences\/dialogs\/siteDataRemoveSelected)|global\/content\/(commonDialog|selectDialog|appPicker)|mozapps\/content\/downloads\/unknownContentType)\.xhtml$/;
+    const OWN_WINDOW = /^chrome:\/\/(browser\/content\/(aboutDialog|places\/bookmarkProperties|pageinfo\/pageInfo|setDesktopBackground|preferences\/dialogs\/siteDataRemoveSelected)|global\/content\/(commonDialog|selectDialog|appPicker)|mozapps\/content\/downloads\/unknownContentType)\.xhtml$/;
     const PAGE_INFO = 'chrome://browser/content/pageinfo/pageInfo.xhtml';
     const ABOUT_PAGE = /^about:(?!(blank|srcdoc|reader|newtab|home|privatebrowsing|devtools-toolbox|blocked|mozilla|logo)\b)/;
 
@@ -548,6 +548,7 @@
           colourDialog(win.document);
           colourPreview(win);
         }
+        for (const win of Services.wm.getEnumerator('Browser:About')) colourDialog(win.document);
       }
       sendNewTab();
     }

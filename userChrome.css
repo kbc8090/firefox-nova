@@ -3286,7 +3286,7 @@ toolbarbutton[part="scrollbutton-down"] {
 @container style(--uc-dialog: on) {
 	/* Buttons: a soft fill, and the main one in the accent */
 	.dialog-button-box > button,
-	:is(#mainDeck, #modeDeck) button:not(.tree-columnpicker-button) {
+	:is(#mainDeck, #modeDeck, #updateDeck) button:not(.tree-columnpicker-button) {
 		appearance: none !important;
 		box-sizing: border-box !important;
 		min-width: 76px !important;
@@ -3368,6 +3368,29 @@ toolbarbutton[part="scrollbutton-down"] {
 	checkbox:focus-visible > .checkbox-check {
 		outline: 2px solid var(--uc-page-ring) !important;
 		outline-offset: 2px !important;
+	}
+}
+
+/* ── About Firefox: your theme's colours instead of the fixed purple ── */
+:root[uc-theme="dialog"]#aboutDialog {
+	#aboutDialogContainer {
+		background: none !important; /* the window's own colour shows */
+		color: inherit !important;
+		color-scheme: inherit !important;
+	}
+	#bottomBox {
+		border-top: 1px solid var(--_line) !important;
+		background-color: light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.2)) !important;
+	}
+	#trademark {
+		color: var(--text-color-deemphasized) !important;
+	}
+	.text-link {
+		color: var(--link-color) !important;
+		&:hover { color: var(--link-color-hover) !important; }
+	}
+	#updateIcon {
+		fill: var(--uc-page-accent) !important; /* the tick was bright green */
 	}
 }
 
