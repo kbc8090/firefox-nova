@@ -3880,12 +3880,11 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 	/* ── Address bar dropdown, Chrome style ──
 	   The highlighted row starts at the very left edge with a bar in the accent,
-	   stops short of the right edge, and is only a little lighter than the rest.
-	   When the list opens, the icons and the text move right a bit, in the address
-	   bar too, so they stay in line. */
+	   stops short of the right edge, and is only a little lighter than the rest. */
 	#urlbar {
 		--uc-drop-row: 36px;         /* row height (Chrome: 40px) */
-		--uc-drop-shift: 2px;        /* how far the icons and text move right (0 = not at all) */
+		--uc-drop-shift: 0px;        /* how far the icons and text move right when the list opens, in the
+		                                address bar too (Chrome does this; keep the "px", also for 0) */
 		--uc-drop-corner: 12px;      /* the highlight's right corners (Chrome: half the row height) */
 		--uc-drop-end: 6px;          /* space to the right of the highlight */
 		--uc-drop-bottom: 14px;      /* space under the last row, so its square left end stays clear of the
