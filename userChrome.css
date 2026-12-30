@@ -3901,6 +3901,10 @@ toolbarbutton[part="scrollbutton-down"] {
 	#urlbar[popover-open] > .urlbar-input-container {
 		padding-inline-start: calc(var(--urlbar-input-growth-open-inline) + var(--urlbar-input-container-padding) + var(--uc-drop-shift)) !important;
 	}
+	/* The open box starts at the very top of the toolbar */
+	#urlbar[popover-open] > .urlbar-background {
+		inset-block-start: calc(-1 * var(--urlbar-container-padding-block)) !important;
+	}
 	#urlbar .urlbarView {
 		padding-inline: 0 !important;
 		padding-bottom: var(--uc-drop-bottom) !important;
