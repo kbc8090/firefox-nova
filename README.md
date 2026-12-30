@@ -286,7 +286,7 @@ Press Enter while the mouse happens to rest on the address bar, and Firefox sudd
 
 - **Keep typing:** the menu stays open while you type or go through the matches. The button, Escape or a click on the page closes it.
 - **Firefox does the work:** the switches press Firefox's own hidden checkboxes. Firefox remembers Highlight all and Whole words, but Match case and Match diacritics only count for the tab you're in.
-- **Slides open** like the address bar's dropdown, or just appears with reduced motion.
+- **Slides open and shut** like the address bar's dropdown, or just appears and disappears with reduced motion.
 - **Without the script** the find bar stays exactly as it was.
 
 ### Tab Drag

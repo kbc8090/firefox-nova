@@ -50,7 +50,11 @@ findbar > .uc-find-menu {
   border: 1px solid var(--chrome-content-separator-color, ThreeDShadow); border-radius: 0 0 10px 10px;
   color: inherit; background: inherit; font-size: 1.1em;
   box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 8%, transparent), var(--soft-menu-shadow, 0 4px 12px rgb(0 0 0 / 30%));
-  clip-path: inset(0 -60px -60px); /* no shadow on the find bar */
+  /* Slides out from under the find bar, and back. The clip hides what's still under it, and keeps
+     the menu's shadow off it. */
+  translate: 0 -100%; clip-path: inset(100% -60px -60px);
+  &[open] { translate: none; clip-path: inset(0 -60px -60px); }
+  &:not([open]) { pointer-events: none; }
   &[hidden] { display: none; }
   :root:is([theme-in-app], [theme-effective-id^="nova-"], :not([lwtheme])) & { border-color: transparent; } /* as on the find bar */
 
@@ -76,11 +80,17 @@ findbar > .uc-find-menu {
   }
 }
 :is(.uc-find-options, .uc-find-menu > button):focus-visible { outline: 2px solid var(--uc-find-accent, AccentColor); outline-offset: -1px; }
-/* Slides out from under the find bar, like the address bar's dropdown. With reduced motion it just appears. */
+/* Opens like the address bar's dropdown, and closes a bit quicker. With reduced motion it just
+   appears and disappears. */
 @media (prefers-reduced-motion: no-preference) {
-  .uc-find-menu { animation: uc-find-menu 230ms cubic-bezier(0, 0, .2, 1); }
+  findbar > .uc-find-menu {
+    transition: translate 150ms cubic-bezier(.4, 0, 1, 1), clip-path 150ms cubic-bezier(.4, 0, 1, 1);
+    &[open] {
+      transition-duration: 230ms; transition-timing-function: cubic-bezier(0, 0, .2, 1);
+      @starting-style { translate: 0 -100%; clip-path: inset(100% -60px -60px); }
+    }
+  }
 }
-@keyframes uc-find-menu { from { translate: 0 -100%; clip-path: inset(100% -60px -60px); } }
 @media (prefers-reduced-motion: reduce) { .uc-find-menu > button > span { &, &::before { transition: none !important; } } }
 `;
   // While it's open, the find bar runs on into the menu. userChrome.css sets some of this with
@@ -171,22 +181,28 @@ findbar > .uc-find-menu {
       for (const { checkbox } of switches) changes.observe(checkbox, { attributes: true, attributeFilter: ['checked'] });
       window.addEventListener('mousedown', outside, true);
       window.addEventListener('keydown', escape, true);
-      show(true);
+      menu.hidden = false;
+      menu.toggleAttribute('open', true);
+      button.setAttribute('aria-expanded', 'true');
+      findbar.toggleAttribute('uc-find-options-open', true);
     }
     function close() {
       changes.disconnect();
       window.removeEventListener('mousedown', outside, true);
       window.removeEventListener('keydown', escape, true);
-      show(false);
+      menu.toggleAttribute('open', false);
+      button.setAttribute('aria-expanded', 'false');
+      // Gone once it has slid back, unless it was opened again on the way
+      Promise.allSettled(menu.getAnimations().map(slide => slide.finished))
+        .then(() => { if (!menu.hasAttribute('open')) hide(); });
     }
-    function show(on) {
-      menu.hidden = !on;
-      button.setAttribute('aria-expanded', on);
-      findbar.toggleAttribute('uc-find-options-open', on);
+    function hide() {
+      menu.hidden = true;
+      findbar.toggleAttribute('uc-find-options-open', false);
     }
 
-    button.addEventListener('click', () => (menu.hidden ? open : close)());
-    findbar.addEventListener('findbarclose', close);
+    button.addEventListener('click', () => (menu.hasAttribute('open') ? close : open)());
+    findbar.addEventListener('findbarclose', () => { close(); hide(); }); // at once, with the find bar
     // Keep the cursor in the text field, so you can go on typing
     for (const el of [button, menu]) el.addEventListener('mousedown', e => e.preventDefault());
 
