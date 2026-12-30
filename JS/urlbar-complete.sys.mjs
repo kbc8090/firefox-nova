@@ -438,6 +438,8 @@ function showCompletions(win) {
   hint.style.display = 'none';
   hint.setAttribute('aria-hidden', 'true'); // the first row says it already
   const typed = make(hint, 'visibility: hidden; flex: none;'); // takes up the room of the text in front
+  const dot = make(hint, 'flex: none; opacity: 0.6; margin: 0 var(--urlbarview-separator-margin-inline, 0.6em);');
+  dot.textContent = '•'; // as in the rows below
   const address = make(hint, `overflow: hidden; text-overflow: ellipsis; color: ${HINT_COLOR};`);
 
   let completion = null; // the one on show
@@ -453,7 +455,7 @@ function showCompletions(win) {
         lined = true;
       }
       typed.textContent = field.value;
-      address.textContent = ` - ${goesTo}`;
+      address.textContent = goesTo;
     }
     hint.style.display = goesTo ? 'flex' : 'none';
   }
