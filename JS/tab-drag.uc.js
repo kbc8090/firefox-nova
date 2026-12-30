@@ -33,7 +33,7 @@
 // takes over, so you can still drop it in another window or make a new one.
 //
 // In userChrome.css's Chrome mode the address bar's row has a round corner at the top left, but a square one
-// under the first tab. While you drag, that corner follows the tab: the last 8 pixels make it square.
+// under the first tab. While you drag, it goes square as soon as the tab gets to the first tab's icon.
 //
 // Firefox also makes a small picture of the page at the start of every drag, to show beside the mouse.
 // It's only made here when it can be seen: outside the tab strip, with nglayout.enable_drag_images on.
@@ -98,6 +98,8 @@
   let landing = null;    // a tab that was let go and slides first: what's left to do when it's there
 
   const rect = el => el.getBoundingClientRect();
+  // Where an element is without its transform. Tabs aren't on whole pixels, and screenX leaves out the rest
+  const placeOf = el => rect(el).left - new DOMMatrix(getComputedStyle(el).transform).m41;
   // A tab group is dragged by its label, and Firefox moves the box around that
   const boxOf = item => item.closest('.tab-group-label-container') ?? item;
 
@@ -219,22 +221,23 @@
 
   const CORNER = '--uc-drag-corner'; // userChrome.css draws the corner with this while it's there
   const navBar = document.getElementById('nav-bar');
-  let corner = null; // the tab it goes by, where the first tab's place is, and how round it gets
-  // Only for the row itself. Otherwise everything in it would be worked out again at every step
+  let corner = null; // the tab it goes by, how far left that is when it goes square, and how it is now
+  // Only for the row itself. Otherwise everything in it would be worked out again when it changes
   try { CSS.registerProperty({ name: CORNER, syntax: '*', inherits: false }); } catch {}
 
   function measureCorner(item) {
-    const round = parseFloat(getComputedStyle(navBar).getPropertyValue('--uc-nav-corner')); // only in Chrome mode
+    const round = getComputedStyle(navBar).getPropertyValue('--uc-nav-corner'); // only in Chrome mode
     const first = strip.dragAndDropElements[0];
     const joined = item.matches('[visuallyselected], [hasactivetab]'); // only this one is joined to the row
     if (!round || !first || !joined || strip.verticalMode || drag._rtlMode) return { item };
-    // screenX is where an element is without its transform
-    return { item, round, el: boxOf(item), home: boxOf(first).screenX - window.mozInnerScreenX };
+    const box = boxOf(first), icon = first.querySelector('.tab-icon-stack');
+    const inset = icon ? rect(icon).left - rect(box).left : 0;
+    return { item, round, el: boxOf(item), edge: placeOf(box) + inset };
   }
 
   function drawCorner() {
-    const { round, el, home } = corner;
-    const size = `${Math.min(Math.max(rect(el).left - home, 0), round).toFixed(2)}px`;
+    const { round, el, edge } = corner;
+    const size = rect(el).left < edge ? '0' : round;
     if (size === corner.size) return;
     corner.size = size;
     navBar.style.setProperty(CORNER, size);
@@ -282,10 +285,13 @@
   }
 
   // Firefox takes its mark off a tab when the slide ends. Without userChrome.css there's no slide with
-  // reduced motion on, so take it off right away.
+  // reduced motion on, so take it off right away. A slide of less than a pixel only makes the title
+  // shiver for a moment, so that one is over right away too.
   function tidy() {
     for (const el of strip.querySelectorAll(`[${SETTLING}]`)) {
-      if (!slideOf(el)) el.removeAttribute(SETTLING);
+      const slide = slideOf(el);
+      if (!slide) el.removeAttribute(SETTLING);
+      else if (!strip.verticalMode && Math.abs(rect(el).left - placeOf(el)) < 1) slide.finish();
     }
   }
 
@@ -470,9 +476,8 @@
     if (from < 0 || beside < 0 || data.dropBefore === undefined) return null;
     const to = data.dropBefore ? beside : beside + 1;
     if (to === from) return 0;
-    // screenX is where an element is without its transform
-    const start = el => el.screenX;
-    const finish = el => el.screenX + rect(el).width;
+    const start = placeOf;
+    const finish = el => placeOf(el) + rect(el).width;
     return to > from ? finish(items[to]) - finish(item) : start(items[to]) - start(item);
   }
 
