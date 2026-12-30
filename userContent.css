@@ -850,6 +850,16 @@
 		display: flow-root !important;
 		position: relative !important;
 	}
+	/* The picture on the empty page: its blue parts in the accent. "hue" only
+	   changes what has a colour, so the white and grey stay. The mask keeps the
+	   accent inside the picture's own shapes. */
+	.config-background {
+		--_picture: url("chrome://global/content/aboutconfig/background.svg") no-repeat;
+		--_accent: var(--color-accent-primary, AccentColor);
+		background: linear-gradient(var(--_accent), var(--_accent)), var(--_picture) !important;
+		background-blend-mode: hue, normal !important;
+		mask: var(--_picture) !important;
+	}
 	/* The search bar stays put while the list scrolls under it */
 	:root[uc-theme="page"] #toolbar {
 		background: var(--_page) !important;
