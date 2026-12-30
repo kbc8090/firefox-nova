@@ -3865,7 +3865,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   30px tall (2px more than the normal 28px) with 2px more room above and
 	   below it (5px instead of 3px), fully round ends, no border (the fill
 	   covers the whole box, as in Helium mode); the focus ring stays.
-	   Open with results: 16px corners, like Chrome's results box. */
+	   Open with results: 12px corners, like in Helium mode (Chrome: 16px). */
 	:root[uidensity="compact"], :root {
 		--urlbar-height: 30px !important;
 	}
@@ -3876,7 +3876,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		--urlbar-background-border: var(--urlbar-input-container-border-width, 1px) solid transparent !important;
 	}
 	#urlbar:is([popover-open], [open]) {
-		--urlbarview-border-radius: 16px !important;
+		--urlbarview-border-radius: 12px !important;
 	}
 	/* ── Address bar dropdown, Chrome style ──
 	   The highlighted row runs from edge to edge, with a bar in the accent at the
@@ -3885,8 +3885,8 @@ toolbarbutton[part="scrollbutton-down"] {
 		--uc-drop-row: 36px;         /* row height (Chrome: 40px) */
 		--uc-drop-shift: 0px;        /* how far the icons and text move right when the list opens, in the
 		                                address bar too (Chrome does this; keep the "px", also for 0) */
-		--uc-drop-bottom: 14px;      /* space under the last row, so its square ends stay clear of the
-		                                box's round corners */
+		--uc-drop-bottom: 11px;      /* space under the last row. The least that keeps the box's round
+		                                corners (12px) from cutting into its square ends */
 		--uc-drop-bar: 4px;          /* width of the accent bar */
 		--uc-drop-highlight: 14%;    /* strength of the highlight, */
 		--uc-drop-hover: 7%;         /* and of the row under the mouse */
@@ -3901,13 +3901,17 @@ toolbarbutton[part="scrollbutton-down"] {
 	#urlbar[popover-open] > .urlbar-input-container {
 		padding-inline-start: calc(var(--urlbar-input-growth-open-inline) + var(--urlbar-input-container-padding) + var(--uc-drop-shift)) !important;
 	}
-	/* The open box starts at the very top of the toolbar */
+	/* The open box starts at the very top of the toolbar, with the same corners there in
+	   every density (Firefox: 8px rounder outside compact) */
 	#urlbar[popover-open] > .urlbar-background {
+		border-start-start-radius: var(--urlbarview-border-radius) !important;
+		border-start-end-radius: var(--urlbarview-border-radius) !important;
 		inset-block-start: calc(-1 * var(--urlbar-container-padding-block)) !important;
 	}
 	#urlbar .urlbarView {
 		padding-inline: 0 !important;
-		padding-bottom: var(--uc-drop-bottom) !important;
+		/* The box ends a little before this does, so add that */
+		padding-bottom: calc(var(--uc-drop-bottom) - var(--urlbarview-joint-background-outset-block, 0px)) !important;
 	}
 	/* The Go button as a circle, like the closed bar's own buttons */
 	#urlbar:is([popover-open], [open]) .urlbar-go-button {
