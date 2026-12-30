@@ -3913,9 +3913,9 @@ toolbarbutton[part="scrollbutton-down"] {
 		/* The box ends a little before this does, so add that */
 		padding-bottom: calc(var(--uc-drop-bottom) - var(--urlbarview-joint-background-outset-block, 0px)) !important;
 	}
-	/* The Go button as a circle, like the closed bar's own buttons */
+	/* The Go button: 8px corners, to go with the box's 12px */
 	#urlbar:is([popover-open], [open]) .urlbar-go-button {
-		border-radius: 50% !important;
+		border-radius: 8px !important;
 		margin-inline-end: -5px !important; /* the arrow right above the "..." of the rows */
 	}
 	/* From edge to edge: outside compact density the box is 8px wider on both sides */
