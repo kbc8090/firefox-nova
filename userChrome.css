@@ -3924,7 +3924,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		:root[uidensity="compact"] & { --_drop-out: 0px; }
 	}
 	#urlbar .urlbarView-results {
-		margin: -1px calc(-1 * var(--_drop-out)) 0 !important;
+		margin: 0 calc(-1 * var(--_drop-out)) !important;
 		padding-inline: var(--urlbarview-row-gutter) !important;
 	}
 	#urlbar .urlbarView-row {
@@ -4800,6 +4800,10 @@ toolbarbutton[part="scrollbutton-down"] {
 	   (rounded_omnibox_results_frame.cc: corner_radius = 12). */
 	#urlbar:is([popover-open], [open]) {
 		--urlbarview-border-radius: 12px !important;
+	}
+	/* The list 2px higher, closer to the address bar */
+	:root[uidensity="compact"] #urlbar .urlbarView-results {
+		margin-top: -5px !important;
 	}
 	/* Highlighted result rows: 8px corners, like Helium's (12px frame minus
 	   the rows' 4px inset, so the curves are concentric). The row paints its
