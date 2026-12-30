@@ -3887,7 +3887,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		--uc-drop-row: 36px;         /* row height (Chrome: 40px) */
 		--uc-drop-shift: 2px;        /* how far the icons and text move right (0 = not at all) */
 		--uc-drop-corner: 12px;      /* the highlight's right corners (Chrome: half the row height) */
-		--uc-drop-end: 4px;          /* space to the right of the highlight, as in Helium mode */
+		--uc-drop-end: 6px;          /* space to the right of the highlight */
 		--uc-drop-bottom: 14px;      /* space under the last row, so its square left end stays clear of the
 		                                box's round corner */
 		--uc-drop-bar: 4px;          /* width of the accent bar */
@@ -3911,7 +3911,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	/* The Go button as a circle, like the closed bar's own buttons */
 	#urlbar:is([popover-open], [open]) .urlbar-go-button {
 		border-radius: 50% !important;
-		margin-inline-end: -7px !important; /* the arrow right above the "..." of the rows */
+		margin-inline-end: -5px !important; /* the arrow right above the "..." of the rows */
 	}
 	/* From edge to edge: outside compact density the box is 8px wider on both sides */
 	#urlbar {
