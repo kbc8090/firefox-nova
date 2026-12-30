@@ -20,7 +20,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 
 - [Requirements](#requirements) · [Installation](#installation) · [Options](#options)
 - [HeliumFox Colors](#heliumfox-colors), the matching theme add-on
-- [Scripts](#scripts): [Options Menu](#options-menu), [Theme Everywhere](#theme-everywhere), [Theme Startup](#theme-startup), [Tooltips](#tooltips), [Menu Animation](#menu-animation), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Address Bar Complete](#address-bar-complete), [Address Bar Hover Hold](#address-bar-hover-hold), [Tab Drag](#tab-drag), [Page Hold](#page-hold)
+- [Scripts](#scripts): [Options Menu](#options-menu), [Theme Everywhere](#theme-everywhere), [Theme Startup](#theme-startup), [Tooltips](#tooltips), [Menu Animation](#menu-animation), [Margin Scrollbar](#margin-scrollbar), [Scrollbar Arrows](#scrollbar-arrows), [Address Bar Complete](#address-bar-complete), [Address Bar Hover Hold](#address-bar-hover-hold), [Find Options](#find-options), [Tab Drag](#tab-drag), [Page Hold](#page-hold)
 - [user.js](#userjs) · [userChrome.css](#userchromecss) · [userContent.css](#usercontentcss)
 - [Rounded page frame](#rounded-page-frame) · [Chrome mode](#chrome-mode) · [Helium mode](#helium-mode)
 - [Known limitations](#known-limitations) · [Credits](#credits)
@@ -115,7 +115,7 @@ Get it from its [GitHub page](https://github.com/kbc8090/HeliumFox-Colors), whic
 
 ## Scripts
 
-Eleven small scripts in the `JS` folder. Each one fixes something CSS can't reach. They're separate and all optional, so take only the ones you like.
+Twelve small scripts in the `JS` folder. Each one fixes something CSS can't reach. They're separate and all optional, so take only the ones you like.
 
 | Script | What you get | Needs |
 |---|---|---|
@@ -128,6 +128,7 @@ Eleven small scripts in the `JS` folder. Each one fixes something CSS can't reac
 | [Scrollbar Arrows](#scrollbar-arrows)<br>`scrollbar-arrows.uc.js` | A scrollbar like Edge's, with solid arrows and a thumb that reacts to the mouse | the scrollbar lines in `user.js` |
 | [Address Bar Complete](#address-bar-complete)<br>`urlbar-complete.sys.mjs` | Type `wor`, press Enter, and you're at Wordle, like in Chrome | |
 | [Address Bar Hover Hold](#address-bar-hover-hold)<br>`urlbar-hover.uc.js` | An address bar that doesn't change color by itself after you press Enter | this `userChrome.css` |
+| [Find Options](#find-options)<br>`find-options.uc.js` | Match case, whole words and the other search options, one click away in the find bar | this `userChrome.css` |
 | [Tab Drag](#tab-drag)<br>`tab-drag.uc.js` | Tabs that stick to the mouse and can be dragged across the whole tab strip | |
 | [Page Hold](#page-hold)<br>`page-hold.uc.js` | No empty flash between two websites | |
 
@@ -144,7 +145,7 @@ Firefox doesn't load scripts like these by itself, so they need a loader: [fx-au
 To turn a script off, use the **Scripts** page of the [Options Menu](#options-menu) or **Tools → userScripts** in the menu bar (right-click the tab strip and tick **Menu Bar** to show it), or take its file out of the `JS` folder. Then restart.
 
 > **Good to know**
-> - Scripts like these can do anything Firefox can, so only add ones you trust. None of these eleven goes online.
+> - Scripts like these can do anything Firefox can, so only add ones you trust. None of these twelve goes online.
 > - They lean on Firefox's internals, so a big update can break one. If something acts up after an update, take them all out, then put them back one at a time.
 
 ### Options Menu
@@ -274,6 +275,19 @@ It only reads the bookmarks and history on your PC. Nothing is sent anywhere.
 ### Address Bar Hover Hold
 
 Press Enter while the mouse happens to rest on the address bar, and Firefox suddenly gives the bar its hover color. With this script the bar stays calm until you really move the mouse, like in Chrome.
+
+### Find Options
+
+| Helium mode | Chrome mode |
+|---|---|
+| ![The find bar in Helium mode, with four switches in a small menu under it](screenshots/helium-find-options.png) | ![The find bar in Chrome mode, with four switches in a small menu under it](screenshots/chrome-find-options.png) |
+
+`userChrome.css` hides Firefox's search options to keep the find bar small. This script adds a button that brings them back as switches: **Highlight all**, **Match case**, **Match diacritics** (so `resume` doesn't find `résumé`) and **Whole words**.
+
+- **Keep typing:** the menu stays open while you type or go through the matches. The button, Escape or a click on the page closes it.
+- **Firefox does the work:** the switches press Firefox's own hidden checkboxes. Firefox remembers Highlight all and Whole words, but Match case and Match diacritics only count for the tab you're in.
+- **Slides open** like the address bar's dropdown, or just appears with reduced motion.
+- **Without the script** the find bar stays exactly as it was.
 
 ### Tab Drag
 
@@ -462,7 +476,7 @@ Turned on with `userChrome.ui-menu-icons` (see [Options](#options)), or the **Me
 |---|---|
 | ![The find bar in Helium mode](screenshots/helium-find-bar.png) | ![The find bar in Chrome mode](screenshots/chrome-find-bar.png) |
 
-- **Find bar:** a floating, rounded card in the top-right of the page. It's themed like the menus (on Classic and add-on themes, the nav bar's color), opens and closes instantly, and only shows the controls you actually use.
+- **Find bar:** a floating, rounded card in the top-right of the page. It's themed like the menus (on Classic and add-on themes, the nav bar's color), opens and closes instantly, and only shows the controls you actually use. The [Find Options](#find-options) script adds a button for the rest.
 - **Find bar's text field:** made to match the address bar: same color, 28px height, 1px border and 8px corners, the same hover tint fading in on the same 180ms curve, the same 2px focus ring, and the same tall text selection.
 - **Match count:** the numbers are bold, and the count flashes in the accent color when the search wraps around to the start.
 - **Status panel:** the link and loading label in the bottom-left uses the same styling.
