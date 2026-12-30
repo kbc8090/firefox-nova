@@ -3720,7 +3720,10 @@ toolbarbutton[part="scrollbutton-down"] {
 	#navigator-toolbox > #nav-bar {
 		margin-top: 0 !important;
 		border-top: none !important;
-		border-radius: 8px 8px 0 0 !important;
+		--uc-nav-corner: 8px;
+		border-radius: var(--uc-nav-corner) var(--uc-nav-corner) 0 0 !important;
+		/* tab-drag.uc.js sets --uc-drag-corner while you drag a tab, so this corner goes along with it */
+		border-start-start-radius: var(--uc-drag-corner, var(--uc-nav-corner)) !important;
 	}
 
 	/* ── Tabs ──────────────────────────────────────────────────── */
@@ -4141,7 +4144,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   pinned): square the nav bar's top-left corner under it */
 	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container > .tabbrowser-tab:first-of-type[visuallyselected]) > #nav-bar,
 	#navigator-toolbox:has(#tabbrowser-tabs[orient="horizontal"] #pinned-tabs-container:empty ~ #tabbrowser-arrowscrollbox > :first-child:is([visuallyselected], tab-split-view-wrapper[hasactivetab])) > #nav-bar {
-		border-start-start-radius: 0 !important;
+		border-start-start-radius: var(--uc-drag-corner, 0) !important; /* see --uc-drag-corner above */
 	}
 
 	/* The tab strips clip at their edges, which would cut the flares off on the

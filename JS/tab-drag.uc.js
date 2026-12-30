@@ -32,6 +32,9 @@
 // long as it's over the tab strip or the address bar's row, like in Chrome. Pull it further out and Windows
 // takes over, so you can still drop it in another window or make a new one.
 //
+// In userChrome.css's Chrome mode the address bar's row has a round corner at the top left, but a square one
+// under the first tab. While you drag, that corner follows the tab: the last 8 pixels make it square.
+//
 // Firefox also makes a small picture of the page at the start of every drag, to show beside the mouse.
 // It's only made here when it can be seen: outside the tab strip, with nglayout.enable_drag_images on.
 //
@@ -189,7 +192,10 @@
     const { frame, event } = waiting;
     waiting = null;
     cancelAnimationFrame(frame);
-    if (event.dataTransfer.mozGetDataAt()?._dragData) moveTab(event);
+    const item = event.dataTransfer.mozGetDataAt();
+    if (!item?._dragData) return;
+    moveTab(event);
+    bendCorner(item);
   }
 
   // Firefox clears its hints when the drag leaves the window, and that has to come after the last move
@@ -204,9 +210,56 @@
     pressCheck = null;
     gap = null;
     if (!dropping && !settling) push(0);
+    followCorner();
   };
 
   const slideOf = el => el.getAnimations().find(animation => animation.transitionProperty === 'transform');
+
+  // ── The corner under the first tab ──
+
+  const CORNER = '--uc-drag-corner'; // userChrome.css draws the corner with this while it's there
+  const navBar = document.getElementById('nav-bar');
+  let corner = null; // the tab it goes by, where the first tab's place is, and how round it gets
+  // Only for the row itself. Otherwise everything in it would be worked out again at every step
+  try { CSS.registerProperty({ name: CORNER, syntax: '*', inherits: false }); } catch {}
+
+  function measureCorner(item) {
+    const round = parseFloat(getComputedStyle(navBar).getPropertyValue('--uc-nav-corner')); // only in Chrome mode
+    const first = strip.dragAndDropElements[0];
+    const joined = item.matches('[visuallyselected], [hasactivetab]'); // only this one is joined to the row
+    if (!round || !first || !joined || strip.verticalMode || drag._rtlMode) return { item };
+    // screenX is where an element is without its transform
+    return { item, round, el: boxOf(item), home: boxOf(first).screenX - window.mozInnerScreenX };
+  }
+
+  function drawCorner() {
+    const { round, el, home } = corner;
+    const size = `${Math.min(Math.max(rect(el).left - home, 0), round).toFixed(2)}px`;
+    if (size === corner.size) return;
+    corner.size = size;
+    navBar.style.setProperty(CORNER, size);
+  }
+
+  function bendCorner(item) {
+    if (corner?.frame) cancelAnimationFrame(corner.frame); // picked up again
+    if (corner?.item !== item) corner = measureCorner(item);
+    corner.frame = 0;
+    if (corner.round) drawCorner();
+  }
+
+  // After the drop, until the tab has slid into place. Firefox starts that slide a frame later
+  function followCorner(wait = 3) {
+    if (!corner) return;
+    cancelAnimationFrame(corner.frame);
+    if (!corner.round || !wait || !corner.el.isConnected) {
+      navBar.style.removeProperty(CORNER);
+      corner = null;
+      return;
+    }
+    drawCorner();
+    const still = landing || slideOf(corner.el);
+    corner.frame = requestAnimationFrame(() => followCorner(still ? 3 : wait - 1));
+  }
 
   // The tabs that are sliding out of the way right now, and how long they still need
   function slidingTabs() {
@@ -442,6 +495,7 @@
     for (const tab of item.tabs ?? [item]) tab.style.pointerEvents = 'auto';
     if (pushed) settle();
     landing = { item, drop };
+    followCorner();
     const mine = landing;
     slide.finished.catch(() => {}).then(() => { if (landing === mine && !mine.held) land(); });
     return true;
