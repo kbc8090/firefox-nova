@@ -405,7 +405,7 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 
 | Helium mode | Chrome mode |
 |---|---|
-| ![The open address bar in Helium mode](screenshots/helium-address-bar.png) | ![The open address bar in Chrome mode](screenshots/chrome-address-bar.png) |
+| ![The open address bar in Helium mode: "alb" is completed to "album", with the page it opens beside it](screenshots/helium-address-bar.png) | ![The open address bar in Chrome mode: "alb" is completed to "album", with the page it opens beside it](screenshots/chrome-address-bar.png) |
 
 - **Selection:** a taller, Chrome-like text selection highlight, using a font with adjusted line metrics.
 - **Placeholder:** the "Search with Google or enter address" text is hidden.
