@@ -21,13 +21,14 @@
 // at in-between zoom levels can land up to a pixel off. If a site answers before the picture is
 // ready, you get the flash as before.
 //
-// Pages with a video on screen draw themselves too. Windows shows videos on a layer of their own, and
+// With a video on screen it's never taken early, and links within the same site get no picture at all:
+// they don't swap, and on YouTube it would sit under the next video while that plays. Windows shows videos on a layer of their own, and
 // if Firefox takes one off it, even briefly, the video changes size and colour. Copying the screen
 // does that. So does adding a normal canvas: Firefox gives those layers of their own, which moves
 // the page up a few, and it then takes the video for a new one. A canvas that only shows a finished
 // image ("bitmaprenderer") goes in as a plain picture and leaves the layers alone.
 //
-// Links that open in a new tab are left alone.
+// Links that open in a new tab are left alone too.
 
 (function () {
   'use strict';
@@ -68,6 +69,7 @@
     discard(p.canvas);
     browser.removeAttribute('uc-page-hold');
     pictures.delete(browser);
+    browser.messageManager?.sendAsyncMessage('PageHold:Watch', false);
   }
 
   function removeIn(browser, ms) {
@@ -174,11 +176,11 @@
     if (p && !again && performance.now() - p.taken < FRESH) return;
     if (!p) {
       pictures.set(browser, p = { page });
-      browser.messageManager.sendAsyncMessage('PageHold:Watch');
+      browser.messageManager.sendAsyncMessage('PageHold:Watch', true);
     }
     p.taken = performance.now();
     let canvas = null;
-    if (early && !await showsVideo(browser, page) && pageOf(browser) === page) try { canvas = copyScreen(browser); } catch (e) {}
+    if (early) try { canvas = copyScreen(browser); } catch (e) {}
     const label = canvas && labelIn(browser);
     if (label) eraseLabel(browser, page, canvas, label).catch(() => {});
     canvas ??= await drawAgain(browser, page);
@@ -200,9 +202,16 @@
   }
 
   // ── When to take one ────────────────────────────────────────────────────
-  function takeEarly(browser) {
+  // Links within the same site don't swap the page area, so they need no picture
+  function staysOnSite(page, uri) {
+    const next = Services.scriptSecurityManager.createContentPrincipal(uri, {});
+    return page.documentPrincipal.siteOriginNoSuffix === next.siteOriginNoSuffix;
+  }
+
+  async function takeEarly(browser, url) {
     const page = visiblePage(browser);
-    if (!page) return;
+    if (!page || (url && staysOnSite(page, Services.io.newURI(url)))) return;
+    if (await showsVideo(browser, page) || visiblePage(browser) !== page) return; // onRequest does it, if the page goes
     takePicture(browser, page, { early: true }).catch(() => {});
     removeIn(browser, AFTER_PRESS);
   }
@@ -211,9 +220,9 @@
   // Presses on links are reported by the page, see below.
   function onPress(e) {
     if (e.button || e.ctrlKey || e.shiftKey || e.metaKey) return; // those open a new tab or window
-    if (e.target.closest?.('#back-button, #forward-button') ||
-        /^https?:/.test(e.target.closest?.('toolbarbutton, menuitem')?._placesNode?.uri)) {
-      setTimeout(takeEarly, 0, gBrowser.selectedBrowser); // let the button react first
+    const url = e.target.closest?.('toolbarbutton, menuitem')?._placesNode?.uri;
+    if (e.target.closest?.('#back-button, #forward-button') || /^https?:/.test(url)) {
+      setTimeout(takeEarly, 0, gBrowser.selectedBrowser, url); // let the button react first
     }
   }
 
@@ -225,9 +234,7 @@
       if (!context || context !== context.top) return; // a frame inside the page
       const browser = context.embedderElement, page = visiblePage(browser);
       if (!page) return;
-      // Links within the same site don't swap, so there's no need to take one for them
-      const next = Services.scriptSecurityManager.createContentPrincipal(URI, {});
-      if (page.documentPrincipal.siteOriginNoSuffix !== next.siteOriginNoSuffix) takePicture(browser, page).catch(() => {});
+      if (!staysOnSite(page, URI)) takePicture(browser, page).catch(() => {});
       if (pictures.get(browser)?.page === page) removeIn(browser, LOADING);
     } catch (e) {}
   }
@@ -250,7 +257,7 @@
         sendAsyncMessage('PageHold:Moved', { pinch: view(), again: watching === content.document });
       }, 80);
     };
-    addMessageListener('PageHold:Watch', () => { watching = content.document; });
+    addMessageListener('PageHold:Watch', ({ data }) => { watching = data ? content.document : null; });
     addEventListener('scroll', moved, { capture: true, passive: true });
     addEventListener('mozvisualresize', moved, { capture: true, mozSystemGroup: true });
     addEventListener('mozvisualscroll', moved, { capture: true, mozSystemGroup: true });
@@ -263,7 +270,7 @@
       if (!link) return;
       const target = link.getAttribute('target') || link.ownerDocument.querySelector('base[target]')?.target || '_self';
       const url = link.href?.baseVal ?? link.href;
-      if (/^_(self|top|parent)$/i.test(target) && URL.parse(url, link.baseURI)?.host) sendAsyncMessage('PageHold:Press');
+      if (/^_(self|top|parent)$/i.test(target) && URL.parse(url, link.baseURI)?.host) sendAsyncMessage('PageHold:Press', new URL(url, link.baseURI).href);
     }, true);
 
     // Firefox's own event for every video that's put in the page
@@ -286,12 +293,19 @@
     });
 
     let drawn = null; // the last page that said it has drawn
-    addEventListener('MozAfterPaint', e => {
+    const onPaint = e => {
       const doc = content.document;
-      if (e.target !== content || doc === drawn || doc.isInitialDocument) return;
+      if (e.target !== content || doc.isInitialDocument) return;
+      removeEventListener('MozAfterPaint', onPaint); // only the first one matters
+      if (doc === drawn) return;
       drawn = doc;
       sendAsyncMessage('PageHold:Drawn');
-    });
+    };
+    const waitForPaint = () => { if (content?.document !== drawn) addEventListener('MozAfterPaint', onPaint); };
+    waitForPaint();
+    for (const type of ['DOMWindowCreated', 'pageshow']) {
+      addEventListener(type, e => { if (e.target === content?.document) waitForPaint(); }, true);
+    }
   })()`);
 
   function onMoved({ target: browser, data }) {
@@ -326,7 +340,7 @@
   window.addEventListener('WillChangeBrowserRemoteness', onSwap);
   window.addEventListener('TabClose', e => remove(e.target.linkedBrowser));
   Services.obs.addObserver(onRequest, 'http-on-modify-request');
-  window.messageManager.addMessageListener('PageHold:Press', ({ target }) => takeEarly(target));
+  window.messageManager.addMessageListener('PageHold:Press', ({ target, data }) => takeEarly(target, data).catch(() => {}));
   window.messageManager.addMessageListener('PageHold:Moved', onMoved);
   window.messageManager.addMessageListener('PageHold:Drawn', onDrawn);
   window.messageManager.addMessageListener('PageHold:HasVideo', onHasVideo);
