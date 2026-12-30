@@ -297,6 +297,7 @@ Firefox stops a dragged tab at the + button, and in a quick drag the tab lags be
 - **Smoother with fast mice:** Firefox redoes the tab strip every time the mouse reports, up to 1000 times a second. The script does it once per frame.
 - **Quicker when you let go:** Firefox first puts the tab in its new place, and the tab stands still until that's done. Here it slides right away, and Firefox does its part after the slide.
 - **Let go early** and the other tabs finish their slide, like in Chrome.
+- **In Chrome mode,** the nav bar's rounded corner goes square when you drag the selected tab over the first pinned tab's icon, so the tab's curve meets it cleanly. This needs the `userChrome.css`.
 - **With reduced motion on,** the tab you drop still slides into place, like in Chrome and Helium. This needs the `userChrome.css`.
 - **Closing half of a split view** no longer shrinks all the other tabs until the mouse leaves the strip.
 - **Works without this `userChrome.css`,** and the CSS works without the script: you then get the same animations with Firefox's own dragging.
@@ -674,7 +675,7 @@ All in one `:root` rule at the top of the Helium mode block, in this order.
 - **Context menu animation:** Firefox 161 added an open animation to panels like the main menu. Context menus can't get it from CSS alone, so that takes the [Menu Animation](#menu-animation) script.
 - **The Library's title bar** is drawn by Windows, so it doesn't take the theme's color.
 - **Overflowing tab strip:** the drag overshoot is disabled when tabs overflow. And when you drag your first normal tab away, the pinned divider appears instantly instead of sliding in with the next tab, because the sliding version gets clipped there.
-- **Chrome mode, dragging over pinned tabs:** dragging a normal tab all the way left over your pinned tabs doesn't square the nav bar's corner. Firefox never drops a normal tab before pinned tabs, and CSS can't tell how far the dragged tab has moved.
+- **Chrome mode, dragging over pinned tabs:** dragging a normal tab all the way left over your pinned tabs doesn't square the nav bar's corner. Firefox never drops a normal tab before pinned tabs, and CSS can't tell how far the dragged tab has moved. With the [Tab Drag](#tab-drag) script it does go square.
 - **Chrome mode, glow colors:** the default theme's purple-to-orange glow runs across each tab's own glow, not across the window. CSS can't tell where a tab sits in the strip.
 - **Helium mode, Classic themes:** CSS can't tell Nova's Classic themes from any other installed theme, so they're matched by their add-on IDs. A Classic theme Mozilla adds later won't get the whiter address bar text until its ID is added to the list.
 - **Helium mode, dragging:** the pills are see-through, so a dragged tab shows a blurred hint of the tabs it passes over. A solid dragged tab didn't look right against the see-through strip.
