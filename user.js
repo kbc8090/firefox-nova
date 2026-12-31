@@ -331,7 +331,7 @@ user_pref("svg.context-properties.content.enabled", true);
 user_pref("browser.compactmode.show", true);
 user_pref("layout.css.prefers-color-scheme.content-override", 2);
 user_pref("browser.privateWindowSeparation.enabled", false); // WINDOWS
-user_pref("ui.prefersReducedMotion", 1);
+user_pref("ui.prefersReducedMotion", 0);
 user_pref("ui.tooltip.delay_ms", 600);
 user_pref("ui.key.menuAccessKeyFocuses", false);
 user_pref("slider.snapMultiplier", 50);
