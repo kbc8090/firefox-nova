@@ -130,7 +130,7 @@ Twelve small scripts in the `JS` folder. Each one fixes something CSS can't reac
 | [Address Bar Hover Hold](#address-bar-hover-hold)<br>`urlbar-hover.uc.js` | An address bar that doesn't change color by itself after you press Enter | this `userChrome.css` |
 | [Find Options](#find-options)<br>`find-options.uc.js` | Match case, whole words and the other search options, one click away in the find bar | this `userChrome.css` |
 | [Tab Drag](#tab-drag)<br>`tab-drag.uc.js` | Tabs that stick to the mouse and can be dragged across the whole tab strip | |
-| [Page Hold](#page-hold)<br>`page-hold.uc.js` | No empty flash between two websites | |
+| [Page Hold](#page-hold)<br>`page-hold.uc.js` | No empty flash between two pages | |
 
 ### Installing the scripts
 
@@ -317,9 +317,9 @@ Firefox also makes a small picture of the page for every drag. The script only l
 
 ### Page Hold
 
-Going from one website to another, Firefox can show an empty window for a moment before the new page draws. This script keeps the old page on screen until the new one is ready.
+Going from one page to another, Firefox can show an empty window for a moment before the new page draws. This script keeps the old page on screen until the new one is ready.
 
-- **Only where it's needed:** Firefox already does this for some pages, and the script covers the rest. Links that open in a new tab are left alone.
+- **Only where it's needed:** Firefox already does this for some pages, and the script covers the rest. Links that open in a new tab are left alone, and so are links within the same site on a page with a video.
 - **Nothing is saved:** what you see is a picture of the old page. It stays in memory and is thrown away once the new page has drawn.
 - **On very heavy pages** a quick click on a link can register slightly later, because the picture is taken as you press. If links feel slow, turn this one off first.
 

@@ -10,6 +10,10 @@
 // (ones with an "unload" handler, a "no-store" header, a live call, Firefox's own pages...) are
 // thrown away at once, and you see the window's colour until the new page draws.
 //
+// Links within the same site can swap too. Firefox keeps the old page up for those, but lets go of it
+// once the new page is allowed to draw, not once it has. If the new page is still busy then, you see
+// the window's colour in between.
+//
 // So this takes a picture of the page you're on and puts it BEHIND the page, where the window's
 // colour would show. No load ever waits for it.
 //
@@ -21,12 +25,17 @@
 // at in-between zoom levels can land up to a pixel off. If a site answers before the picture is
 // ready, you get the flash as before.
 //
-// With a video on screen it's never taken early, and links within the same site get no picture at all:
-// they don't swap, and on YouTube it would sit under the next video while that plays. Windows shows videos on a layer of their own, and
-// if Firefox takes one off it, even briefly, the video changes size and colour. Copying the screen
-// does that. So does adding a normal canvas: Firefox gives those layers of their own, which moves
-// the page up a few, and it then takes the video for a new one. A canvas that only shows a finished
-// image ("bitmaprenderer") goes in as a plain picture and leaves the layers alone.
+// Links within the same site never get theirs early. Many of them don't load a new page at all (on
+// YouTube, say), and copying the screen for those would be for nothing. There's time enough anyway,
+// because the old page stays until the site answers.
+//
+// With a video on screen it's never taken early, and from a page that has had a video, links within
+// the same site get no picture at all: on YouTube it would sit under the next video while that plays.
+// Windows shows videos on a layer of their own, and if Firefox takes one off it, even briefly, the
+// video changes size and colour. Copying the screen does that. So does adding a normal canvas: Firefox
+// gives those layers of their own, which moves the page up a few, and it then takes the video for a
+// new one. A canvas that only shows a finished image ("bitmaprenderer") goes in as a plain picture and
+// leaves the layers alone.
 //
 // Links that open in a new tab are left alone too.
 
@@ -125,6 +134,8 @@
     return px.every(v => v === px[0]);
   }
 
+  const hasHadVideo = page => withVideo.has(page) || !!page.browsingContext.mediaController?.isPlaying;
+
   // Is there a video on screen? Only pages that have one get asked, so the others don't have to wait
   function showsVideo(browser, page) {
     if (page.browsingContext.mediaController?.isPlaying) return true; // also one in a frame from another site
@@ -202,7 +213,7 @@
   }
 
   // ── When to take one ────────────────────────────────────────────────────
-  // Links within the same site don't swap the page area, so they need no picture
+  // Links within the same site get no early picture, and none at all from a page with a video
   function staysOnSite(page, uri) {
     const next = Services.scriptSecurityManager.createContentPrincipal(uri, {});
     return page.documentPrincipal.siteOriginNoSuffix === next.siteOriginNoSuffix;
@@ -234,7 +245,7 @@
       if (!context || context !== context.top) return; // a frame inside the page
       const browser = context.embedderElement, page = visiblePage(browser);
       if (!page) return;
-      if (!staysOnSite(page, URI)) takePicture(browser, page).catch(() => {});
+      if (!staysOnSite(page, URI) || !hasHadVideo(page)) takePicture(browser, page).catch(() => {});
       if (pictures.get(browser)?.page === page) removeIn(browser, LOADING);
     } catch (e) {}
   }
