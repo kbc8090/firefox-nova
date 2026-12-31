@@ -21,8 +21,9 @@
 // since the load only starts when it comes back up. That leaves time to copy the very pixels on
 // screen, so nothing moves when the picture takes over. For anything else (the address bar, the
 // keyboard) there's no head start, and copying would hold Firefox up. Those ask the page to draw
-// itself again instead, as the request goes out. That costs nothing, but things on moving layers or
-// at in-between zoom levels can land up to a pixel off, and blur behind see-through bars is missing.
+// itself again instead, as the request goes out. That costs nothing, but things on moving layers can
+// land up to a pixel off (images are put right, see misdrawnIn), and blur behind see-through bars is
+// missing.
 // If a site answers before the picture is ready, you get the flash as before.
 //
 // Links within the same site never get theirs early. Many of them don't load a new page at all (on
@@ -57,6 +58,8 @@
   //             gone: true once that page has been swapped out }
   const pictures = new Map();
   const pinches = new WeakMap(); // page → the part of it on screen, while it's pinch zoomed
+  const answers = new Map(); // question → what to do with the page's answer about its images
+  let lastId = 0;
   const withVideo = new WeakSet(); // pages that have had a video in them, on screen or not
   const asked = new WeakMap();     // browser → what to do with the page's answer about that
   const pressed = new WeakMap();   // browser → { page, at: when } of the last press on a link within the same site
@@ -147,17 +150,88 @@
     });
   }
 
+  // Images can come out up to a pixel larger or smaller when the page draws itself again. It happens to
+  // the ones inside something with a transform (YouTube's thumbnails, say) whose size isn't a whole
+  // number of pixels. The page works out which ones those are, and by how much.
+  function misdrawnIn(browser) {
+    const id = ++lastId;
+    return new Promise(resolve => {
+      answers.set(id, resolve);
+      browser.messageManager.sendAsyncMessage('PageHold:Misdrawn?', id);
+      setTimeout(resolve, 1000);
+    }).finally(() => answers.delete(id));
+  }
+
+  // Drawn on its own, at a very slightly different size and from a different starting point, such an
+  // image does come out like it is on screen: Firefox then rounds its edges the other way. This finds
+  // that size and starting point, as close to normal as possible.
+  function howToDraw({ from, to, seen, drawn }, scale) {
+    // → [where to start, in the page's pixels, where the image then begins], or nothing if it won't fit
+    const start = (a, b, size, first, by) => {
+      const sure = v => Math.abs(v - Math.floor(v) - 0.5) > 0.03; // or Firefox might round it the other way
+      for (let i = 2; i < 500; i++) {
+        const at = Math.floor(first / scale) - i, near = (a - at * scale) * by, far = (b - at * scale) * by;
+        if (Math.round(far) - Math.round(near) === size && sure(near) && sure(far)) return [at, Math.round(near)];
+      }
+    };
+    for (let step = 0; step <= 10; step++) {
+      for (const by of step ? [1 - step / 2000, 1 + step / 2000] : [1]) {
+        const x = start(from[0], from[2], to[2] - to[0], Math.min(seen[0], drawn[0]), by);
+        const y = x && start(from[1], from[3], to[3] - to[1], Math.min(seen[1], drawn[1]), by);
+        if (!y) continue;
+        const size = [Math.ceil(seen[2] / scale) - x[0] + 3, Math.ceil(seen[3] / scale) - y[0] + 3];
+        return { seen, drawn, by, area: [x[0], y[0], ...size], left: to[0] - x[1], top: to[1] - y[1] };
+      }
+    }
+  }
+
+  // Puts those images in the picture
+  function mend(image, { width, height }, mends) {
+    const canvas = new OffscreenCanvas(width, height), ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0);
+    for (const { seen: [L, T, R, B], drawn: [l, t, r, b], left, top, image: part } of mends) {
+      // Where the image was too large, what's next to it moves up
+      if (b > B) ctx.drawImage(image, l, b, r - l, b - B, l, B, r - l, b - B);
+      if (t < T) ctx.drawImage(image, l, t - (T - t), r - l, T - t, l, t, r - l, T - t);
+      if (r > R) ctx.drawImage(image, r, t, r - R, b - t, R, t, r - R, b - t);
+      if (l < L) ctx.drawImage(image, l - (L - l), t, L - l, b - t, l, t, L - l, b - t);
+      ctx.drawImage(part, L - left, T - top, R - L, B - T, L, T, R - L, B - T);
+      part.close();
+    }
+    return canvas.transferToImageBitmap();
+  }
+
   // The page, drawn again by its own process
   async function drawAgain(browser, page) {
     const pinch = pinches.get(page), scale = scaleOf(browser);
-    const image = pinch
-      ? await page.drawSnapshot(new DOMRect(pinch.x, pinch.y, pinch.width, pinch.height), scale * pinch.scale, 'transparent', { drawView: true })
-      : await page.drawSnapshot(null, scale, 'transparent');
+    const drawn = pinch
+      ? page.drawSnapshot(new DOMRect(pinch.x, pinch.y, pinch.width, pinch.height), scale * pinch.scale, 'transparent', { drawView: true })
+      : page.drawSnapshot(null, scale, 'transparent');
+    const misdrawn = pinch ? null : misdrawnIn(browser);
+    const image = await drawn;
     // Pictures of Firefox's own pages come back bigger, with empty space to the right and below
-    const area = areaOf(browser), canvas = newCanvas(area);
-    canvas.getContext('bitmaprenderer').transferFromImageBitmap(await createImageBitmap(image, 0, 0, area.width, area.height));
-    image.close();
+    const area = areaOf(browser), canvas = newCanvas(area), shown = canvas.getContext('bitmaprenderer');
+    shown.transferFromImageBitmap(await createImageBitmap(image, 0, 0, area.width, area.height));
+    // The picture is ready to use now. Its images are put right behind the page, so nothing waits for that
+    mendImages(browser, page, scale, image, misdrawn)
+      .then(mended => { if (mended && page.isCurrentGlobal) shown.transferFromImageBitmap(mended); })
+      .catch(() => {}) // the page has gone
+      .finally(() => image.close());
     return canvas;
+  }
+
+  async function mendImages(browser, page, scale, image, asked) {
+    const misdrawn = await asked;
+    const mends = misdrawn?.map(one => howToDraw(one, scale)).filter(Boolean);
+    if (!mends?.length) return null;
+    const parts = Promise.all(mends.map(async one => {
+      one.image = await page.drawSnapshot(new DOMRect(...one.area), scale * one.by, 'transparent', { drawView: true });
+    }));
+    const after = misdrawnIn(browser);
+    await parts;
+    // If anything has moved in the meantime, the images would end up in the wrong place
+    if (JSON.stringify(await after) !== JSON.stringify(misdrawn)) return null;
+    return mend(image, areaOf(browser), mends);
   }
 
   // The link's address in the corner, if it's showing: where it is in the picture
@@ -326,6 +400,91 @@
       }));
     });
 
+    // Drawing the page again rounds the position of anything with a transform to whole pixels first, and
+    // places its images from there. On screen, every edge is rounded from where it really is in the page,
+    // and how far the page is scrolled is rounded separately.
+    addMessageListener('PageHold:Misdrawn?', ({ data: id }) => {
+      const { document: doc, innerWidth, innerHeight } = content, found = [], known = new Map();
+      const units = Math.round(60 / content.devicePixelRatio);
+      const px = v => Math.round(v * 60) / units; // in screen pixels, exactly as Firefox stores it
+      const inside = (a, b) => a.map((v, i) => i < 2 ? Math.max(v, b[i]) : Math.min(v, b[i]));
+      const edges = r => [r.left, r.top, r.right, r.bottom].map(px);
+      const shift = (box, { x, y }) => box.map((v, i) => v + (i % 2 ? y : x));
+
+      const extra = v => px(v) - Math.round(px(v)); // what rounding a scroll distance leaves out
+
+      // How far off everything in this element is when it's drawn again (x, y), what cuts it off on
+      // screen and when drawn again, the last thing around it with a transform, and what rounding the
+      // scroll distance adds (scrolled)
+      const about = el => {
+        if (!el?.localName) {
+          return { x: 0, y: 0, left: 0, top: 0, scrolled: { x: extra(content.scrollX), y: extra(content.scrollY) } };
+        }
+        if (known.has(el)) return known.get(el);
+        const a = { ...about(el.flattenedTreeParentNode) }, style = content.getComputedStyle(el);
+        const { transform, translate, scale, rotate, perspective, willChange } = style;
+        if (scale !== 'none' || rotate !== 'none' || perspective !== 'none' || translate !== 'none') a.odd = true;
+        else if (transform !== 'none' || /transform|translate|scale|rotate|perspective/.test(willChange)) {
+          const m = new content.DOMMatrixReadOnly(transform === 'none' ? '' : transform);
+          if (!m.is2D || m.a !== 1 || m.d !== 1 || m.b || m.c) a.odd = true;
+          else {
+            const [left, top] = edges(el.getBoundingClientRect());
+            const x = left - m.e * 60 / units - a.left, y = top - m.f * 60 / units - a.top;
+            Object.assign(a, { x: a.x + Math.round(x) - x, y: a.y + Math.round(y) - y, left, top, layer: el });
+          }
+        }
+        if (style.position === 'fixed') a.scrolled = { x: 0, y: 0 };
+        if (style.overflowX !== 'visible' && el !== doc.documentElement && el !== doc.body) {
+          const box = edges(el.getBoundingClientRect()), seen = shift(box, a.scrolled), drawn = shift(box, a);
+          a.seen = a.seen ? inside(a.seen, seen) : seen;
+          a.drawn = a.drawn ? inside(a.drawn, drawn) : drawn;
+          a.scrolled = { x: a.scrolled.x + extra(el.scrollLeft), y: a.scrolled.y + extra(el.scrollTop) };
+        }
+        known.set(el, a);
+        return a;
+      };
+      // Something that stays put while the page scrolls, like YouTube's header, can be on top of it
+      const covered = (img, r) => [0.02, 0.98].some(h => [0.02, 0.98].some(v => {
+        let el = doc.elementFromPoint(r.left + r.width * h, r.top + r.height * v);
+        for (; el?.localName && !el.contains(img); el = el.flattenedTreeParentNode) {
+          if (/fixed|sticky/.test(content.getComputedStyle(el).position)) return true;
+        }
+        return false;
+      }));
+
+      try {
+        for (const img of doc.images) {
+          const r = img.getBoundingClientRect();
+          if (r.width < 8 || r.height < 8 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
+          const a = about(img);
+          if (!a.layer || a.odd) continue;
+          const { objectFit, objectPosition } = content.getComputedStyle(img), { naturalWidth, naturalHeight } = img;
+          if (!naturalWidth || !naturalHeight) continue;
+          // The whole image can be larger than the part of it you see
+          let { left, top, width, height } = r;
+          if (objectFit !== 'fill') {
+            const at = objectPosition.split(' ').map(v => v.endsWith('%') ? parseFloat(v) / 100 : NaN);
+            if (!/^(cover|contain)$/.test(objectFit) || at.some(isNaN)) continue;
+            const by = Math[objectFit === 'cover' ? 'max' : 'min'](width / naturalWidth, height / naturalHeight);
+            left += (width - naturalWidth * by) * at[0];
+            top += (height - naturalHeight * by) * at[1];
+            width = naturalWidth * by;
+            height = naturalHeight * by;
+          }
+          const whole = [left, top, left + width, top + height].map(px), box = inside(edges(r), whole);
+          const view = [0, 0, innerWidth, innerHeight].map(px);
+          const seen = inside(inside(shift(box, a.scrolled), a.seen ?? view), view).map(Math.round);
+          const drawn = inside(inside(shift(box, a), a.drawn ?? view), view).map(Math.round);
+          const to = shift(whole, a.scrolled).map(Math.round), from = shift(whole, a);
+          if (seen[2] <= seen[0] || seen[3] <= seen[1]) continue;
+          if (from.every((v, i) => Math.round(v) === to[i]) && drawn.every((v, i) => v === seen[i])) continue;
+          if (!covered(img, r)) found.push({ from, to, seen, drawn });
+          if (found.length === 40) break; // plenty
+        }
+      } catch (e) {}
+      sendAsyncMessage('PageHold:Misdrawn', { id, found });
+    });
+
     let drawn = null; // the last page that said it has drawn
     const onPaint = e => {
       const doc = content.document;
@@ -378,6 +537,7 @@
   window.messageManager.addMessageListener('PageHold:Moved', onMoved);
   window.messageManager.addMessageListener('PageHold:Drawn', onDrawn);
   window.messageManager.addMessageListener('PageHold:HasVideo', onHasVideo);
+  window.messageManager.addMessageListener('PageHold:Misdrawn', ({ data }) => answers.get(data.id)?.(data.found));
   window.messageManager.addMessageListener('PageHold:Video', ({ target, data }) => asked.get(target)?.(data));
   window.messageManager.loadFrameScript(PAGE_SCRIPT, true);
   window.addEventListener('unload', () => {
