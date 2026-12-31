@@ -499,15 +499,66 @@ function showCompletions(win) {
   new win.MutationObserver(refresh).observe(bar, { attributeFilter: ['pageproxystate'] });
 }
 
+// ---- After Enter, straight to the page ----
+
+// Firefox keeps the address bar focused until you let go of Enter. Until then the address stays white,
+// with the caret in it. It's there for safety: a page that gets that key could send you somewhere else
+// before the new one loads (CVE-2020-26979). This leaves the address bar as soon as the load starts,
+// and keeps every key away from the page until you let go of Enter.
+function leaveOnEnter(win) {
+  const bar = win.gURLBar, field = bar?.inputField;
+  if (!field) return;
+  let down = false; // Enter is down
+  let left = false; // and this left the address bar since then
+  let edits = 0;
+
+  const onKey = event => {
+    const enter = event.keyCode === event.DOM_VK_RETURN;
+    if (enter && event.type === 'keydown' && !event.repeat) {
+      down = true;
+      left = false;
+      return;
+    }
+    if (left) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    if (enter && event.type === 'keyup') down = left = false;
+  };
+  for (const type of ['keydown', 'keypress', 'keyup']) win.addEventListener(type, onKey, true);
+  win.addEventListener('deactivate', () => { down = left = false; }); // let go in another window
+
+  field.addEventListener('input', () => edits++);
+  field.addEventListener('keydown', async event => { // after Firefox itself
+    const load = bar._keyDownEnterDeferred;
+    if (event.keyCode !== event.DOM_VK_RETURN || event.repeat || !load?.promise) return;
+    const before = edits;
+    let id;
+    try { id = await load.promise; } catch { return; } // Enter did something else
+    const browser = win.gBrowser.selectedBrowser;
+    // Not if you let go already (Firefox goes to the page then), typed on, or are in another tab by now
+    if (!down || bar._keyDownEnterDeferred !== load || !load.loadedContent || edits !== before
+        || browser.browserId !== id || win.document.activeElement !== field) return;
+    left = true;
+    browser.focus();
+    field.setSelectionRange(0, 0); // so you see the start of a long address, like Firefox does
+  });
+}
+
 const WINDOW_READY = 'browser-delayed-startup-finished';
+
+function prepare(win) {
+  showCompletions(win);
+  leaveOnEnter(win);
+}
 
 function start() {
   watchCompletions();
   speedUpW();
   for (const win of Services.wm.getEnumerator('navigator:browser')) {
-    if (win.gBrowserInit?.delayedStartupFinished) showCompletions(win);
+    if (win.gBrowserInit?.delayedStartupFinished) prepare(win);
   }
-  Services.obs.addObserver(showCompletions, WINDOW_READY);
+  Services.obs.addObserver(prepare, WINDOW_READY);
   lazy.ProvidersManager.getInstanceForSap('urlbar').registerProvider(makeProvider());
   lazy.PlacesUtils.observers.addListener(CHANGES, onChanges);
   readSoon();

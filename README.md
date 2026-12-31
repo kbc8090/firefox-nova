@@ -270,6 +270,8 @@ If nothing fits, Enter searches like before.
 - **To get rid of a completion,** delete it three times in a row. Firefox then leaves that site's pages alone for two days. That's Firefox's own rule, and needs `browser.urlbar.autoFill.adaptiveHistory.enabled` on.
 - **To make it pickier,** raise `MIN_CHARS` or `MIN_VISITS` at the top of the file.
 
+**Straight to the page:** Firefox keeps the address bar focused until you let go of Enter. With this script it leaves the address bar as soon as the page starts loading, for searches and typed addresses too. Firefox waits so that no page can catch that key press; the script keeps your keys away from the page until you let go of Enter, so that stays safe.
+
 It only reads the bookmarks and history on your PC. Nothing is sent anywhere.
 
 ### Address Bar Hover Hold
