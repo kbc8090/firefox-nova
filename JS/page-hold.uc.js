@@ -46,6 +46,7 @@
   const AFTER_PRESS = 3000;  // ms: a press on a link that never led to a load
   const LOADING = 30000;     // ms: longest wait for a site to answer, then for its page to draw
   const DRAWN = 100;         // ms: after the new page has drawn, to be sure it's on screen
+  const WINDOWS = Services.appinfo.OS === 'WINNT';
   const FRESH = 700;         // ms: a picture this new doesn't need taking again
 
   // The page area has a solid colour of its own, which would hide the picture. Loaded as a user sheet,
@@ -150,9 +151,10 @@
     });
   }
 
-  // Images can come out up to a pixel larger or smaller when the page draws itself again. It happens to
-  // the ones inside something with a transform (YouTube's thumbnails, say) whose size isn't a whole
-  // number of pixels. The page works out which ones those are, and by how much.
+  // Images can come out up to a pixel larger or smaller when the page draws itself again, and what's on
+  // top of them up to a pixel off. It happens inside anything with a transform (YouTube's thumbnails,
+  // say) that isn't on a whole pixel: drawing again moves it to one first. Videos on Windows can be a
+  // pixel larger on screen than they should be. The page works out where all of those are.
   function misdrawnIn(browser) {
     const id = ++lastId;
     return new Promise(resolve => {
@@ -162,41 +164,76 @@
     }).finally(() => answers.delete(id));
   }
 
-  // Drawn on its own, at a very slightly different size and from a different starting point, such an
-  // image does come out like it is on screen: Firefox then rounds its edges the other way. This finds
-  // that size and starting point, as close to normal as possible.
-  function howToDraw({ from, to, seen, drawn }, scale) {
-    // → [where to start, in the page's pixels, where the image then begins], or nothing if it won't fit
-    const start = (a, b, size, first, by) => {
-      const sure = v => Math.abs(v - Math.floor(v) - 0.5) > 0.03; // or Firefox might round it the other way
-      for (let i = 2; i < 500; i++) {
-        const at = Math.floor(first / scale) - i, near = (a - at * scale) * by, far = (b - at * scale) * by;
-        if (Math.round(far) - Math.round(near) === size && sure(near) && sure(far)) return [at, Math.round(near)];
+  // The starting point of a drawing is a whole pixel of the page. But drawn a tiny bit larger or smaller,
+  // everything ends up a little further along the further away it is from there. So this finds a size and
+  // a starting point that put the image at the same fraction of a pixel as it is on screen. Then
+  // Firefox rounds it, and what's on top of it, the way it did there.
+  function howToDraw({ from, to, seen, drawn, alone, ...rest }, scale) {
+    let best = null;
+    // → [where to start, in the page's pixels, where the image then begins, how far away that is]
+    const start = (a, b, A, B, first, by) => {
+      const size = Math.round(B) - Math.round(A);
+      let want = A - Math.floor(A);
+      if (Math.abs(want - 0.5) < 0.06) want = want < 0.5 ? 0.44 : 0.56; // not where it could round either way
+      for (let i = 2; i < 520; i++) {
+        const at = Math.floor(first / scale) - i, near = (a - at * scale) * by;
+        const far = (b - at * scale) * by, part = near - Math.floor(near), off = Math.abs(part - want);
+        // With nothing else in there, only the size has to be right
+        if (alone ? Math.abs(part - 0.5) < 0.03 || Math.abs(far - Math.floor(far) - 0.5) < 0.03 : Math.min(off, 1 - off) > 0.04) continue;
+        if (Math.round(far) - Math.round(near) === size) return [at, Math.round(near), i];
       }
     };
-    for (let step = 0; step <= 10; step++) {
-      for (const by of step ? [1 - step / 2000, 1 + step / 2000] : [1]) {
-        const x = start(from[0], from[2], to[2] - to[0], Math.min(seen[0], drawn[0]), by);
-        const y = x && start(from[1], from[3], to[3] - to[1], Math.min(seen[1], drawn[1]), by);
-        if (!y) continue;
-        const size = [Math.ceil(seen[2] / scale) - x[0] + 3, Math.ceil(seen[3] / scale) - y[0] + 3];
-        return { seen, drawn, by, area: [x[0], y[0], ...size], left: to[0] - x[1], top: to[1] - y[1] };
-      }
+    for (const by of [1, 1.001, 0.999, 1.002, 0.998, 1.003, 0.997]) {
+      const x = start(from[0], from[2], to[0], to[2], Math.min(seen[0], drawn[0]), by);
+      const y = x && start(from[1], from[3], to[1], to[3], Math.min(seen[1], drawn[1]), by);
+      if (!y) continue;
+      const cost = x[2] + y[2] + Math.abs(by - 1) * 1e5; // less to draw, and as close to the real size as possible
+      if (best?.cost <= cost) continue;
+      const size = [Math.ceil(seen[2] / scale) - x[0] + 3, Math.ceil(seen[3] / scale) - y[0] + 3];
+      best = { ...rest, cost, seen, drawn, by, area: [x[0], y[0], ...size], left: Math.round(to[0]) - x[1], top: Math.round(to[1]) - y[1] };
     }
+    // Better only the image than nothing
+    return best ?? (alone ? null : howToDraw({ from, to, seen, drawn, alone: true, ...rest }, scale));
   }
 
-  // Puts those images in the picture
-  function mend(image, { width, height }, mends) {
+  // Windows only shows videos in even sizes: Firefox adds a pixel to the odd ones
+  function stretch(ctx, image, { seen, box: [l, t, r, b], at: [L, T] }) {
+    const w = r - l, h = b - t, W = w + (WINDOWS ? w % 2 : 0), H = h + (WINDOWS ? h % 2 : 0);
+    if (W === w && H === h && L === l && T === t) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(seen[0], seen[1], seen[2] - seen[0], seen[3] - seen[1]);
+    ctx.clip();
+    ctx.drawImage(image, l, t, w, h, L, T, W, H);
+    ctx.restore();
+  }
+
+  // Puts all of that in the picture
+  function mend(image, { width, height }, mends, videos) {
     const canvas = new OffscreenCanvas(width, height), ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(image, 0, 0);
-    for (const { seen: [L, T, R, B], drawn: [l, t, r, b], left, top, image: part } of mends) {
-      // Where the image was too large, what's next to it moves up
-      if (b > B) ctx.drawImage(image, l, b, r - l, b - B, l, B, r - l, b - B);
-      if (t < T) ctx.drawImage(image, l, t - (T - t), r - l, T - t, l, t, r - l, T - t);
-      if (r > R) ctx.drawImage(image, r, t, r - R, b - t, R, t, r - R, b - t);
-      if (l < L) ctx.drawImage(image, l - (L - l), t, L - l, b - t, l, t, L - l, b - t);
-      ctx.drawImage(part, L - left, T - top, R - L, B - T, L, T, R - L, B - T);
+    for (const video of videos) stretch(ctx, image, video);
+    for (const { seen: [L, T, R, B], drawn: [l, t, r, b], left, top, image: part, frame, others } of mends) {
+      ctx.save();
+      ctx.beginPath();
+      if (frame) {
+        // What cuts it off is right already, so its edge and round corners stay
+        const [x, y, x2, y2] = [L + (l <= L), T + (t <= T), R - (r >= R), B - (b >= B)];
+        ctx.roundRect(x, y, x2 - x, y2 - y, frame.map(v => Math.max(0, v - 1)));
+      } else {
+        // Where the image was too large, what's next to it moves up
+        if (b > B) ctx.drawImage(image, l, b, r - l, b - B, l, B, r - l, b - B);
+        if (t < T) ctx.drawImage(image, l, t - (T - t), r - l, T - t, l, t, r - l, T - t);
+        if (r > R) ctx.drawImage(image, r, t, r - R, b - t, R, t, r - R, b - t);
+        if (l < L) ctx.drawImage(image, l - (L - l), t, L - l, b - t, l, t, L - l, b - t);
+        ctx.rect(L - 1, T - 1, R - L + 2, B - T + 2); // a pixel more, for soft edges
+      }
+      ctx.clip();
+      ctx.drawImage(part, left, top);
+      ctx.restore();
       part.close();
+      // Tags and labels on top of it that aren't in a layer
+      for (const [x, y, w, h, X, Y] of others) ctx.drawImage(image, x, y, w, h, X, Y, w, h);
     }
     return canvas.transferToImageBitmap();
   }
@@ -222,8 +259,9 @@
 
   async function mendImages(browser, page, scale, image, asked) {
     const misdrawn = await asked;
-    const mends = misdrawn?.map(one => howToDraw(one, scale)).filter(Boolean);
-    if (!mends?.length) return null;
+    if (!misdrawn) return null;
+    const mends = misdrawn.images.map(one => howToDraw(one, scale)).filter(Boolean);
+    if (!mends.length && !misdrawn.videos.length) return null;
     const parts = Promise.all(mends.map(async one => {
       one.image = await page.drawSnapshot(new DOMRect(...one.area), scale * one.by, 'transparent', { drawView: true });
     }));
@@ -231,7 +269,7 @@
     await parts;
     // If anything has moved in the meantime, the images would end up in the wrong place
     if (JSON.stringify(await after) !== JSON.stringify(misdrawn)) return null;
-    return mend(image, areaOf(browser), mends);
+    return mend(image, areaOf(browser), mends, misdrawn.videos);
   }
 
   // The link's address in the corner, if it's showing: where it is in the picture
@@ -404,7 +442,7 @@
     // places its images from there. On screen, every edge is rounded from where it really is in the page,
     // and how far the page is scrolled is rounded separately.
     addMessageListener('PageHold:Misdrawn?', ({ data: id }) => {
-      const { document: doc, innerWidth, innerHeight } = content, found = [], known = new Map();
+      const { document: doc, innerWidth, innerHeight } = content, images = [], known = new Map();
       const units = Math.round(60 / content.devicePixelRatio);
       const px = v => Math.round(v * 60) / units; // in screen pixels, exactly as Firefox stores it
       const inside = (a, b) => a.map((v, i) => i < 2 ? Math.max(v, b[i]) : Math.min(v, b[i]));
@@ -436,6 +474,8 @@
         if (style.position === 'fixed') a.scrolled = { x: 0, y: 0 };
         if (style.overflowX !== 'visible' && el !== doc.documentElement && el !== doc.body) {
           const box = edges(el.getBoundingClientRect()), seen = shift(box, a.scrolled), drawn = shift(box, a);
+          // Whatever cuts it off closest, and whether drawing again puts that in the right place
+          a.frame = { exact: drawn.every((v, i) => Math.abs(v - seen[i]) < 0.02), layer: a.layer, el, style };
           a.seen = a.seen ? inside(a.seen, seen) : seen;
           a.drawn = a.drawn ? inside(a.drawn, drawn) : drawn;
           a.scrolled = { x: a.scrolled.x + extra(el.scrollLeft), y: a.scrolled.y + extra(el.scrollTop) };
@@ -452,37 +492,81 @@
         return false;
       }));
 
+      // Where the whole image or video is: it can be larger or smaller than its box
+      const wholeOf = (el, r, natural) => {
+        const { objectFit, objectPosition } = content.getComputedStyle(el);
+        let { left, top, width, height } = r;
+        if (!natural.width || !natural.height) return null;
+        if (objectFit !== 'fill') {
+          const at = objectPosition.split(' ').map(v => v.endsWith('%') ? parseFloat(v) / 100 : NaN);
+          if (!/^(cover|contain)$/.test(objectFit) || at.some(isNaN)) return null;
+          const by = Math[objectFit === 'cover' ? 'max' : 'min'](width / natural.width, height / natural.height);
+          left += (width - natural.width * by) * at[0];
+          top += (height - natural.height * by) * at[1];
+          width = natural.width * by;
+          height = natural.height * by;
+        }
+        return [left, top, left + width, top + height].map(px);
+      };
+      const view = [0, 0, innerWidth, innerHeight].map(px);
+      const look = (el, natural) => {
+        const r = el.getBoundingClientRect();
+        if (r.width < 8 || r.height < 8 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) return null;
+        const a = about(el), whole = !a.odd && wholeOf(el, r, natural);
+        if (!whole) return null;
+        const box = inside(edges(r), whole);
+        const seen = inside(inside(shift(box, a.scrolled), a.seen ?? view), view).map(Math.round);
+        if (seen[2] <= seen[0] || seen[3] <= seen[1]) return null;
+        const drawn = inside(inside(shift(box, a), a.drawn ?? view), view).map(Math.round);
+        return { r, a, seen, drawn, from: shift(whole, a), to: shift(whole, a.scrolled) };
+      };
+
+      // What's on top of an image but not in a layer, so it isn't off: [where it is when drawn again, and on screen]
+      const othersOn = (img, r) => {
+        let card = img;
+        for (let up = img; (up = up.flattenedTreeParentNode)?.localName; card = up) {
+          const box = up.getBoundingClientRect();
+          if (box.width > r.width + 6 || box.height > r.height + 6) break;
+        }
+        const others = [];
+        for (const el of [...card.querySelectorAll('*')].slice(0, 80)) {
+          if (el === img || el.contains(img)) continue;
+          const box = el.getBoundingClientRect(), style = content.getComputedStyle(el);
+          if (!box.width || !box.height || box.width * box.height > r.width * r.height * 0.6) continue;
+          const paints = style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none' || el.localName === 'svg'
+            || [...el.childNodes].some(node => node.nodeType === 3 && node.data.trim());
+          if (!paints || style.visibility !== 'visible' || style.opacity === '0') continue;
+          const a = about(el);
+          if (a.odd || a.layer) continue;
+          const [x, y, x2, y2] = shift(edges(box), a).map(Math.round), [X, Y] = shift(edges(box), a.scrolled).map(Math.round);
+          others.push([x, y, x2 - x, y2 - y, X, Y]);
+        }
+        return others;
+      };
+
+      const shown = [];
       try {
+        for (const ref of videos) {
+          const video = ref.get();
+          if (!video?.isConnected || video.ownerDocument !== doc || video.readyState < 2) continue;
+          const v = look(video, { width: video.videoWidth, height: video.videoHeight });
+          if (v) shown.push({ seen: v.seen, box: v.from.map(Math.round), at: v.to.slice(0, 2).map(Math.round) });
+        }
         for (const img of doc.images) {
-          const r = img.getBoundingClientRect();
-          if (r.width < 8 || r.height < 8 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
-          const a = about(img);
-          if (!a.layer || a.odd) continue;
-          const { objectFit, objectPosition } = content.getComputedStyle(img), { naturalWidth, naturalHeight } = img;
-          if (!naturalWidth || !naturalHeight) continue;
-          // The whole image can be larger than the part of it you see
-          let { left, top, width, height } = r;
-          if (objectFit !== 'fill') {
-            const at = objectPosition.split(' ').map(v => v.endsWith('%') ? parseFloat(v) / 100 : NaN);
-            if (!/^(cover|contain)$/.test(objectFit) || at.some(isNaN)) continue;
-            const by = Math[objectFit === 'cover' ? 'max' : 'min'](width / naturalWidth, height / naturalHeight);
-            left += (width - naturalWidth * by) * at[0];
-            top += (height - naturalHeight * by) * at[1];
-            width = naturalWidth * by;
-            height = naturalHeight * by;
-          }
-          const whole = [left, top, left + width, top + height].map(px), box = inside(edges(r), whole);
-          const view = [0, 0, innerWidth, innerHeight].map(px);
-          const seen = inside(inside(shift(box, a.scrolled), a.seen ?? view), view).map(Math.round);
-          const drawn = inside(inside(shift(box, a), a.drawn ?? view), view).map(Math.round);
-          const to = shift(whole, a.scrolled).map(Math.round), from = shift(whole, a);
-          if (seen[2] <= seen[0] || seen[3] <= seen[1]) continue;
-          if (from.every((v, i) => Math.round(v) === to[i]) && drawn.every((v, i) => v === seen[i])) continue;
-          if (!covered(img, r)) found.push({ from, to, seen, drawn });
-          if (found.length === 40) break; // plenty
+          const v = look(img, { width: img.naturalWidth, height: img.naturalHeight });
+          if (!v?.a.layer || v.from.every((n, i) => Math.abs(n - v.to[i]) < 0.02) || covered(img, v.r)) continue;
+          const { a, from, to, seen, drawn } = v, { frame } = a;
+          images.push({
+            from, to, seen, drawn, alone: a.layer === img,
+            frame: frame?.exact && frame.layer !== a.layer
+              ? ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(c => px(parseFloat(frame.style['border' + c + 'Radius']) || 0))
+              : null,
+            others: othersOn(img, v.r),
+          });
+          if (images.length === 40) break; // plenty
         }
       } catch (e) {}
-      sendAsyncMessage('PageHold:Misdrawn', { id, found });
+      sendAsyncMessage('PageHold:Misdrawn', { id, found: { images, videos: shown } });
     });
 
     let drawn = null; // the last page that said it has drawn
