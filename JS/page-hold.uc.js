@@ -201,8 +201,11 @@
   function howToDrawVideo({ from, to, own, ...rest }, scale) {
     const [l, t, r, b] = from.map(Math.round), [L, T] = to.map(Math.round);
     const w = r - l, h = b - t, W = w + (WINDOWS ? w % 2 : 0), H = h + (WINDOWS ? h % 2 : 0);
-    if (W === w && H === h && L === l && T === t) return null;
-    const by = own > w ? Math.min(own / w, 2) : 2;
+    // And it scales from the corner of each pixel, not its middle: the video ends up a bit to the right and down
+    const moved = (size, shown) => (WINDOWS ? (size / shown - 1) / 2 / size : 0);
+    const right = moved(own[0], W), down = moved(own[1], H);
+    if (W === w && H === h && L === l && T === t && Math.abs(right * W) < 0.03 && Math.abs(down * H) < 0.03) return null;
+    const by = own[0] > w ? Math.min(own[0] / w, 2) : 2;
     // Starting where the video lands on a whole pixel, or it gets blurry
     const start = first => {
       const off = at => { const v = (first - at * scale) * by; return Math.abs(v - Math.round(v)); };
@@ -212,7 +215,7 @@
     const x = start(l), y = start(t);
     return {
       ...rest, by, area: [x, y, Math.ceil(r / scale) - x + 2, Math.ceil(b / scale) - y + 2],
-      part: [(l - x * scale) * by, (t - y * scale) * by, w * by, h * by, L, T, W, H],
+      part: [(l - x * scale - right * w) * by, (t - y * scale - down * h) * by, w * by, h * by, L, T, W, H],
     };
   }
 
@@ -584,7 +587,7 @@
           const video = ref.get();
           if (!video?.isConnected || video.ownerDocument !== doc || video.readyState < 2) continue;
           const v = look(video, { width: video.videoWidth, height: video.videoHeight });
-          if (v) shown.push({ own: video.videoWidth, from: v.from, to: v.to, seen: v.seen, drawn: v.drawn, frame: roundings(v.a.frame), others: controlsOn(video, v.r) });
+          if (v) shown.push({ own: [video.videoWidth, video.videoHeight], from: v.from, to: v.to, seen: v.seen, drawn: v.drawn, frame: roundings(v.a.frame), others: controlsOn(video, v.r) });
         }
         for (const img of doc.images) {
           const v = look(img, { width: img.naturalWidth, height: img.naturalHeight });
