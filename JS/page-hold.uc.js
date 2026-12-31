@@ -22,12 +22,12 @@
 // screen, so nothing moves when the picture takes over. For anything else (the address bar, the
 // keyboard) there's no head start, and copying would hold Firefox up. Those ask the page to draw
 // itself again instead, as the request goes out. That costs nothing, but things on moving layers or
-// at in-between zoom levels can land up to a pixel off. If a site answers before the picture is
-// ready, you get the flash as before.
+// at in-between zoom levels can land up to a pixel off, and blur behind see-through bars is missing.
+// If a site answers before the picture is ready, you get the flash as before.
 //
 // Links within the same site never get theirs early. Many of them don't load a new page at all (on
-// YouTube, say), and copying the screen for those would be for nothing. There's time enough anyway,
-// because the old page stays until the site answers.
+// YouTube, say), and copying the screen for those would be for nothing. The screen is copied right
+// after the request has gone out instead. The old page stays until the site answers, so there's time.
 //
 // With a video on screen it's never taken early, and from a page that has had a video, links within
 // the same site get no picture at all: on YouTube it would sit under the next video while that plays.
@@ -59,6 +59,7 @@
   const pinches = new WeakMap(); // page → the part of it on screen, while it's pinch zoomed
   const withVideo = new WeakSet(); // pages that have had a video in them, on screen or not
   const asked = new WeakMap();     // browser → what to do with the page's answer about that
+  const pressed = new WeakMap();   // browser → { page, at: when } of the last press on a link within the same site
 
   const pageOf = browser => browser.browsingContext?.currentWindowGlobal;
 
@@ -180,8 +181,8 @@
     image.close();
   }
 
-  // early: the load hasn't started yet, so there's time to copy the screen
-  async function takePicture(browser, page, { early = false, again = false } = {}) {
+  // copy: there's time to copy the screen
+  async function takePicture(browser, page, { copy = false, again = false } = {}) {
     let p = pictures.get(browser);
     if (p && p.page !== page) { remove(browser); p = null; } // of some earlier page
     if (p && !again && performance.now() - p.taken < FRESH) return;
@@ -191,7 +192,8 @@
     }
     p.taken = performance.now();
     let canvas = null;
-    if (early) try { canvas = copyScreen(browser); } catch (e) {}
+    if (copy) try { canvas = copyScreen(browser); } catch (e) {}
+    p.copied = !!canvas;
     const label = canvas && labelIn(browser);
     if (label) eraseLabel(browser, page, canvas, label).catch(() => {});
     canvas ??= await drawAgain(browser, page);
@@ -221,9 +223,13 @@
 
   async function takeEarly(browser, url) {
     const page = visiblePage(browser);
-    if (!page || (url && staysOnSite(page, Services.io.newURI(url)))) return;
+    if (!page) return;
+    if (url && staysOnSite(page, Services.io.newURI(url))) { // onRequest does it, if this loads a page
+      pressed.set(browser, { page, at: performance.now() });
+      return;
+    }
     if (await showsVideo(browser, page) || visiblePage(browser) !== page) return; // onRequest does it, if the page goes
-    takePicture(browser, page, { early: true }).catch(() => {});
+    takePicture(browser, page, { copy: true }).catch(() => {});
     removeIn(browser, AFTER_PRESS);
   }
 
@@ -237,6 +243,22 @@
     }
   }
 
+  // For a link that was clicked, the screen is copied once the request is on its way. Not for the
+  // address bar: its list may still be on screen.
+  function takeOnSite(browser, page) {
+    const press = pressed.get(browser);
+    pressed.delete(browser);
+    if (press?.page !== page || performance.now() - press.at > AFTER_PRESS) {
+      takePicture(browser, page).catch(() => {});
+      return;
+    }
+    setTimeout(() => {
+      if (visiblePage(browser) !== page) return;
+      takePicture(browser, page, { copy: true }).catch(() => {});
+      removeIn(browser, LOADING);
+    }, 0);
+  }
+
   function onRequest(channel) {
     try {
       const { loadInfo, URI } = channel.QueryInterface(Ci.nsIHttpChannel);
@@ -245,7 +267,8 @@
       if (!context || context !== context.top) return; // a frame inside the page
       const browser = context.embedderElement, page = visiblePage(browser);
       if (!page) return;
-      if (!staysOnSite(page, URI) || !hasHadVideo(page)) takePicture(browser, page).catch(() => {});
+      if (!staysOnSite(page, URI)) takePicture(browser, page).catch(() => {});
+      else if (!hasHadVideo(page)) takeOnSite(browser, page);
       if (pictures.get(browser)?.page === page) removeIn(browser, LOADING);
     } catch (e) {}
   }
@@ -324,7 +347,7 @@
     if (!page) return;
     data.pinch ? pinches.set(page, data.pinch) : pinches.delete(page);
     const p = pictures.get(browser);
-    if (data.again && p?.page === page && !p.gone) takePicture(browser, page, { again: true }).catch(() => {});
+    if (data.again && p?.page === page && !p.gone) takePicture(browser, page, { again: true, copy: p.copied && !hasHadVideo(page) }).catch(() => {});
   }
 
   function onHasVideo({ target: browser }) {
