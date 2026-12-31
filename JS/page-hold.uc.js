@@ -196,24 +196,31 @@
     return best ?? (alone ? null : howToDraw({ from, to, seen, drawn, alone: true, ...rest }, scale));
   }
 
-  // Windows only shows videos in even sizes: Firefox adds a pixel to the odd ones
-  function stretch(ctx, image, { seen, box: [l, t, r, b], at: [L, T] }) {
+  // Windows only shows videos in even sizes: Firefox adds a pixel to the odd ones. Like Windows, this takes
+  // the video in its own size and scales it once, so it stays sharp
+  function howToDrawVideo({ from, to, own, ...rest }, scale) {
+    const [l, t, r, b] = from.map(Math.round), [L, T] = to.map(Math.round);
     const w = r - l, h = b - t, W = w + (WINDOWS ? w % 2 : 0), H = h + (WINDOWS ? h % 2 : 0);
-    if (W === w && H === h && L === l && T === t) return;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(seen[0], seen[1], seen[2] - seen[0], seen[3] - seen[1]);
-    ctx.clip();
-    ctx.drawImage(image, l, t, w, h, L, T, W, H);
-    ctx.restore();
+    if (W === w && H === h && L === l && T === t) return null;
+    const by = own > w ? Math.min(own / w, 2) : 2;
+    // Starting where the video lands on a whole pixel, or it gets blurry
+    const start = first => {
+      const off = at => { const v = (first - at * scale) * by; return Math.abs(v - Math.round(v)); };
+      const near = Math.floor(first / scale) - 2;
+      return Array.from({ length: 40 }, (_, i) => near - i).reduce((a, b) => (off(b) < off(a) - 0.02 ? b : a));
+    };
+    const x = start(l), y = start(t);
+    return {
+      ...rest, by, area: [x, y, Math.ceil(r / scale) - x + 2, Math.ceil(b / scale) - y + 2],
+      part: [(l - x * scale) * by, (t - y * scale) * by, w * by, h * by, L, T, W, H],
+    };
   }
 
   // Puts all of that in the picture
-  function mend(image, { width, height }, mends, videos) {
+  function mend(image, { width, height }, mends) {
     const canvas = new OffscreenCanvas(width, height), ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(image, 0, 0);
-    for (const video of videos) stretch(ctx, image, video);
-    for (const { seen: [L, T, R, B], drawn: [l, t, r, b], left, top, image: part, frame, others } of mends) {
+    for (const { seen: [L, T, R, B], drawn: [l, t, r, b], left, top, part, image: drawing, frame, others } of mends) {
       ctx.save();
       ctx.beginPath();
       if (frame) {
@@ -229,9 +236,10 @@
         ctx.rect(L - 1, T - 1, R - L + 2, B - T + 2); // a pixel more, for soft edges
       }
       ctx.clip();
-      ctx.drawImage(part, left, top);
+      if (part) ctx.drawImage(drawing, ...part);
+      else ctx.drawImage(drawing, left, top);
       ctx.restore();
-      part.close();
+      drawing.close();
       // Tags and labels on top of it that aren't in a layer
       for (const [x, y, w, h, X, Y] of others) ctx.drawImage(image, x, y, w, h, X, Y, w, h);
     }
@@ -260,8 +268,9 @@
   async function mendImages(browser, page, scale, image, asked) {
     const misdrawn = await asked;
     if (!misdrawn) return null;
-    const mends = misdrawn.images.map(one => howToDraw(one, scale)).filter(Boolean);
-    if (!mends.length && !misdrawn.videos.length) return null;
+    const { videos, images } = misdrawn;
+    const mends = [...videos.map(one => howToDrawVideo(one, scale)), ...images.map(one => howToDraw(one, scale))].filter(Boolean);
+    if (!mends.length) return null;
     const parts = Promise.all(mends.map(async one => {
       one.image = await page.drawSnapshot(new DOMRect(...one.area), scale * one.by, 'transparent', { drawView: true });
     }));
@@ -269,7 +278,7 @@
     await parts;
     // If anything has moved in the meantime, the images would end up in the wrong place
     if (JSON.stringify(await after) !== JSON.stringify(misdrawn)) return null;
-    return mend(image, areaOf(browser), mends, misdrawn.videos);
+    return mend(image, areaOf(browser), mends);
   }
 
   // The link's address in the corner, if it's showing: where it is in the picture
@@ -544,13 +553,38 @@
         return others;
       };
 
+      // The controls, texts and so on that show on top of a video. Only the video itself is larger
+      const controlsOn = (video, r) => {
+        let player = video;
+        for (let up = video; (up = up.flattenedTreeParentNode)?.localName; player = up) {
+          const box = up.getBoundingClientRect();
+          if (box.width > r.width + 6 || box.height > r.height + 6) break;
+        }
+        const controls = [];
+        for (const el of player.querySelectorAll('*')) {
+          if (controls.length === 60) break;
+          const icon = el.localName === 'svg';
+          if (!icon && ![...el.childNodes].some(node => node.nodeType === 3 && node.data.trim())) continue;
+          const box = el.getBoundingClientRect();
+          if (!box.width || !box.height || box.height > 150) continue;
+          if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+          const [x, y, x2, y2] = edges(box).map(Math.round);
+          controls.push([x, y, x2 - x, y2 - y, x, y]);
+        }
+        return controls;
+      };
+
+      const roundings = frame => frame?.exact
+        ? ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(c => px(parseFloat(frame.style['border' + c + 'Radius']) || 0))
+        : null;
+
       const shown = [];
       try {
         for (const ref of videos) {
           const video = ref.get();
           if (!video?.isConnected || video.ownerDocument !== doc || video.readyState < 2) continue;
           const v = look(video, { width: video.videoWidth, height: video.videoHeight });
-          if (v) shown.push({ seen: v.seen, box: v.from.map(Math.round), at: v.to.slice(0, 2).map(Math.round) });
+          if (v) shown.push({ own: video.videoWidth, from: v.from, to: v.to, seen: v.seen, drawn: v.drawn, frame: roundings(v.a.frame), others: controlsOn(video, v.r) });
         }
         for (const img of doc.images) {
           const v = look(img, { width: img.naturalWidth, height: img.naturalHeight });
@@ -558,9 +592,7 @@
           const { a, from, to, seen, drawn } = v, { frame } = a;
           images.push({
             from, to, seen, drawn, alone: a.layer === img,
-            frame: frame?.exact && frame.layer !== a.layer
-              ? ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(c => px(parseFloat(frame.style['border' + c + 'Radius']) || 0))
-              : null,
+            frame: frame?.layer !== a.layer ? roundings(frame) : null,
             others: othersOn(img, v.r),
           });
           if (images.length === 40) break; // plenty
