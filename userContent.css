@@ -671,9 +671,10 @@
 @-moz-document url-prefix("about:preferences"), url-prefix("about:settings"), url-prefix("about:addons") {
 	:root {
 		/* How big everything on these pages is: text, icons, buttons and the space
-		   around them. 1 is the size of the other pages, 1.04 is 4% bigger. */
-		--uc-page-zoom: 1.04;
-		--font-size-root: calc(14px * var(--uc-page-zoom)) !important; /* Firefox: 15px. Most gaps follow this */
+		   around them. 1.04 is 4% bigger, but then the icons end up between pixels
+		   and look a bit off. For bigger text only, change the 15px below. */
+		--uc-page-zoom: 1.00;
+		--font-size-root: calc(15px * var(--uc-page-zoom)) !important; /* the text, 15px like in Firefox. Most gaps follow this */
 		--uc-page-edge: 12px; /* from the box on the left to the window, and from the box to its list */
 		--page-space-block-start: var(--uc-page-edge) !important; /* above the search field, so it's level with the box (Firefox: 64px) */
 		--uc-page-field-height: 36px !important; /* the search field: taller than the address bar */

@@ -658,7 +658,7 @@ All in one `:root` rule at the top of the Helium mode block, in this order.
 - **Checkboxes and radio buttons:** bigger, with a bolder tick.
 - **Tables:** one line between cells instead of two, on pages like `about:support`.
 - **Left alone:** the reader view, developer tools, and the red warning page for dangerous sites.
-- **Sizes:** corner and checkbox sizes are the `--uc-page-…` values at the top of that section. Settings and add-ons are 4% bigger than the other pages; that's `--uc-page-zoom`, in their own part further down.
+- **Sizes:** corner and checkbox sizes are the `--uc-page-…` values at the top of that section. The text size for Settings and add-ons is `--font-size-root` (15px), in their own part further down. `--uc-page-zoom` there makes everything on those pages bigger, but anything other than 1 puts the icons between pixels.
 
 ### New tab and private browsing
 
