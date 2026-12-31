@@ -332,31 +332,31 @@ Based on Betterfox's four sections (Fastfox, Securefox, Peskyfox, Smoothfox), ad
 ### Performance (Fastfox)
 - **GPU rendering:** WebRender forced on, with the layer compositor, precached shaders, and GPU-accelerated canvas with larger canvas caches.
 - **Font rendering:** ClearType tuned (gamma, contrast, rendering mode) for crisper text on Windows.
-- **Caching:** bigger image cache, immediate image decoding, and longer media read-ahead.
-- **Networking:** more connections per server, larger DNS cache, faster TLS session reuse, HTTP/3, and speculative loading (DNS prefetch and preconnect on hover).
-- **Media and formats:** JPEG XL, HEVC, WebCodecs H.265 and WebGPU enabled.
+- **Caching:** bigger image cache, immediate image decoding (no flash between pictures in galleries), and longer media read-ahead.
+- **Networking:** more connections per server, larger DNS cache, faster TLS session reuse, HTTP/3, and speculative loading (DNS prefetch, preconnect on hover, and speculation rules, which let a site load its next page in advance).
+- **Media and formats:** JPEG XL, WebCodecs H.265 and WebGPU enabled.
 - **Processes:** 4 content processes. Windows "efficiency mode" throttling is disabled for background tabs, and the foreground tab's main thread is raised in priority.
 - **Frame rate:** follows the monitor's refresh rate (`layout.frame_rate = -1`).
 
 ### Privacy and security (Securefox)
 - **Tracking protection:** Enhanced Tracking Protection set to Strict, with a few social sites exempted so embeds keep working.
 - **Encrypted DNS:** DNS over HTTPS in strict mode (`network.trr.mode = 3`). Lookups never fall back to plain DNS.
-- **Connections:** HTTPS-First. Certificate revocation uses CRLite instead of OCSP, TLS 0-RTT is disabled, and mixed content is blocked or upgraded.
+- **Connections:** HTTPS-Only: a site without HTTPS shows a warning page first, with a button to continue anyway. Certificate revocation uses CRLite instead of OCSP, TLS 0-RTT is disabled, and mixed content is blocked or upgraded.
 - **Privacy signals:** Global Privacy Control enabled, and cross-origin referrers trimmed.
-- **Data collection:** telemetry, studies, Normandy, Nimbus rollouts, the coverage ping and crash report auto-submission all off.
+- **Data collection:** telemetry, studies, Normandy, Nimbus rollouts and crash report auto-submission all off.
 - **Permissions:** geolocation off (BeaconDB set as the provider if it's ever enabled), and notification requests denied by default.
 - **Forms and files:** saved addresses and credit cards off, PDF scripting off, and downloads go to a temp folder first.
 
 ### AI features and clutter (Peskyfox)
 - **AI features blocked:** the AI controls, the ML engine, the AI chatbot sidebar and menus, link previews, smart tab groups and "smart window".
-- **Promos off:** sponsored content, Pocket, VPN and sync promos, add-on and feature recommendations, and the welcome and upgrade pages. Firefox's built-in VPN is turned off too (`browser.ipProtection.enabled`).
-- **URL bar:** trimmed to the essentials. No trending, weather, Wikipedia, Yelp or quick suggestions, and no top sites. Calculator and unit conversion stay on.
+- **Promos off:** sponsored content, VPN promos, add-on and feature recommendations, and the welcome and upgrade pages. Firefox's built-in VPN is turned off too (`browser.ipProtection.enabled`).
+- **URL bar:** trimmed to the essentials. No trending, weather, Wikipedia, Yelp or quick suggestions, and no top sites. Calculator and unit conversion stay on, and right-clicking a result offers "Open in New Tab", "New Window" and so on.
 - **New tab page:** top sites, stories, weather and sponsored items off.
-- **Tabs:** tab groups and drop-to-pin off, tab hover previews effectively disabled (a 50-second delay), unloaded tabs faded out, and Ctrl+Tab ordered by recent use.
+- **Tabs:** tab groups off, the hint for pinning a tab by dragging effectively disabled (a 50-second delay), tab hover previews without the page picture, unloaded tabs faded out, and Ctrl+Tab ordered by recent use.
 - **Fullscreen:** no transition animation and no warning popup.
 
 ### Interface prefs
-Nova enabled, compact density available, focus rings removed, 15px GTK-style scrollbars with arrow buttons (also on sites that ask for thin ones), no sidebar slide animation, a minimum tab width of 57px, a 750ms tooltip delay, and the Alt key no longer focusing the menu bar.
+Nova enabled, compact density available, 15px GTK-style scrollbars with arrow buttons (also on sites that ask for thin ones), no sidebar slide animation, a minimum tab width of 57px, a 600ms delay for tooltips and tab previews, and the Alt key no longer focusing the menu bar.
 
 ### Smooth scrolling (Smoothfox)
 Physics-based ("MSD") smooth scrolling with custom spring constants and a faster mouse-wheel multiplier, tuned for a snappy but smooth feel on a high refresh rate monitor.
@@ -367,7 +367,6 @@ Physics-based ("MSD") smooth scrolling with custom spring constants and a faster
 - **Dragging the scrollbar:** `slider.snapMultiplier` is set to `50`. If you pull the mouse very far sideways while dragging, the page jumps back to where you started. `0` turns that off.
 - **IPv6 is disabled.**
 - **Hardware video:** `media.wmf.zero-copy-nv12-textures-force-enabled` forces a hardware video path that isn't enabled for every GPU by default. Remove it if videos glitch.
-- **Prefs that no longer do anything:** Firefox 161 removed cookie banner handling and the network predictor, so the `cookiebanners.*` and `network.predictor.*` lines are leftovers.
 - **Leftover MaterialFox block:** the commented-out MaterialFox section is from an older setup and isn't used. Leave it commented out: it also contains `userChrome.ui-rounded-corners`, which now controls the [page frame](#rounded-page-frame).
 
 ---
