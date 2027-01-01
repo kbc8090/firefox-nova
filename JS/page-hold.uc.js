@@ -51,6 +51,7 @@
   const AFTER_PRESS = 3000;  // ms: a press on a link that never led to a load
   const LOADING = 30000;     // ms: longest wait for a site to answer, then for its page to draw
   const DRAWN = 100;         // ms: after the new page has drawn, to be sure it's on screen
+  const STOPPED = 250;       // ms: after a load has ended without a new page
   const WINDOWS = Services.appinfo.OS === 'WINNT';
   const MOST_WAIT = 300;     // ms: for an answer to wait until the exact picture is in
   const FRESH = 700;         // ms: a picture this new doesn't need taking again
@@ -62,9 +63,9 @@
   window.windowUtils.loadSheetUsingURIString(SHEET, window.windowUtils.USER_SHEET);
 
   // browser → { page: the page it's a picture of, canvas, taken: when, timer, image: the page as it drew
-  //             itself again, without anything on top of it, videos: where they are, hasVideo: in the
-  //             exact picture, coming: until that's in (or can't be had),
-  //             gone: true once that page has been swapped out }
+  //             itself again, without anything on top of it, area: its size, videos: see videosIn,
+  //             hasVideo: in the exact picture, coming: until that's in (or can't be had),
+  //             requested: a load has begun, gone: true once that page has been swapped out }
   const pictures = new Map();
   const pinches = new WeakMap(); // page → the part of it on screen, while it's pinch zoomed
   const answers = new Map();     // question → what to do with the page's answer about its videos
@@ -118,7 +119,8 @@
   // The page area, in whole screen pixels
   function areaOf(browser) {
     const r = browser.getBoundingClientRect(), dpr = window.devicePixelRatio;
-    return { x: Math.round(r.x * dpr), y: Math.round(r.y * dpr), width: Math.round(r.width * dpr), height: Math.round(r.height * dpr) };
+    const [x, y, right, bottom] = [r.x, r.y, r.right, r.bottom].map(v => Math.round(v * dpr));
+    return { x, y, width: right - x, height: bottom - y }; // (rounding the size itself can end up outside the window)
   }
 
   function newCanvas({ width, height }) {
@@ -149,7 +151,12 @@
 
   const hasHadVideo = page => withVideo.has(page) || !!page.browsingContext.mediaController?.isPlaying;
 
-  // Where the videos on screen are, in the picture. null: the page is too busy to say
+  // Frames from another site run in a process of their own, so the page can't tell if there's a video in them
+  const hasOtherFrames = page => page.browsingContext.getAllBrowsingContextsInSubtree()
+    .some(({ currentWindowGlobal: other }) => other && other.osPid !== page.osPid);
+
+  // Where the videos and the frames from other sites on screen are, in the picture: { videos, frames }.
+  // null: the page is too busy to say
   function videosIn(browser) {
     const id = ++lastId;
     return new Promise(resolve => {
@@ -162,7 +169,7 @@
   // Is there a video on screen? Only pages that have one get asked, so the others don't have to wait
   async function showsVideo(browser, page) {
     if (page.browsingContext.mediaController?.isPlaying) return true; // also one in a frame from another site
-    return withVideo.has(page) && (await videosIn(browser))?.length !== 0;
+    return withVideo.has(page) && (await videosIn(browser))?.videos.length !== 0;
   }
 
   // The page, drawn again by its own process
@@ -174,7 +181,7 @@
     // Pictures of Firefox's own pages come back bigger, with empty space to the right and below
     const area = areaOf(browser), canvas = newCanvas(area);
     canvas.getContext('bitmaprenderer').transferFromImageBitmap(await createImageBitmap(image, 0, 0, area.width, area.height));
-    return { canvas, image };
+    return { canvas, image, area };
   }
 
   // The link's address in the corner, if it's showing: where it is in the picture
@@ -233,30 +240,52 @@
     return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
   };
 
+  // The address bar's list would be in the copy, and comparing doesn't always show that: it can lie on a video,
+  // or be as dark as the page. So this keeps track of when it's off the screen: Firefox says what it has drawn.
+  let listSeen = -Infinity, listGone = Promise.resolve(), listIsGone = () => {}; // listSeen: when it was last open
+  new MutationObserver(changes => {
+    const list = changes.findLast(({ target }) => target.localName === 'moz-urlbar')?.target;
+    if (!list) return;
+    if (list.hasAttribute('open')) {
+      if (listSeen !== Infinity) listGone = new Promise(resolve => { listIsGone = resolve; });
+      listSeen = Infinity;
+      return;
+    }
+    listSeen = performance.now();
+    const { lastTransactionId: before } = window.windowUtils, gone = listIsGone;
+    const onPaint = e => {
+      if (e.target !== window || e.transactionId <= before) return;
+      window.removeEventListener('MozAfterPaint', onPaint);
+      gone();
+    };
+    window.addEventListener('MozAfterPaint', onPaint);
+  }).observe(document.getElementById('navigator-toolbox'), { subtree: true, attributeFilter: ['open'] });
+
   // → the copy's number (0: it failed), the area it's of, and where the corner's text was while it was taken
-  // wait: the address bar's list has to be off the screen first, and that takes two frames
-  async function copyWindow(browser, wait = 2) {
+  async function copyWindow(browser) {
     if (!thread) startThread();
     const handle = window.docShell.treeOwner.QueryInterface(Ci.nsIInterfaceRequestor).getInterface(Ci.nsIBaseWindow).nativeHandle;
     let label = labelIn(browser);
-    for (let i = 0; i < wait; i++) await new Promise(requestAnimationFrame);
+    await listGone;
     label = around(label, labelIn(browser));
     const area = areaOf(browser), copy = await askThread({ handle, area });
     return { copy, area, label: around(label, labelIn(browser)) };
   }
 
   async function realPicture(browser, page, p, copying) {
-    const { canvas, image } = p, { width, height } = canvas;
+    const { canvas, image, area: { width, height } } = p; // (the redrawn picture itself can be a pixel bigger)
     const over = () => p.canvas !== canvas || p.gone || visiblePage(browser) !== page;
-    for (let tries = 0; tries < 8; tries++) {
-      const { copy, area, label } = await (tries ? copyWindow(browser) : copying), videos = await p.videos ?? [];
+    for (let tries = 0; tries < 2; tries++) { // if it isn't right the second time, the page itself is changing
+      const { copy, area, label } = await (tries ? copyWindow(browser) : copying);
+      const { videos, frames } = await p.videos ?? { videos: [], frames: [] };
       if (over() || thread.failed || area.width !== width || area.height !== height) return;
       const like = await createImageBitmap(image, 0, 0, width, height);
-      const real = await askThread({ copy, like, videos, label }, [like]);
+      const real = await askThread({ copy, like, moving: [...videos, ...frames], label }, [like]);
       if (over()) return real?.close();
       if (real) {
         canvas.getContext('bitmaprenderer').transferFromImageBitmap(real);
-        p.hasVideo = videos.length > 0;
+        place(canvas);
+        p.hasVideo = videos.length > 0 || !!page.browsingContext.mediaController?.isPlaying;
         return;
       }
       await new Promise(resolve => setTimeout(resolve, 30));
@@ -325,17 +354,17 @@
     }
 
     // Is this the page? It's compared in blocks, so text and edges that are drawn a little differently
-    // don't matter. Videos have moved on since, but they can't be missing.
-    function looksLike(a, b, width, height, videos) {
+    // don't matter. What's moving (videos, and maybe frames) has moved on since, but it can't be missing.
+    function looksLike(a, b, width, height, moving) {
       const SIZE = 32, STEP = 4, across = Math.ceil(width / SIZE), total = across * Math.ceil(height / SIZE);
       const red = new Int32Array(total), green = new Int32Array(total), blue = new Int32Array(total);
-      const inVideo = (x, y) => videos.some(([l, t, r, b]) => x >= l && x < r && y >= t && y < b);
+      const isMoving = (x, y) => moving.some(([l, t, r, b]) => x >= l && x < r && y >= t && y < b);
       const one = { a: new Map(), b: new Map() }, count = (map, v) => map.set(v, (map.get(v) ?? 0) + 1);
       let inside = 0, outside = 0;
       for (let y = 0; y < height; y += STEP) {
         for (let x = 0; x < width; x += STEP) {
           const i = y * width + x, p = a[i], q = b[i];
-          if (videos.length && inVideo(x, y)) {
+          if (moving.length && isMoving(x, y)) {
             inside++;
             count(one.a, p);
             count(one.b, q);
@@ -349,14 +378,14 @@
         }
       }
       const most = map => Math.max(0, ...map.values()) / inside;
-      if (inside && most(one.a) > 0.95 && most(one.b) < 0.9) return false; // all one colour where the video should be
+      if (inside && most(one.a) > 0.95 && most(one.b) < 0.9) return false; // all one colour where a video should be
       const samples = (SIZE / STEP) ** 2, off = sum => Math.abs(sum) > samples * 24;
       const wrong = red.filter((sum, i) => off(sum) || off(green[i]) || off(blue[i])).length;
       return wrong * samples <= outside * 0.04;
     }
 
     // like: the page as it drew itself again → an image of the copy, or null if that's not what it shows
-    async function check({ pixels, width, height }, { like, videos, label }) {
+    async function check({ pixels, width, height }, { like, moving, label }) {
       const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
       ctx.drawImage(like, 0, 0);
       const a = new Uint32Array(pixels.buffer), b = new Uint32Array(ctx.getImageData(0, 0, width, height).data.buffer);
@@ -366,7 +395,7 @@
         const bottom = Math.min(height, label.y + label.height);
         for (let y = Math.max(0, label.y); y < bottom; y++) a.set(b.subarray(y * width + left, y * width + right), y * width + left);
       }
-      return looksLike(a, b, width, height, videos) ? createImageBitmap(new ImageData(pixels, width, height)) : null;
+      return looksLike(a, b, width, height, moving) ? createImageBitmap(new ImageData(pixels, width, height)) : null;
     }
 
     onmessage = async ({ data: { id, ...question } }) => {
@@ -403,32 +432,41 @@
       browser.messageManager.sendAsyncMessage('PageHold:Watch', true);
     }
     p.taken = performance.now();
-    let canvas = null, image = null;
-    if (copy) try { canvas = copyScreen(browser); } catch (e) {}
+    let canvas = null, image = null, area = null;
+    // (Firefox copying the screen would disturb a video in a frame)
+    if (copy && !(WINDOWS && hasOtherFrames(page))) try { canvas = copyScreen(browser); } catch (e) {}
     p.copied = !!canvas;
     const label = canvas && labelIn(browser);
     if (label) eraseLabel(browser, page, canvas, label).catch(() => {});
-    const videos = !canvas && hasHadVideo(page) ? videosIn(browser) : [];
+    const videos = !canvas && WINDOWS && (hasHadVideo(page) || hasOtherFrames(page)) ? videosIn(browser) : null;
     const copying = !canvas && WINDOWS ? copyWindow(browser) : null;
     copying?.catch(() => {}); // realPicture finds out
     const { promise, resolve: arrived } = Promise.withResolvers();
     if (copying) expect(p, promise);
-    if (!canvas) ({ canvas, image } = await drawAgain(browser, page));
-    if (!copying) image?.close(); // only needed for checking copies
-    // Too late if the page has already gone
-    if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) {
-      image?.close();
-      return discard(canvas);
+    try {
+      if (!canvas) ({ canvas, image, area } = await drawAgain(browser, page));
+      if (!copying) image?.close(); // only needed for checking copies
+      // Too late if the page has already gone
+      if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) {
+        image?.close();
+        return discard(canvas);
+      }
+      place(canvas);
+      discard(p.canvas);
+      p.image?.close();
+      Object.assign(p, { canvas, image, area, videos });
+      show(browser, p);
+      if (copying) await realPicture(browser, page, p, copying);
+    } finally {
+      arrived();
     }
-    // The size is fixed, and the margins cancel it out, so the picture neither stretches nor pushes
-    // anything if the page area changes size
+  }
+
+  // The size is fixed, and the margins cancel it out, so the picture neither stretches nor pushes
+  // anything if the page area changes size
+  function place(canvas) {
     const width = canvas.width / window.devicePixelRatio, height = canvas.height / window.devicePixelRatio;
     canvas.style.cssText = `grid-area: 1 / 1; place-self: start; width: ${width}px; height: ${height}px; margin: 0 -${width}px -${height}px 0; pointer-events: none;`;
-    discard(p.canvas);
-    p.image?.close();
-    Object.assign(p, { canvas, image, videos });
-    show(browser, p);
-    if (copying) realPicture(browser, page, p, copying).catch(() => {}).finally(arrived);
   }
 
   function show(browser, p) {
@@ -467,17 +505,18 @@
   }
 
   // For a link that was clicked, the screen is copied once the request is on its way. Not for the
-  // address bar: its list may still be on screen.
+  // address bar (so not if its list has been open since): that may still be on screen.
   function takeOnSite(browser, page) {
     const press = pressed.get(browser);
     pressed.delete(browser);
-    if (press?.page !== page || performance.now() - press.at > AFTER_PRESS) {
+    if (press?.page !== page || performance.now() - press.at > AFTER_PRESS || press.at < listSeen) {
       takePicture(browser, page).catch(() => {});
       return;
     }
     setTimeout(() => {
       if (visiblePage(browser) !== page) return;
       takePicture(browser, page, { copy: true }).catch(() => {});
+      pictures.get(browser).requested = true;
       removeIn(browser, LOADING);
     }, 0);
   }
@@ -494,7 +533,10 @@
       if (!page) return;
       if (!staysOnSite(page, channel.URI)) takePicture(browser, page).catch(() => {});
       else if (!hasHadVideo(page)) takeOnSite(browser, page);
-      if (pictures.get(browser)?.page === page) removeIn(browser, LOADING);
+      const p = pictures.get(browser);
+      if (p?.page !== page) return;
+      p.requested = true;
+      removeIn(browser, LOADING);
     } catch (e) {}
   }
 
@@ -507,7 +549,7 @@
       if (!p || p.gone || page !== pageOf(browser)) return;
       if (!p.coming && p.hasVideo) {
         p.taken = performance.now();
-        expect(p, realPicture(browser, page, p, copyWindow(browser, 0)));
+        expect(p, realPicture(browser, page, p, copyWindow(browser)));
       }
       const left = MOST_WAIT - (performance.now() - p.taken);
       if (!p.coming || left <= 0) return;
@@ -565,21 +607,20 @@
     }, true);
     addMessageListener('PageHold:Videos?', ({ data: id }) => {
       const { x, y, scale } = view() ?? { x: 0, y: 0, scale: 1 }, { devicePixelRatio: dpr, innerWidth, innerHeight } = content;
-      const found = [];
-      for (const ref of videos) {
-        const video = ref.get();
-        if (!video?.isConnected || !video.ownerDocument.defaultView || video.readyState < 2) continue; // nothing to show yet
-        let { left, top, width, height } = video.getBoundingClientRect(), doc = video.ownerDocument;
+      const boxOf = el => {
+        let { left, top, width, height } = el.getBoundingClientRect(), doc = el.ownerDocument;
         for (let frame; (frame = doc.defaultView?.frameElement); doc = frame.ownerDocument) { // the frames it's in
           const r = frame.getBoundingClientRect();
           left += r.left + frame.clientLeft;
           top += r.top + frame.clientTop;
         }
-        if (doc !== content.document) continue; // the page before this one
+        if (doc !== content.document) return []; // in the page before this one
         const box = [left - x, top - y, left - x + width, top - y + height].map(v => v * scale * dpr);
-        if (width && height && box[2] > 0 && box[3] > 0 && box[0] < innerWidth * dpr && box[1] < innerHeight * dpr) found.push(box);
-      }
-      sendAsyncMessage('PageHold:Videos', { id, found });
+        return width && height && box[2] > 0 && box[3] > 0 && box[0] < innerWidth * dpr && box[1] < innerHeight * dpr ? [box] : [];
+      };
+      const shown = videos.map(ref => ref.get()).filter(video => video?.isConnected && video.readyState >= 2); // the others are still empty
+      const others = docShell.browsingContext.getAllBrowsingContextsInSubtree().filter(c => !c.docShell && c.embedderElement);
+      sendAsyncMessage('PageHold:Videos', { id, found: { videos: shown.flatMap(boxOf), frames: others.flatMap(c => boxOf(c.embedderElement)) } });
     });
 
     let drawn = null; // the last page that said it has drawn
@@ -617,6 +658,15 @@
     if (p && (p.gone || p.page !== pageOf(browser))) removeIn(browser, DRAWN);
   }
 
+  // Nothing came after all: a download, say, or the load was stopped
+  function onStop(browser) {
+    const p = pictures.get(browser);
+    if (!p || p.gone || !p.requested) return;
+    setTimeout(() => {
+      if (pictures.get(browser) === p && !p.gone && p.page === pageOf(browser) && !browser.webProgress?.isLoadingDocument) remove(browser);
+    }, STOPPED);
+  }
+
   // Sent just before a swap
   function onSwap({ target: browser }) {
     const p = pictures.get(browser);
@@ -629,6 +679,12 @@
   window.addEventListener('mousedown', onPress, true);
   window.addEventListener('WillChangeBrowserRemoteness', onSwap);
   window.addEventListener('TabClose', e => remove(e.target.linkedBrowser));
+  const PROGRESS = {
+    onStateChange(browser, { isTopLevel }, request, flags) {
+      if (isTopLevel && flags & Ci.nsIWebProgressListener.STATE_STOP && flags & Ci.nsIWebProgressListener.STATE_IS_NETWORK) onStop(browser);
+    },
+  };
+  gBrowser.addTabsProgressListener(PROGRESS);
   Services.obs.addObserver(onRequest, 'http-on-modify-request');
   const ANSWERS = WINDOWS ? ['http-on-examine-response', 'http-on-examine-cached-response', 'http-on-examine-merged-response'] : [];
   for (const topic of ANSWERS) Services.obs.addObserver(onResponse, topic);
@@ -640,6 +696,7 @@
   window.messageManager.loadFrameScript(PAGE_SCRIPT, true);
   if (WINDOWS) requestIdleCallback(() => { if (!thread) startThread(); });
   window.addEventListener('unload', () => {
+    gBrowser.removeTabsProgressListener(PROGRESS);
     Services.obs.removeObserver(onRequest, 'http-on-modify-request');
     for (const topic of ANSWERS) Services.obs.removeObserver(onResponse, topic);
     window.messageManager.removeDelayedFrameScript(PAGE_SCRIPT);
