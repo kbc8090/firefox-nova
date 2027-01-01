@@ -251,7 +251,7 @@ Swaps Firefox's thin scrollbar arrows for solid triangles shaped like Edge's, an
 
 Firefox only completes addresses that *start* with what you typed, so `wor` never gets you to `nytimes.com/games/wordle`. With this script it does, like in Chrome: it also looks at the other words in the address, and at the page's name. Type a few letters, press Enter, and you're there.
 
-**You see where you're going:** as you type, the site's favicon shows in the address bar itself, on the top row, like in Chrome and Helium. Firefox only shows it in the list below. When the script completes a word, the page's address stands next to it, in the accent color.
+**You see where you're going:** as you type, the site's favicon shows in the address bar itself, on the top row, like in Chrome and Helium. Firefox only shows it in the list below. When the script completes a word, the page's address stands next to it, in the accent color. And a bookmark keeps its star when it's the first row of the list. Firefox leaves it out when it completes the address itself.
 
 ![The open address bar: "alb" is completed to "album" on the top row, with the page's favicon in front and its address beside it](screenshots/chrome-address-bar.png)
 

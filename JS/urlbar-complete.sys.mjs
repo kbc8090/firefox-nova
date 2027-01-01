@@ -299,6 +299,12 @@ function watchCompletions() {
   autofill._getAutofillResult = async function (context) {
     const found = await original.call(this, context);
     completions.set(context, found?.result?.payload.url);
+    // Firefox calls all of these history, even your bookmarks, and then they don't get their star
+    for (const name of ['result', 'fallbackResult']) {
+      if (isBookmark(found?.[name]?.payload.url)) {
+        found[name] = lazy.UrlbarResult.fromWire({ ...found[name].toWire(), source: lazy.UrlbarShared.RESULT_SOURCE.BOOKMARKS });
+      }
+    }
     return found;
   };
 }
@@ -318,6 +324,7 @@ function speedUpW() {
 }
 
 const withoutScheme = url => url.replace(/^https?:\/\/(www\.)?/, '');
+const isBookmark = url => !!url && !!pages?.some(page => page.bookmarked && withoutScheme(page.url) === withoutScheme(url));
 
 function makeProvider() {
   const { RESULT_TYPE, RESULT_SOURCE, RESULT_GROUP, PROVIDER_TYPE, HIGHLIGHT } = lazy.UrlbarShared;
