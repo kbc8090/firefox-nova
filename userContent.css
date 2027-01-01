@@ -911,7 +911,7 @@
 	moz-segmented-control {
 		--segmented-control-border-color: var(--card-border-color) !important;
 		--segmented-control-padding: 2px !important; /* Firefox: 4px. Keeps the box low */
-		--segmented-control-border-radius: calc(var(--uc-page-radius) + 3px) !important; /* follows the corners inside it */
+		--segmented-control-border-radius: var(--uc-page-radius) !important; /* like the boxes under it */
 		background: var(--card-background-color) !important;
 		box-shadow: var(--uc-page-glow, none) !important;
 	}
