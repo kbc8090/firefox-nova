@@ -3784,9 +3784,10 @@ toolbarbutton[part="scrollbutton-down"] {
 		overflow-clip-margin: 2px !important;
 	}
 
-	/* Favicon 1px further in from the left, close button 1px further in from the right */
+	/* Favicon 1px further in from the left. 8px on the right puts the close button
+	   5px from the tab's edge, the same as from its top (Firefox pulls it 3px out) */
 	#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:not([pinned]) .tab-content {
-		padding-inline: 9px !important;
+		padding-inline: 9px 8px !important;
 	}
 
 	/* No 1px bottom padding here: in the 38px strip it would leave a 37px box, which
@@ -3798,7 +3799,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	}
 
 	/* Minimum tab width: your browser.tabs.tabMinWidth + 6px, since Chrome mode
-	   uses more of each tab (2px around it, 9px padding inside). Keeps
+	   uses more of each tab (2px around it, 9px and 8px padding inside). Keeps
 	   Firefox's own extra room for tabs with a sound/mute icon.
 	   Only on [fadein] tabs, like Firefox's own rule: a closing or opening tab
 	   loses [fadein] and has to be free to shrink to nothing, or the close

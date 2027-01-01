@@ -556,7 +556,7 @@ Turned on with `userChrome.ui-chrome-mode` (see [Options](#options)). It reshape
 - **Separators:** 1px × 16px, centered in the gaps. All the normal separator behavior still applies, including hover, closing, the pinned divider and dragging.
 - **Address bar:** 30px tall with fully round ends and no border, and 5px of room above and below. Open, it has 12px corners, like in Helium mode (Chrome's are 16px).
 - **Buttons:** the + button is 28px with 8px corners to match the hover background. The close and audio buttons are both 18px with a 12px icon, so they line up.
-- **Favicon and close button:** set 9px in from the tab's edges.
+- **Favicon and close button:** the favicon is 9px in from the tab's left edge. The close button is 5px from the right edge and 5px from the top.
 - **Edges of the strip:** the first and last tabs' curves can draw past the strip's clipping edge, but only at an end with nothing scrolled off it, so scrolled tabs never peek out beside the scroll arrows. Overflow detection still works normally.
 
 ### Selecting a tab
