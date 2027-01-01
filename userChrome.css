@@ -431,6 +431,18 @@
     padding-bottom: 3px !important; /*  Change to 0 for normal themes */
 }
 
+/* The first and last icon 4px from the window's edges, like the buttons above them:
+   3px here and 1px of their own. Firefox's compact density has 2px. */
+:root[uidensity="compact"] #PersonalToolbar {
+	padding-inline: 3px !important;
+}
+
+/* The list gets those pixels back at its end, in the empty space beside the "»". Otherwise the
+   last bookmark could drop into that menu. */
+:root[uidensity="compact"] #PlacesToolbarItems {
+	margin-inline-end: calc(2 * (var(--space-xxsmall) - 3px)) !important;
+}
+
 /* Lift the bookmark items 1px without moving the bar's background */
 #PersonalToolbar > * {
 	translate: 0 -1px !important;
