@@ -726,14 +726,12 @@
 			width: calc(var(--size-sidebar) - 22px) !important;
 		}
 	}
-	/* The open page's icon, in front of its heading: on a soft tile with a thin outline, like the
-	   boxes. The -1px margins keep it from making the heading's row taller. */
+	/* The open page's icon, in front of its heading: on a soft tile. The -1px
+	   margins keep it from making the heading's row taller. */
 	:root {
 		--uc-page-tile: calc(32px * var(--uc-page-zoom));
 		--uc-page-tile-gap: calc(10px * var(--uc-page-zoom)); /* to the text */
-		--_tile: var(--uc-page-accent, var(--color-accent-primary));
-		--uc-page-tile-fill: linear-gradient(160deg, color-mix(in srgb, var(--_tile) 32%, transparent), color-mix(in srgb, var(--_tile) 9%, transparent));
-		--uc-page-tile-line: inset 0 0 0 1px color-mix(in srgb, var(--_tile) 35%, transparent);
+		--uc-page-tile-fill: color-mix(in srgb, var(--uc-page-accent, var(--color-accent-primary)) 18%, transparent);
 	}
 	.heading:has(> img.icon) {
 		gap: var(--uc-page-tile-gap) !important;
@@ -746,7 +744,6 @@
 		padding: calc(6px * var(--uc-page-zoom)) !important;
 		border-radius: var(--uc-page-radius, 8px) !important;
 		background: var(--uc-page-tile-fill) !important;
-		box-shadow: var(--uc-page-tile-line) !important;
 	}
 	#sidebar { /* add-ons: around the list, would cut off the box's shadow */
 		overflow: visible !important;
@@ -884,7 +881,6 @@
 				-moz-context-properties: fill !important;
 				fill: var(--_soft-accent, currentColor) !important;
 				background: var(--uc-heading-icon, none) center / calc(20px * var(--uc-page-zoom)) no-repeat, var(--uc-page-tile-fill) !important;
-				box-shadow: var(--uc-page-tile-line) !important;
 			}
 		}
 	}
