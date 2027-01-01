@@ -775,6 +775,14 @@
 		--uc-page-icon: url("chrome://mozapps/skin/extensions/extension.svg");
 		--page-main-content-width: calc(720px * var(--uc-page-zoom)) !important;
 		--card-padding: calc(14px * var(--uc-page-zoom)) !important;
+		/* The column starts and ends where the one on Settings does */
+		--main-margin-start: calc(var(--space-xxlarge) - 9px) !important;
+		--main-margin-end: calc(var(--space-xxlarge) + 7px) !important;
+		@media (max-width: 950px) {
+			--sidebar-width: max-content !important;
+			--main-margin-start: calc(var(--space-medium) + 1px) !important;
+			--main-margin-end: calc(var(--space-medium) + 7px) !important;
+		}
 	}
 	/* Search field across the whole column, with the
 	   magnifying glass inside it on the left. Firefox's own search button is
