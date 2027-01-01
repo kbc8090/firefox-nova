@@ -540,7 +540,7 @@ Turned on with `userChrome.ui-rounded-corners` (see [Options](#options)). The pa
 |---|---|---|
 | `--uc-frame-gap` | 4px | Width of the gap (Edge's is 3px) |
 | `--uc-frame-radius` | 8px | Roundness of the page's corners |
-| `--uc-frame-line` | nav bar color + 14% white | The line around the page. Raise the percentage if it's hard to see next to grey sites. (Helium mode sets its own.) |
+| `--uc-frame-line` | nav bar color + 14% white | The line around the page. Raise the percentage if it's hard to see next to grey sites. (Helium mode and the alternate Nova look set their own.) |
 
 ---
 

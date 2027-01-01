@@ -4407,6 +4407,10 @@ toolbarbutton[part="scrollbutton-down"] {
 					var(--tab-background-color-hover),
 					rgb(from var(--tab-background-color-hover) r g b / calc(alpha * 1.2)));
 
+				/* The lines under the toolbars and around the page. Mixing white into the bar's tint, like
+				   the other look does with its dark bar, would put the tint down twice and come out bright */
+				--_v2-line: light-dark(color-mix(in srgb, var(--_v2-bar), white 14%), rgb(255 255 255 / 12%));
+
 				/* These go to the shapes above */
 				--uc-tab-glow-strength: var(--uc-v2-shadow);
 				--uc-tab-glow-blur: var(--uc-v2-shadow-blur);
@@ -4422,7 +4426,7 @@ toolbarbutton[part="scrollbutton-down"] {
 				background-color: var(--_v2-bar) !important;
 			}
 			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox::after {
-				--chrome-content-separator-color: color-mix(in srgb, var(--_v2-bar), white 11%) !important;
+				--chrome-content-separator-color: var(--_v2-line) !important;
 			}
 
 			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] {
@@ -4451,7 +4455,7 @@ toolbarbutton[part="scrollbutton-down"] {
 				#sidebar-box { background: var(--_v2-layers) !important; }
 				@media -moz-pref("userChrome.ui-rounded-corners") {
 					&:not([inFullscreen], [inDOMFullscreen], [mini-window], [chromehidden~="toolbar"]) {
-						--uc-frame-line: color-mix(in srgb, var(--_v2-bar), white 14%) !important;
+						--uc-frame-line: var(--_v2-line) !important;
 						#browser { background: var(--_v2-layers) !important; }
 						:is(#sidebar-box, #sidebar-splitter) { background: none !important; }
 					}
