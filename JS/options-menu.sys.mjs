@@ -18,6 +18,7 @@ const TITLE = 'Firefox Nova Tweaks'; // the panel's heading, and the button's na
 
 const CHROME = 'userChrome.ui-chrome-mode';
 const HELIUM = 'userChrome.ui-helium-mode';
+const CHROME_V2 = 'userChrome.ui-chrome-mode-v2';
 const BLEND = 'userChrome.ui-chrome-mode.tab-blend';
 const VIBRANT = 'userChrome.ui-helium-mode-vibrant';
 const FRAME = 'userChrome.ui-rounded-corners';
@@ -35,6 +36,9 @@ const lessMotion = win => win.matchMedia('(prefers-reduced-motion: reduce)').mat
 // With both of a pair on, the CSS lets Helium mode and the Edge spinner win
 const look = () => (isOn(HELIUM) ? HELIUM : isOn(CHROME) ? CHROME : '');
 const spinner = () => (isOn(EDGE_SPINNER) ? EDGE_SPINNER : isOn(CHROME_SPINNER) ? CHROME_SPINNER : '');
+
+// Chrome v2 only changes Nova's own themes, and there it has no use for the gradient switch
+const isNova = win => win.document.documentElement.matches('[theme-in-app], [theme-effective-id^="nova-"]');
 
 // One of several: switches its pref on and the others off
 function choose(pref, prefs) {
@@ -93,12 +97,17 @@ async function restart(win) {
 const PANEL = [
   { label: 'Look', current: look, choices: [['Normal', ''], ['Chrome', CHROME], ['Helium', HELIUM]] },
   {
+    label: 'Chrome version', tooltip: "v2 is another look for Nova's own themes. The others look the same in both.",
+    current: () => (isOn(CHROME_V2) ? CHROME_V2 : ''), choices: [['Chrome v1', ''], ['Chrome v2', CHROME_V2]],
+    shown: () => look() === CHROME,
+  },
+  {
     // The add-on uses the same two names
     label: () => (look() === CHROME ? 'ChromeFox Colors' : 'HeliumFox Colors'),
     shown: win => !!colorsSidebar(win),
     run: win => win.SidebarController.toggle(colorsSidebar(win)),
   },
-  { label: 'Gradient on selected tab', pref: BLEND, shown: () => look() === CHROME },
+  { label: 'Gradient on selected tab', pref: BLEND, shown: win => look() === CHROME && !(isOn(CHROME_V2) && isNova(win)) },
   { label: 'Vibrant colors', pref: VIBRANT, shown: () => look() === HELIUM },
   { label: 'Loading spinner', current: spinner, choices: [['Firefox', ''], ['Chrome', CHROME_SPINNER], ['Edge', EDGE_SPINNER]] },
   { label: 'Rounded frame', pref: FRAME },
@@ -256,11 +265,13 @@ function buildView(doc) {
         row.append(el);
       }
       group.append(html('div', 'uc-heading', entry.label), row);
+      if (entry.tooltip) group.title = entry.tooltip;
+      if (entry.shown) updates.push(() => { group.hidden = !entry.shown(doc.defaultView); });
       body.append(group);
     } else if (entry.pref || entry.set) {
       const { pref, isOn: on = () => isOn(pref), set = value => setTo(pref, value) } = entry;
       const el = toggle(entry.label, entry.tooltip, () => on(doc.defaultView), () => set(!on(doc.defaultView)));
-      updates.push(() => { el.hidden = entry.shown ? !entry.shown() : false; });
+      updates.push(() => { el.hidden = entry.shown ? !entry.shown(doc.defaultView) : false; });
       addRow(el);
     } else if (entry.opens) {
       const el = button(entry.label, '', () => view.closest('panelmultiview').showSubView(entry.opens, el));

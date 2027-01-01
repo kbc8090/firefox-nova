@@ -70,6 +70,7 @@ The easiest way is the [Options Menu](#options-menu) script, which puts all of t
 ```js
 user_pref("userChrome.ui-chrome-mode", true);            // Chrome-style tab strip
 user_pref("userChrome.ui-chrome-mode.tab-blend", true);  // selected tab gets some color: a fade (Classic) or a fade and glow (Nova)
+user_pref("userChrome.ui-chrome-mode-v2", true);         // Chrome v2: another look for Nova's own themes
 user_pref("userChrome.ui-helium-mode", true);            // Helium-style toolbar area (wins over Chrome mode if both are on)
 user_pref("userChrome.ui-helium-mode-vibrant", true);    // Helium mode: selected tab and address bar take the theme's selected-tab color
 user_pref("userChrome.ui-rounded-corners", true);        // rounded frame around the page, like Edge
@@ -82,6 +83,7 @@ user_pref("userChrome.ui-edge-throbber", true);          // Edge loading spinner
 |---|---|
 | `userChrome.ui-chrome-mode` | Chrome-style tab strip. See [Chrome mode](#chrome-mode). |
 | `userChrome.ui-chrome-mode.tab-blend` | In Chrome mode, gives the selected tab some color. Classic and add-on themes fade from their own selected-tab color at the top into the nav bar. Nova themes get the same fade plus a soft glow behind the tab in the theme's accent, so it stands out on the bright end of the strip. See [Colors](#colors). Off: the selected tab is just the nav bar's color, like Chrome. |
+| `userChrome.ui-chrome-mode-v2` | In Chrome mode, a second look for the default theme and the Nova color themes: the selected tab and toolbars are lighter than the tab strip instead of darker. Other themes look the same with it on. See [Chrome v2](#chrome-v2). |
 | `userChrome.ui-helium-mode` | Helium-style toolbar area: one color from the tab strip to the bookmarks bar, with floating tab pills. See [Helium mode](#helium-mode). If Chrome mode is also on, Helium mode takes over and Chrome mode switches itself off. |
 | `userChrome.ui-helium-mode-vibrant` | Only with Helium mode on. On Nova's Classic themes and add-on themes, the selected tab and the address bar (and their hovers) are mixed 40% toward the theme's own selected-tab color instead of a plain grey lift, and the toolbar background is blended 35% toward the nav bar color, so the theme's hue comes back. On Nova's Classic themes the address bar text is whitened 55% instead of 60%. The default theme and Nova color themes have no colored tabs to mix in, so there it leaves the gradient at full brightness instead of darkening it. |
 | `userChrome.ui-rounded-corners` | A rounded frame around the page. Works with every mode. See [Rounded page frame](#rounded-page-frame). |
@@ -158,7 +160,7 @@ Adds a paintbrush button to the toolbar. It opens a small panel with all the the
 
 **In the panel:**
 
-- **Look:** normal, Chrome mode or Helium mode, each with its own extra color option.
+- **Look:** normal, Chrome mode or Helium mode, each with its own extra color option. With Chrome mode on, you also pick **Chrome v1** or **Chrome v2** (see [Chrome v2](#chrome-v2)).
 - **HeliumFox Colors:** opens or closes the [add-on](#heliumfox-colors)'s sidebar. It only shows if you have the add-on, and says ChromeFox Colors in Chrome mode.
 - **Loading spinner:** Firefox's, Chrome's or Edge's.
 - **Rounded frame, [Menu icons](#menu-icons) and Reduce motion** switches. Reduce motion also tells websites you want less movement.
@@ -569,6 +571,24 @@ The tab joins the nav bar at once, with no animation. The old one (the hover bac
   - **Glow:** a soft glow behind the tab, curves included, so it stands out even on the bright left end of the Nova color themes' gradient. Nova color themes use their accent color. The default Nova theme goes from Firefox's purple on the tab's left to orange on its right, the same two colors as its selected-tab line. Tune it with `--uc-tab-glow-strength` (72%), `--uc-tab-glow-blur` (5px), `--uc-tab-glow-y` (-1px, nudging it toward the top edge), `--uc-tab-glow-white` and `--uc-tab-glow-dark`.
   - **Outline (off by default):** a 1px outline around the tab in the theme's own colors, ending flat against the nav bar. Turn it on with `--uc-tab-stroke-strength` (for example 70%).
   - **Why a separate glow layer:** Nova's toolbar color is see-through, so a shadow on the tab itself came out faint and showed through the tab. The glow is drawn from a solid copy of the tab's shape, with the tab's own shape cut out of it.
+
+### Chrome v2
+A second look for the default theme and the Nova color themes, turned on with `userChrome.ui-chrome-mode-v2` or in the [Options Menu](#options-menu). Shape and sizes stay the same. Classic and add-on themes don't change.
+
+- **Lighter tab and toolbars:** the selected tab and the toolbars are lighter than the tab strip, like in Chrome, with a tint of the theme's accent. In the first look, the selected tab is the darkest thing in the window. The tab strip is a bit darker than usual.
+- **Shadow:** a soft shadow around the selected tab instead of the glow. Tab-blend has no effect here.
+- **Hovered tabs:** the same color as in the first look.
+- **Address bar:** a bit darker (or more tinted, in light mode), so it stands out from the lighter toolbar.
+- **Sidebar and rounded frame:** they go with the toolbars.
+
+Its settings are at the top of the `CHROME V2` block in `userChrome.css`:
+
+| Variable | Default | What it changes |
+|---|---|---|
+| `--uc-v2-strip-dark` / `-light` | 19% / 18% | Dark mode: how much the tab strip is darkened. Light mode: how much of the accent it gets |
+| `--uc-v2-bar-dark` / `-light` | 17% / 78% | Dark mode: strength of the tint on the selected tab and toolbars. Light mode: how white they are |
+| `--uc-v2-shadow` | 60% | The shadow around the selected tab (0% = off) |
+| `--uc-v2-shadow-blur` | 9px | How far it spreads |
 
 ### Loading flash
 When the selected tab finishes loading, Firefox's flash covers the tab and fades from top to bottom, so it never lights up the edge where the tab joins the bar. It also grows faster than Firefox's (70× instead of 40×), so it reaches the far end of the tab while it's still visible. Background tabs get the same faster flash at their lighter strength.

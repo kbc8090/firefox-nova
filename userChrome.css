@@ -3683,7 +3683,10 @@ toolbarbutton[part="scrollbutton-down"] {
    into the nav bar; the default theme and Nova colour themes get the same
    fade plus a soft accent glow behind the tab (and an optional outline,
    off by default).
-   All the values you'd tweak are in the settings panel at the top of this
+   Optional: userChrome.ui-chrome-mode-v2 = true is Chrome v2, a second look
+   for the default theme and the Nova colour themes. Its block is further
+   down ("CHROME V2"), with its own settings.
+   All the other values you'd tweak are in the settings panel at the top of this
    block.
    ========================================================================== */
 @media -moz-pref("userChrome.ui-chrome-mode") {
@@ -4052,7 +4055,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   top edge. (Sized for the 10px curves and 8px top corners.) It's
 	   brightest along the top and fades down the sides into the nav bar.
 	   Settings: --uc-tab-stroke-* in the panel at the top of Chrome mode. */
-	@media -moz-pref("userChrome.ui-chrome-mode.tab-blend") {
+	@media -moz-pref("userChrome.ui-chrome-mode.tab-blend"), -moz-pref("userChrome.ui-chrome-mode-v2") { /* Chrome v2 uses the glow's shape for its shadow */
 		@media not ((prefers-contrast) or (-moz-native-theme)) {
 			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
 				/* Nova colour themes: the theme's line colour, lifted toward white
@@ -4371,6 +4374,89 @@ toolbarbutton[part="scrollbutton-down"] {
 		&:is(*, #_)::after {
 			left: -9px !important;
 			right: -10px !important;
+		}
+	}
+
+	/* ── CHROME V2 (userChrome.ui-chrome-mode-v2) ─────────────────
+	   Another look for the default theme and the Nova colour themes. In the look
+	   above, the selected tab is the darkest thing in the window. Here it's the
+	   other way round, like in Chrome: the selected tab and the toolbars are
+	   lighter than the tab strip, with a tint of the theme's accent, and a soft
+	   shadow around the tab instead of the glow. Nothing thin runs around a
+	   curve, which would look jagged at 100% display scale.
+	   Classic and add-on themes look the same as without it. */
+	@media -moz-pref("userChrome.ui-chrome-mode-v2") {
+		@media not ((prefers-contrast) or (-moz-native-theme)) {
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) {
+				/* Settings */
+				--uc-v2-strip-dark: 19%;      /* dark mode: how much the tab strip is darkened */
+				--uc-v2-strip-light: 18%;     /* light mode: how much of the accent the tab strip gets */
+				--uc-v2-bar-dark: 17%;        /* dark mode: strength of the tint on the selected tab and toolbars */
+				--uc-v2-bar-light: 78%;       /* light mode: how white they are */
+				--uc-v2-shadow: 60%;          /* the shadow around the selected tab: how strong (0% = off), */
+				--uc-v2-shadow-blur: 9px;     /* and how far it spreads */
+
+				--_v2-strip: light-dark(
+					color-mix(in srgb, var(--focus-outline-color) var(--uc-v2-strip-light), transparent),
+					rgb(0 0 0 / var(--uc-v2-strip-dark)));
+				--_v2-bar: light-dark(
+					rgb(255 255 255 / var(--uc-v2-bar-light)),
+					color-mix(in srgb, color-mix(in srgb, var(--focus-outline-color), white 12%) var(--uc-v2-bar-dark), transparent));
+				/* The same hover as in the other look, made up for the darker strip under it */
+				--_v2-hover: light-dark(
+					var(--tab-background-color-hover),
+					rgb(from var(--tab-background-color-hover) r g b / calc(alpha * 1.2)));
+
+				/* These go to the shapes above */
+				--uc-tab-glow-strength: var(--uc-v2-shadow);
+				--uc-tab-glow-blur: var(--uc-v2-shadow-blur);
+				--uc-tab-glow-y: 0px;
+				--uc-tab-stroke-strength: 0%;
+			}
+
+			/* An inset shadow paints over the toolbox's background, and under everything on it */
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
+				box-shadow: inset 0 0 0 100vmax var(--_v2-strip) !important;
+			}
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox > :is(#nav-bar, #PersonalToolbar, toolbar[customindex]) {
+				background-color: var(--_v2-bar) !important;
+			}
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox::after {
+				--chrome-content-separator-color: color-mix(in srgb, var(--_v2-bar), white 11%) !important;
+			}
+
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] {
+				--tab-background-color-hover: var(--_v2-hover) !important;
+			}
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #tabbrowser-tabs[orient="horizontal"] .tab-background:is([selected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab > .tab-stack > *) {
+				background: var(--_v2-bar) !important;
+				&::before, &::after { background-color: var(--_v2-bar); }
+			}
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]):is(*, #_) #tabbrowser-tabs[orient="horizontal"] :is(.tabbrowser-tab[visuallyselected]:not([multiselected]) > .tab-stack, tab-split-view-wrapper[hasactivetab]:not([multiselected]))::before {
+				--_gl: light-dark(color-mix(in srgb, var(--focus-outline-color), black 25%), black);
+				--_gr: var(--_gl);
+			}
+
+			/* The address bar stands out from the lighter toolbar */
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) :is(#urlbar, #searchbar) {
+				--toolbar-field-background-color: light-dark(
+					color-mix(in srgb, var(--focus-outline-color) 10%, transparent),
+					rgb(0 0 0 / 26%)) !important;
+				--urlbar-background-color: var(--toolbar-field-background-color) !important; /* Firefox already worked this one out further up */
+			}
+
+			/* The sidebar, and the gap around the page with the rounded frame on, go with the toolbars */
+			:root:is([theme-in-app], [theme-effective-id^="nova-"]) {
+				--_v2-layers: linear-gradient(var(--_v2-bar), var(--_v2-bar)), linear-gradient(var(--_v2-strip), var(--_v2-strip));
+				#sidebar-box { background: var(--_v2-layers) !important; }
+				@media -moz-pref("userChrome.ui-rounded-corners") {
+					&:not([inFullscreen], [inDOMFullscreen], [mini-window], [chromehidden~="toolbar"]) {
+						--uc-frame-line: color-mix(in srgb, var(--_v2-bar), white 14%) !important;
+						#browser { background: var(--_v2-layers) !important; }
+						:is(#sidebar-box, #sidebar-splitter) { background: none !important; }
+					}
+				}
+			}
 		}
 	}
 
