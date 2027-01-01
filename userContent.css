@@ -932,6 +932,10 @@
 	summary > #heading-wrapper > .chevron-icon {
 		fill: var(--_soft-accent, currentColor) !important;
 	}
+	/* Open, they get a gap under them: the shading on mouseover ran into the first theme */
+	details[open] > summary + #content {
+		padding-block-start: calc(10px * var(--uc-page-zoom)) !important;
+	}
 	/* Themes: some room under the Light/Dark/Device bar, so the themes scroll
 	   out of sight before they reach it */
 	addon-page-header[type="theme"][current-view="list"] > .sticky-container {
