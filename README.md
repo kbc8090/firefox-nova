@@ -128,7 +128,7 @@ Twelve small scripts in the `JS` folder. Each one fixes something CSS can't reac
 | [Menu Animation](#menu-animation)<br>`menu-animation.uc.js` | Right-click menus that open as smoothly as the main menu | |
 | [Margin Scrollbar](#margin-scrollbar)<br>`margin-scrollbar.uc.js` | Throw the mouse to the edge of the window and drag: you've got the scrollbar | `userChrome.ui-rounded-corners` |
 | [Scrollbar Arrows](#scrollbar-arrows)<br>`scrollbar-arrows.uc.js` | A scrollbar like Edge's, with solid arrows and a thumb that reacts to the mouse | the scrollbar lines in `user.js` |
-| [Address Bar Complete](#address-bar-complete)<br>`urlbar-complete.sys.mjs` | Type `wor`, press Enter, and you're at Wordle, like in Chrome | |
+| [Address Bar Complete](#address-bar-complete)<br>`urlbar-complete.sys.mjs` | Type `wor`, press Enter, and you're at Wordle, like in Chrome. The site's favicon shows in the address bar as you type | |
 | [Address Bar Hover Hold](#address-bar-hover-hold)<br>`urlbar-hover.uc.js` | An address bar that doesn't change color by itself after you press Enter | this `userChrome.css` |
 | [Find Options](#find-options)<br>`find-options.uc.js` | Match case, whole words and the other search options, one click away in the find bar | this `userChrome.css` |
 | [Tab Drag](#tab-drag)<br>`tab-drag.uc.js` | Tabs that stick to the mouse and can be dragged across the whole tab strip | |
@@ -249,7 +249,11 @@ Swaps Firefox's thin scrollbar arrows for solid triangles shaped like Edge's, an
 
 ### Address Bar Complete
 
-Firefox only completes addresses that *start* with what you typed, so `wor` never gets you to `nytimes.com/games/wordle`. With this script it does, like in Chrome: it also looks at the other words in the address, and at the page's name. Type a few letters, press Enter, and you're there. The page's icon and address show up in the address bar as you type.
+Firefox only completes addresses that *start* with what you typed, so `wor` never gets you to `nytimes.com/games/wordle`. With this script it does, like in Chrome: it also looks at the other words in the address, and at the page's name. Type a few letters, press Enter, and you're there.
+
+**You see where you're going:** as you type, the site's favicon shows in the address bar itself, on the top row, like in Chrome and Helium. Firefox only shows it in the list below. When the script completes a word, the page's address stands next to it, in the accent color.
+
+![The open address bar: "alb" is completed to "album" on the top row, with the page's favicon in front and its address beside it](screenshots/chrome-address-bar.png)
 
 **How it picks a page:**
 
