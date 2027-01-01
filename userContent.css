@@ -536,6 +536,12 @@
 	.page-nav-icon {
 		transition: fill 200ms !important;
 	}
+	/* Firefox fades these rows even with reduced motion on, which then feels slow */
+	@media (prefers-reduced-motion: reduce) {
+		:is(a[href], button):has(> .page-nav-icon), .page-nav-icon {
+			transition: none !important;
+		}
+	}
 	/* The open page's icon: a hint of the accent */
 	button[selected] > .page-nav-icon {
 		fill: var(--_soft-accent, currentColor) !important;

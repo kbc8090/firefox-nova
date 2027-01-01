@@ -661,6 +661,7 @@ All in one `:root` rule at the top of the Helium mode block, in this order.
 - **Shape:** 8px corners instead of Nova's big pills, less padding, and a soft shadow round each box. The general idea comes from Edge's settings page.
 - **List on the left:** in a box of its own on Settings and add-ons. A short accent bar marks the open page, and slides to the next one you pick.
 - **Icons on the add-ons page:** the heading has the icon of the open page in front of it, like on Settings. On both pages that icon has a hint of the accent, like the one picked in the list, and sits on a soft tile. The title on the left has three tiles and a plus instead of a third puzzle piece.
+- **The list on the left, in Settings and Add-ons:** with reduced motion on, its rows light up right away. Firefox always fades them.
 - **Light, Dark and Device on the Themes page:** in a box like the others. The picked one is in the accent color, with the corners of a row in the context menu.
 - **Saved Themes and Recommended Themes:** their headings are as big and bold as "Classic themes", and the arrow has the soft tint of the other icons. Open, there's a small gap under them, so the shading on mouseover doesn't touch the first theme.
 - **Search fields:** match the address bar, and change shape with Helium and Chrome mode. On Settings and Add-ons the field is taller (36px), has the same outline and shadow as the boxes, and lines up with the top of the left one.
