@@ -25,7 +25,7 @@ This repo is public. Keep personal details, and names of private sites, out of f
 Leave these in `user.js` as they are:
 
 - `browser.urlbar.delay` 0
-- `ui.prefersReducedMotion` 0
+- `ui.prefersReducedMotion`: the owner switches it often, so leave whichever value is there
 - `dom.events.dataTransfer.imageAsFile.enabled` false (true freezes the page after dragging a picture)
 - `image.decode-immediately.enabled` true
 - `browser.highlightToSearch.featureGate` false

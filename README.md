@@ -32,7 +32,7 @@ The colors in both come from my add-on, [HeliumFox Colors](#heliumfox-colors). I
 - **Firefox 161 or newer** with the Nova interface. `user.js` sets `browser.nova.enabled` so the Nova-only rules always apply.
 - **Windows.** Everything was built and tested on Windows 10. Most of it should work elsewhere, but it isn't tested.
 - **`toolkit.legacyUserProfileCustomizations.stylesheets` set to `true`.** `user.js` handles this.
-- **For the animations:** Windows' "Animation effects" setting on. If you keep that off but want them in Firefox, this `user.js` already takes care of it: it sets `ui.prefersReducedMotion` to `0`. Remove that line to follow Windows, or to use the **Reduce motion** switch in the [Options Menu](#options-menu), which would otherwise be undone at every start.
+- **For the animations:** this `user.js` sets `ui.prefersReducedMotion` to `1`, which turns most of them off. Set it to `0` to have them, whatever Windows' "Animation effects" setting says. Remove the line to follow Windows, or to use the **Reduce motion** switch in the [Options Menu](#options-menu), which would otherwise be undone at every start.
 - **For the scripts only:** [fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig), a small loader. See [Scripts](#scripts). Everything else works without it.
 - **Optional fonts:** [Inter](https://rsms.me/inter/) for add-on badges and the zoom indicator. Without it, Firefox falls back to the default font.
 
