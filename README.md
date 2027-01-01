@@ -321,7 +321,7 @@ Going from one page to another, Firefox can show an empty window for a moment be
 
 - **Only where it's needed:** Firefox already does this for some pages, and the script covers the rest. Links that open in a new tab are left alone, and so are links within the same site on a page with a video.
 - **Nothing is saved:** what you see is a picture of the old page. It stays in memory and is thrown away once the new page has drawn.
-- **Exact on Windows:** Windows itself is asked for a copy of the window, video included, so nothing moves as you leave. Until that's there, or if it fails, the page draws itself again, which can be very slightly off.
+- **Exact on Windows:** Windows itself is asked for a copy of the window, video included, so nothing moves as you leave. If a site answers before that's in, its page waits for it, usually for less than a tenth of a second. If the copy fails, the page draws itself again, which can be very slightly off.
 - **On very heavy pages** a quick click on a link can register slightly later, because the picture is taken as you press. If links feel slow, turn this one off first.
 
 ---

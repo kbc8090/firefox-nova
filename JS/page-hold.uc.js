@@ -15,7 +15,7 @@
 // the window's colour in between.
 //
 // So this takes a picture of the page you're on and puts it BEHIND the page, where the window's
-// colour would show. No load ever waits for it.
+// colour would show. No request ever waits for it.
 //
 // For links, bookmarks and the Back and Forward buttons it's taken as the mouse button goes down,
 // since the load only starts when it comes back up. That leaves time to copy the very pixels on
@@ -24,7 +24,8 @@
 // itself again instead, as the request goes out. That costs nothing, but text and anything that moves
 // can land up to a pixel off, and blur behind see-through bars is missing. So on Windows an exact copy
 // replaces it a moment later: Windows can copy a window by itself, without holding Firefox up (see
-// realPicture). If a site answers before there's a picture at all, you get the flash as before.
+// realPicture). If a site answers before that's in, its answer waits for it, see onResponse. Elsewhere,
+// a site that answers before there's a picture at all gets you the flash as before.
 //
 // Links within the same site never get theirs early. Many of them don't load a new page at all (on
 // YouTube, say), and copying the screen for those would be for nothing. The screen is copied right
@@ -51,6 +52,7 @@
   const LOADING = 30000;     // ms: longest wait for a site to answer, then for its page to draw
   const DRAWN = 100;         // ms: after the new page has drawn, to be sure it's on screen
   const WINDOWS = Services.appinfo.OS === 'WINNT';
+  const MOST_WAIT = 300;     // ms: for an answer to wait until the exact picture is in
   const FRESH = 700;         // ms: a picture this new doesn't need taking again
 
   // The page area has a solid colour of its own, which would hide the picture. Loaded as a user sheet,
@@ -59,7 +61,9 @@
     ':root:root:root #tabbrowser-tabpanels#tabbrowser-tabpanels browser[uc-page-hold] { background: transparent !important; }');
   window.windowUtils.loadSheetUsingURIString(SHEET, window.windowUtils.USER_SHEET);
 
-  // browser → { page: the page it's a picture of, canvas, taken: when, timer,
+  // browser → { page: the page it's a picture of, canvas, taken: when, timer, image: the page as it drew
+  //             itself again, without anything on top of it, videos: where they are, hasVideo: in the
+  //             exact picture, coming: until that's in (or can't be had),
   //             gone: true once that page has been swapped out }
   const pictures = new Map();
   const pinches = new WeakMap(); // page → the part of it on screen, while it's pinch zoomed
@@ -83,6 +87,7 @@
     const p = pictures.get(browser);
     if (!p) return;
     clearTimeout(p.timer);
+    p.image?.close();
     discard(p.canvas);
     browser.removeAttribute('uc-page-hold');
     pictures.delete(browser);
@@ -214,6 +219,7 @@
   }
 
   function askThread(question, give = []) {
+    if (thread.failed) return null;
     return new Promise(resolve => {
       const id = ++thread.last;
       thread.asked.set(id, resolve);
@@ -228,33 +234,32 @@
   };
 
   // → the copy's number (0: it failed), the area it's of, and where the corner's text was while it was taken
-  async function copyWindow(browser) {
+  // wait: the address bar's list has to be off the screen first, and that takes two frames
+  async function copyWindow(browser, wait = 2) {
     if (!thread) startThread();
     const handle = window.docShell.treeOwner.QueryInterface(Ci.nsIInterfaceRequestor).getInterface(Ci.nsIBaseWindow).nativeHandle;
     let label = labelIn(browser);
-    // The address bar's list has to be off the screen first
-    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    for (let i = 0; i < wait; i++) await new Promise(requestAnimationFrame);
     label = around(label, labelIn(browser));
     const area = areaOf(browser), copy = await askThread({ handle, area });
     return { copy, area, label: around(label, labelIn(browser)) };
   }
 
-  // image: the page as it drew itself again, without anything on top of it
-  async function realPicture(browser, page, p, image, copying, videos) {
-    const { canvas } = p, { width, height } = canvas;
+  async function realPicture(browser, page, p, copying) {
+    const { canvas, image } = p, { width, height } = canvas;
     const over = () => p.canvas !== canvas || p.gone || visiblePage(browser) !== page;
-    try {
-      for (let tries = 0; tries < 8; tries++) {
-        const { copy, area, label } = await (tries ? copyWindow(browser) : copying), places = await videos ?? [];
-        if (over() || thread.failed || area.width !== width || area.height !== height) return;
-        const like = await createImageBitmap(image, 0, 0, width, height);
-        const real = await askThread({ copy, like, videos: places, label }, [like]);
-        if (over()) return real?.close();
-        if (real) return canvas.getContext('bitmaprenderer').transferFromImageBitmap(real);
-        await new Promise(resolve => setTimeout(resolve, 30));
+    for (let tries = 0; tries < 8; tries++) {
+      const { copy, area, label } = await (tries ? copyWindow(browser) : copying), videos = await p.videos ?? [];
+      if (over() || thread.failed || area.width !== width || area.height !== height) return;
+      const like = await createImageBitmap(image, 0, 0, width, height);
+      const real = await askThread({ copy, like, videos, label }, [like]);
+      if (over()) return real?.close();
+      if (real) {
+        canvas.getContext('bitmaprenderer').transferFromImageBitmap(real);
+        p.hasVideo = videos.length > 0;
+        return;
       }
-    } finally {
-      image.close();
+      await new Promise(resolve => setTimeout(resolve, 30));
     }
   }
 
@@ -383,6 +388,11 @@
     };
   }
 
+  // Until this is done, there's an exact picture on its way
+  function expect(p, work) {
+    const coming = p.coming = work.catch(() => {}).then(() => { if (p.coming === coming) p.coming = null; });
+  }
+
   // copy: there's time to copy the screen
   async function takePicture(browser, page, { copy = false, again = false } = {}) {
     let p = pictures.get(browser);
@@ -401,7 +411,10 @@
     const videos = !canvas && hasHadVideo(page) ? videosIn(browser) : [];
     const copying = !canvas && WINDOWS ? copyWindow(browser) : null;
     copying?.catch(() => {}); // realPicture finds out
+    const { promise, resolve: arrived } = Promise.withResolvers();
+    if (copying) expect(p, promise);
     if (!canvas) ({ canvas, image } = await drawAgain(browser, page));
+    if (!copying) image?.close(); // only needed for checking copies
     // Too late if the page has already gone
     if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) {
       image?.close();
@@ -412,10 +425,10 @@
     const width = canvas.width / window.devicePixelRatio, height = canvas.height / window.devicePixelRatio;
     canvas.style.cssText = `grid-area: 1 / 1; place-self: start; width: ${width}px; height: ${height}px; margin: 0 -${width}px -${height}px 0; pointer-events: none;`;
     discard(p.canvas);
-    p.canvas = canvas;
+    p.image?.close();
+    Object.assign(p, { canvas, image, videos });
     show(browser, p);
-    if (copying) realPicture(browser, page, p, image, copying, videos).catch(() => {});
-    else image?.close();
+    if (copying) realPicture(browser, page, p, copying).catch(() => {}).finally(arrived);
   }
 
   function show(browser, p) {
@@ -469,17 +482,41 @@
     }, 0);
   }
 
+  // The tab this loads a page in. null: it's something else, or a frame inside the page
+  function browserOf(channel) {
+    const { loadInfo } = channel.QueryInterface(Ci.nsIHttpChannel), context = loadInfo.targetBrowsingContext;
+    return loadInfo.externalContentPolicyType === Ci.nsIContentPolicy.TYPE_DOCUMENT && context === context?.top ? context?.embedderElement : null;
+  }
+
   function onRequest(channel) {
     try {
-      const { loadInfo, URI } = channel.QueryInterface(Ci.nsIHttpChannel);
-      if (loadInfo.externalContentPolicyType !== Ci.nsIContentPolicy.TYPE_DOCUMENT) return;
-      const context = loadInfo.targetBrowsingContext;
-      if (!context || context !== context.top) return; // a frame inside the page
-      const browser = context.embedderElement, page = visiblePage(browser);
+      const browser = browserOf(channel), page = visiblePage(browser);
       if (!page) return;
-      if (!staysOnSite(page, URI)) takePicture(browser, page).catch(() => {});
+      if (!staysOnSite(page, channel.URI)) takePicture(browser, page).catch(() => {});
       else if (!hasHadVideo(page)) takeOnSite(browser, page);
       if (pictures.get(browser)?.page === page) removeIn(browser, LOADING);
+    } catch (e) {}
+  }
+
+  // The site has answered, and the page goes in a moment. If the exact picture isn't in yet, this keeps the
+  // answer back until it is. If it is, and there's a video, it's taken again first: one that's playing would
+  // jump back to where it was then.
+  async function onResponse(channel) {
+    try {
+      const browser = browserOf(channel), p = pictures.get(browser), page = p?.page;
+      if (!p || p.gone || page !== pageOf(browser)) return;
+      if (!p.coming && p.hasVideo) {
+        p.taken = performance.now();
+        expect(p, realPicture(browser, page, p, copyWindow(browser, 0)));
+      }
+      const left = MOST_WAIT - (performance.now() - p.taken);
+      if (!p.coming || left <= 0) return;
+      channel.suspend();
+      try {
+        await Promise.race([p.coming, new Promise(resolve => setTimeout(resolve, left))]);
+      } finally {
+        channel.resume();
+      }
     } catch (e) {}
   }
 
@@ -593,6 +630,8 @@
   window.addEventListener('WillChangeBrowserRemoteness', onSwap);
   window.addEventListener('TabClose', e => remove(e.target.linkedBrowser));
   Services.obs.addObserver(onRequest, 'http-on-modify-request');
+  const ANSWERS = WINDOWS ? ['http-on-examine-response', 'http-on-examine-cached-response', 'http-on-examine-merged-response'] : [];
+  for (const topic of ANSWERS) Services.obs.addObserver(onResponse, topic);
   window.messageManager.addMessageListener('PageHold:Press', ({ target, data }) => takeEarly(target, data).catch(() => {}));
   window.messageManager.addMessageListener('PageHold:Moved', onMoved);
   window.messageManager.addMessageListener('PageHold:Drawn', onDrawn);
@@ -602,6 +641,7 @@
   if (WINDOWS) requestIdleCallback(() => { if (!thread) startThread(); });
   window.addEventListener('unload', () => {
     Services.obs.removeObserver(onRequest, 'http-on-modify-request');
+    for (const topic of ANSWERS) Services.obs.removeObserver(onResponse, topic);
     window.messageManager.removeDelayedFrameScript(PAGE_SCRIPT);
   }, { once: true });
 })();
