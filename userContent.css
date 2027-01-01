@@ -584,6 +584,10 @@
 	moz-page-header {
 		--icon-size: calc(20px * var(--uc-page-zoom, 1)) !important; /* the icon before it, was 16px */
 	}
+	/* Its icon: the same hint of the accent as in the list on the left */
+	img.icon:has(~ #heading) {
+		fill: var(--_soft-accent, currentColor) !important;
+	}
 	.heading > #heading,
 	#search-query-header,
 	h1.header-name {
@@ -853,7 +857,7 @@
 				flex: none !important;
 				width: calc(20px * var(--uc-page-zoom)) !important;
 				height: calc(20px * var(--uc-page-zoom)) !important;
-				background: currentColor !important;
+				background: var(--_soft-accent, currentColor) !important;
 				mask: var(--uc-heading-icon, none) center / contain no-repeat !important;
 			}
 		}
