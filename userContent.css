@@ -909,13 +909,13 @@
 	   menu: 8px outside, 4px on what's picked. (A radio button here is always one of those.) */
 	moz-segmented-control {
 		--segmented-control-border-color: var(--card-border-color) !important;
-		--segmented-control-padding: 2px !important; /* Firefox: 4px. Keeps the box low */
+		--segmented-control-padding: 4px !important; /* the gap around what's picked */
 		--segmented-control-border-radius: var(--uc-page-radius) !important; /* like the boxes under it */
 		background: var(--card-background-color) !important;
 		box-shadow: var(--uc-page-glow, none) !important;
 	}
 	button[role="radio"] > .button-background {
-		min-height: calc(32px * var(--uc-page-zoom)) !important;
+		min-height: calc(28px * var(--uc-page-zoom)) !important;
 		border-color: transparent !important;
 		border-radius: var(--uc-page-radius-small, 4px) !important;
 		font-weight: normal !important;
