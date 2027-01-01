@@ -905,9 +905,8 @@
 	addon-card:not([expanded]) > .addon.card:hover {
 		border-color: color-mix(in srgb, var(--uc-page-accent, var(--color-accent-primary)) 55%, transparent) !important;
 	}
-	/* Themes: Light/Dark/Device, in a box like the others. The picked one has the height and corners of
-	   the picked item in the list on the left, in Firefox's solid accent. (A radio button here is
-	   always one of those.) */
+	/* Themes: Light/Dark/Device, in a box like the others. The corners are those of the context
+	   menu: 8px outside, 4px on what's picked. (A radio button here is always one of those.) */
 	moz-segmented-control {
 		--segmented-control-border-color: var(--card-border-color) !important;
 		--segmented-control-padding: 2px !important; /* Firefox: 4px. Keeps the box low */
@@ -916,9 +915,9 @@
 		box-shadow: var(--uc-page-glow, none) !important;
 	}
 	button[role="radio"] > .button-background {
-		min-height: calc(36px * var(--uc-page-zoom)) !important;
+		min-height: calc(32px * var(--uc-page-zoom)) !important;
 		border-color: transparent !important;
-		border-radius: var(--uc-page-radius, 8px) !important;
+		border-radius: var(--uc-page-radius-small, 4px) !important;
 		font-weight: normal !important;
 	}
 	button[role="radio"]:not([aria-checked="true"]):hover > .button-background {
