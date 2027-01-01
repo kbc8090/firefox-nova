@@ -21,10 +21,10 @@
 // since the load only starts when it comes back up. That leaves time to copy the very pixels on
 // screen, so nothing moves when the picture takes over. For anything else (the address bar, the
 // keyboard) there's no head start, and copying would hold Firefox up. Those ask the page to draw
-// itself again instead, as the request goes out. That costs nothing, but things on moving layers can
-// land up to a pixel off (images are put right, see misdrawnIn), and blur behind see-through bars is
-// missing.
-// If a site answers before the picture is ready, you get the flash as before.
+// itself again instead, as the request goes out. That costs nothing, but text and anything that moves
+// can land up to a pixel off, and blur behind see-through bars is missing. So on Windows an exact copy
+// replaces it a moment later: Windows can copy a window by itself, without holding Firefox up (see
+// realPicture). If a site answers before there's a picture at all, you get the flash as before.
 //
 // Links within the same site never get theirs early. Many of them don't load a new page at all (on
 // YouTube, say), and copying the screen for those would be for nothing. The screen is copied right
@@ -33,20 +33,17 @@
 // With a video on screen it's never taken early, and from a page that has had a video, links within
 // the same site get no picture at all: on YouTube it would sit under the next video while that plays.
 // Windows shows videos on a layer of their own, and if Firefox takes one off it, even briefly, the
-// video changes size and colour. Firefox copying the screen does that. So does adding a normal canvas: it
-// gives those a layer of their own, which moves the page up a few, and it then takes the video for a
-// new one. A canvas that only shows a finished image ("bitmaprenderer") goes in as a plain picture and
-// leaves the layers alone.
-//
-// On Windows, a page with a video gets an exact picture anyway. Windows itself can copy the window
-// without Firefox noticing, so that replaces the redrawn one as soon as it's there. See realPicture.
+// video changes size and colour. Firefox copying the screen does that (Windows doing it doesn't). So
+// does adding a normal canvas: it gives those a layer of their own, which moves the page up a few, and
+// it then takes the video for a new one. A canvas that only shows a finished image ("bitmaprenderer")
+// goes in as a plain picture and leaves the layers alone.
 //
 // Links that open in a new tab are left alone too.
 
 (function () {
   'use strict';
 
-  if (typeof window === 'undefined') return copyWindows(); // in the thread, see realPicture
+  if (typeof window === 'undefined') return copyWindows(); // in the thread, see startThread
 
   const SELF = Components.stack.filename.split(' -> ').pop().replace(/\?.*/, '');
 
@@ -66,11 +63,9 @@
   //             gone: true once that page has been swapped out }
   const pictures = new Map();
   const pinches = new WeakMap(); // page → the part of it on screen, while it's pinch zoomed
-  const real = new WeakSet();    // pictures that are an exact copy of the screen by now
-  const answers = new Map(); // question → what to do with the page's answer about its images
+  const answers = new Map();     // question → what to do with the page's answer about its videos
   let lastId = 0;
   const withVideo = new WeakSet(); // pages that have had a video in them, on screen or not
-  const asked = new WeakMap();     // browser → what to do with the page's answer about that
   const pressed = new WeakMap();   // browser → { page, at: when } of the last press on a link within the same site
 
   const pageOf = browser => browser.browsingContext?.currentWindowGlobal;
@@ -149,148 +144,32 @@
 
   const hasHadVideo = page => withVideo.has(page) || !!page.browsingContext.mediaController?.isPlaying;
 
-  // Is there a video on screen? Only pages that have one get asked, so the others don't have to wait
-  function showsVideo(browser, page) {
-    if (page.browsingContext.mediaController?.isPlaying) return true; // also one in a frame from another site
-    if (!withVideo.has(page)) return false;
-    return new Promise(resolve => {
-      asked.set(browser, resolve);
-      browser.messageManager.sendAsyncMessage('PageHold:Video?');
-    });
-  }
-
-  // Images can come out up to a pixel larger or smaller when the page draws itself again, and what's on
-  // top of them up to a pixel off. It happens inside anything with a transform (YouTube's thumbnails,
-  // say) that isn't on a whole pixel: drawing again moves it to one first. Videos on Windows can be a
-  // pixel larger on screen than they should be. The page works out where all of those are.
-  function misdrawnIn(browser) {
+  // Where the videos on screen are, in the picture. null: the page is too busy to say
+  function videosIn(browser) {
     const id = ++lastId;
     return new Promise(resolve => {
       answers.set(id, resolve);
-      browser.messageManager.sendAsyncMessage('PageHold:Misdrawn?', id);
-      setTimeout(resolve, 1000);
+      setTimeout(resolve, 1000, null);
+      browser.messageManager.sendAsyncMessage('PageHold:Videos?', id);
     }).finally(() => answers.delete(id));
   }
 
-  // The starting point of a drawing is a whole pixel of the page. But drawn a tiny bit larger or smaller,
-  // everything ends up a little further along the further away it is from there. So this finds a size and
-  // a starting point that put the image at the same fraction of a pixel as it is on screen. Then
-  // Firefox rounds it, and what's on top of it, the way it did there.
-  function howToDraw({ from, to, seen, drawn, alone, ...rest }, scale) {
-    let best = null;
-    // → [where to start, in the page's pixels, where the image then begins, how far away that is]
-    const start = (a, b, A, B, first, by) => {
-      const size = Math.round(B) - Math.round(A);
-      let want = A - Math.floor(A);
-      if (Math.abs(want - 0.5) < 0.06) want = want < 0.5 ? 0.44 : 0.56; // not where it could round either way
-      for (let i = 2; i < 520; i++) {
-        const at = Math.floor(first / scale) - i, near = (a - at * scale) * by;
-        const far = (b - at * scale) * by, part = near - Math.floor(near), off = Math.abs(part - want);
-        // With nothing else in there, only the size has to be right
-        if (alone ? Math.abs(part - 0.5) < 0.03 || Math.abs(far - Math.floor(far) - 0.5) < 0.03 : Math.min(off, 1 - off) > 0.04) continue;
-        if (Math.round(far) - Math.round(near) === size) return [at, Math.round(near), i];
-      }
-    };
-    for (const by of [1, 1.001, 0.999, 1.002, 0.998, 1.003, 0.997]) {
-      const x = start(from[0], from[2], to[0], to[2], Math.min(seen[0], drawn[0]), by);
-      const y = x && start(from[1], from[3], to[1], to[3], Math.min(seen[1], drawn[1]), by);
-      if (!y) continue;
-      const cost = x[2] + y[2] + Math.abs(by - 1) * 1e5; // less to draw, and as close to the real size as possible
-      if (best?.cost <= cost) continue;
-      const size = [Math.ceil(seen[2] / scale) - x[0] + 3, Math.ceil(seen[3] / scale) - y[0] + 3];
-      best = { ...rest, cost, seen, drawn, by, area: [x[0], y[0], ...size], left: Math.round(to[0]) - x[1], top: Math.round(to[1]) - y[1] };
-    }
-    // Better only the image than nothing
-    return best ?? (alone ? null : howToDraw({ from, to, seen, drawn, alone: true, ...rest }, scale));
-  }
-
-  // Windows only shows videos in even sizes: Firefox adds a pixel to the odd ones. Like Windows, this takes
-  // the video in its own size and scales it once, so it stays sharp
-  function howToDrawVideo({ from, to, own, ...rest }, scale) {
-    const [l, t, r, b] = from.map(Math.round), [L, T] = to.map(Math.round);
-    const w = r - l, h = b - t, W = w + (WINDOWS ? w % 2 : 0), H = h + (WINDOWS ? h % 2 : 0);
-    // And it scales from the corner of each pixel, not its middle: the video ends up a bit to the right and down
-    const moved = (size, shown) => (WINDOWS ? (size / shown - 1) / 2 / size : 0);
-    const right = moved(own[0], W), down = moved(own[1], H);
-    if (W === w && H === h && L === l && T === t && Math.abs(right * W) < 0.03 && Math.abs(down * H) < 0.03) return null;
-    const by = own[0] > w ? Math.min(own[0] / w, 2) : 2;
-    // Starting where the video lands on a whole pixel, or it gets blurry
-    const start = first => {
-      const off = at => { const v = (first - at * scale) * by; return Math.abs(v - Math.round(v)); };
-      const near = Math.floor(first / scale) - 2;
-      return Array.from({ length: 40 }, (_, i) => near - i).reduce((a, b) => (off(b) < off(a) - 0.02 ? b : a));
-    };
-    const x = start(l), y = start(t);
-    return {
-      ...rest, by, area: [x, y, Math.ceil(r / scale) - x + 2, Math.ceil(b / scale) - y + 2],
-      part: [(l - x * scale - right * w) * by, (t - y * scale - down * h) * by, w * by, h * by, L, T, W, H],
-    };
-  }
-
-  // Puts all of that in the picture
-  function mend(image, { width, height }, mends) {
-    const canvas = new OffscreenCanvas(width, height), ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(image, 0, 0);
-    for (const { seen: [L, T, R, B], drawn: [l, t, r, b], left, top, part, image: drawing, frame, others } of mends) {
-      ctx.save();
-      ctx.beginPath();
-      if (frame) {
-        // What cuts it off is right already, so its edge and round corners stay
-        const [x, y, x2, y2] = [L + (l <= L), T + (t <= T), R - (r >= R), B - (b >= B)];
-        ctx.roundRect(x, y, x2 - x, y2 - y, frame.map(v => Math.max(0, v - 1)));
-      } else {
-        // Where the image was too large, what's next to it moves up
-        if (b > B) ctx.drawImage(image, l, b, r - l, b - B, l, B, r - l, b - B);
-        if (t < T) ctx.drawImage(image, l, t - (T - t), r - l, T - t, l, t, r - l, T - t);
-        if (r > R) ctx.drawImage(image, r, t, r - R, b - t, R, t, r - R, b - t);
-        if (l < L) ctx.drawImage(image, l - (L - l), t, L - l, b - t, l, t, L - l, b - t);
-        ctx.rect(L - 1, T - 1, R - L + 2, B - T + 2); // a pixel more, for soft edges
-      }
-      ctx.clip();
-      if (part) ctx.drawImage(drawing, ...part);
-      else ctx.drawImage(drawing, left, top);
-      ctx.restore();
-      drawing.close();
-      // Tags and labels on top of it that aren't in a layer
-      for (const [x, y, w, h, X, Y] of others) ctx.drawImage(image, x, y, w, h, X, Y, w, h);
-    }
-    return canvas.transferToImageBitmap();
+  // Is there a video on screen? Only pages that have one get asked, so the others don't have to wait
+  async function showsVideo(browser, page) {
+    if (page.browsingContext.mediaController?.isPlaying) return true; // also one in a frame from another site
+    return withVideo.has(page) && (await videosIn(browser))?.length !== 0;
   }
 
   // The page, drawn again by its own process
   async function drawAgain(browser, page) {
     const pinch = pinches.get(page), scale = scaleOf(browser);
-    const drawn = pinch
+    const image = await (pinch
       ? page.drawSnapshot(new DOMRect(pinch.x, pinch.y, pinch.width, pinch.height), scale * pinch.scale, 'transparent', { drawView: true })
-      : page.drawSnapshot(null, scale, 'transparent');
-    const misdrawn = pinch ? null : misdrawnIn(browser);
-    const image = await drawn;
+      : page.drawSnapshot(null, scale, 'transparent'));
     // Pictures of Firefox's own pages come back bigger, with empty space to the right and below
-    const area = areaOf(browser), canvas = newCanvas(area), shown = canvas.getContext('bitmaprenderer');
-    shown.transferFromImageBitmap(await createImageBitmap(image, 0, 0, area.width, area.height));
-    // The picture is ready to use now. Its images are put right behind the page, so nothing waits for that
-    const plain = WINDOWS && hasHadVideo(page) ? createImageBitmap(image, 0, 0, area.width, area.height) : null;
-    mendImages(browser, page, scale, image, misdrawn)
-      .then(mended => { if (mended && page.isCurrentGlobal && !real.has(canvas)) shown.transferFromImageBitmap(mended); })
-      .catch(() => {}) // the page has gone
-      .finally(() => image.close());
-    return { canvas, plain, videos: Promise.resolve(misdrawn).then(found => found?.videos ?? []) };
-  }
-
-  async function mendImages(browser, page, scale, image, asked) {
-    const misdrawn = await asked;
-    if (!misdrawn) return null;
-    const { videos, images } = misdrawn;
-    const mends = [...videos.map(one => howToDrawVideo(one, scale)), ...images.map(one => howToDraw(one, scale))].filter(Boolean);
-    if (!mends.length) return null;
-    const parts = Promise.all(mends.map(async one => {
-      one.image = await page.drawSnapshot(new DOMRect(...one.area), scale * one.by, 'transparent', { drawView: true });
-    }));
-    const after = misdrawnIn(browser);
-    await parts;
-    // If anything has moved in the meantime, the images would end up in the wrong place
-    if (JSON.stringify(await after) !== JSON.stringify(misdrawn)) return null;
-    return mend(image, areaOf(browser), mends);
+    const area = areaOf(browser), canvas = newCanvas(area);
+    canvas.getContext('bitmaprenderer').transferFromImageBitmap(await createImageBitmap(image, 0, 0, area.width, area.height));
+    return { canvas, image };
   }
 
   // The link's address in the corner, if it's showing: where it is in the picture
@@ -320,20 +199,19 @@
   // that came out blank, or still has the address bar's list on it, is no use.
   let thread = null;
   function startThread() {
-    thread = { worker: new ChromeWorker(SELF), asked: new Map(), last: 0 };
+    thread = { worker: new ChromeWorker(SELF), asked: new Map(), last: 0, failed: false };
     thread.worker.onmessage = ({ data: { id, copy } }) => {
-      thread.asked.get(id)?.(copy);
+      thread.asked.get(id)(copy);
       thread.asked.delete(id);
     };
-    thread.worker.onerror = e => { // no pictures like this then
+    thread.worker.onerror = e => { // it can't be done here, so the pictures stay as they are
       e.preventDefault();
+      thread.failed = true;
       for (const answer of thread.asked.values()) answer(null);
-      thread.asked = { set: (id, answer) => answer(null) };
     };
   }
 
   function askThread(question, give) {
-    if (!thread) startThread();
     return new Promise(resolve => {
       const id = ++thread.last;
       thread.asked.set(id, resolve);
@@ -347,30 +225,36 @@
     return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
   };
 
-  // plain: the page as it drew itself again, without anything on top of it
-  async function realPicture(browser, page, p, { canvas, plain, videos }) {
-    const gone = () => p.canvas !== canvas || p.gone || visiblePage(browser) !== page;
+  // image: the page as it drew itself again, without anything on top of it
+  async function realPicture(browser, page, p, image) {
+    const { canvas } = p, { width, height } = canvas;
+    const over = () => p.canvas !== canvas || p.gone || visiblePage(browser) !== page;
     const handle = window.docShell.treeOwner.QueryInterface(Ci.nsIInterfaceRequestor).getInterface(Ci.nsIBaseWindow).nativeHandle;
+    const videos = hasHadVideo(page) ? videosIn(browser) : [];
     let label = null;
-    for (let tries = 0; tries < 8; tries++) {
-      // The address bar's list has to be off the screen first
-      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-      if (gone()) break;
-      label = around(label, labelIn(browser));
-      const like = await createImageBitmap(await plain);
-      const copy = await askThread({ handle, area: areaOf(browser), like, videos: await videos, label }, [like]);
-      if (gone()) { copy?.close(); break; }
-      const now = around(label, labelIn(browser));
-      if (copy && JSON.stringify(now) === JSON.stringify(label)) {
-        canvas.getContext('bitmaprenderer').transferFromImageBitmap(copy);
-        real.add(canvas);
-        break;
+    try {
+      if (!thread) startThread();
+      for (let tries = 0; tries < 8 && !thread.failed; tries++) {
+        // The address bar's list has to be off the screen first
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+        const like = await createImageBitmap(image, 0, 0, width, height), places = await videos ?? [];
+        const area = areaOf(browser), same = area.width === width && area.height === height;
+        if (!same || over()) return like.close();
+        label = around(label, labelIn(browser));
+        const copy = await askThread({ handle, area, like, videos: places, label }, [like]);
+        const now = around(label, labelIn(browser));
+        if (over()) return copy?.close();
+        if (copy && JSON.stringify(now) === JSON.stringify(label)) {
+          canvas.getContext('bitmaprenderer').transferFromImageBitmap(copy);
+          return;
+        }
+        copy?.close();
+        label = now; // it got wider in the meantime
+        await new Promise(resolve => setTimeout(resolve, 30));
       }
-      copy?.close();
-      label = now; // it got wider in the meantime
-      await new Promise(resolve => setTimeout(resolve, 30));
+    } finally {
+      image.close();
     }
-    (await plain).close();
   }
 
   // Runs in the thread
@@ -432,7 +316,7 @@
     function looksLike(a, b, width, height, videos) {
       const SIZE = 32, across = Math.ceil(width / SIZE), total = across * Math.ceil(height / SIZE);
       const red = new Int32Array(total), green = new Int32Array(total), blue = new Int32Array(total);
-      const inVideo = (x, y) => videos.some(({ seen: [l, t, r, b] }) => x >= l && x < r && y >= t && y < b);
+      const inVideo = (x, y) => videos.some(([l, t, r, b]) => x >= l && x < r && y >= t && y < b);
       const one = { a: new Map(), b: new Map() }, count = (map, v) => map.set(v, (map.get(v) ?? 0) + 1);
       let inside = 0, outside = 0;
       for (let y = 0; y < height; y += 2) {
@@ -495,15 +379,17 @@
       browser.messageManager.sendAsyncMessage('PageHold:Watch', true);
     }
     p.taken = performance.now();
-    let canvas = null;
+    let canvas = null, image = null;
     if (copy) try { canvas = copyScreen(browser); } catch (e) {}
     p.copied = !!canvas;
     const label = canvas && labelIn(browser);
     if (label) eraseLabel(browser, page, canvas, label).catch(() => {});
-    const redrawn = canvas ? null : await drawAgain(browser, page);
-    canvas ??= redrawn.canvas;
+    if (!canvas) ({ canvas, image } = await drawAgain(browser, page));
     // Too late if the page has already gone
-    if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) { redrawn?.plain?.then(image => image.close()); return discard(canvas); }
+    if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) {
+      image?.close();
+      return discard(canvas);
+    }
     // The size is fixed, and the margins cancel it out, so the picture neither stretches nor pushes
     // anything if the page area changes size
     const width = canvas.width / window.devicePixelRatio, height = canvas.height / window.devicePixelRatio;
@@ -511,7 +397,8 @@
     discard(p.canvas);
     p.canvas = canvas;
     show(browser, p);
-    if (redrawn?.plain) realPicture(browser, page, p, redrawn).catch(() => {});
+    if (image && WINDOWS) realPicture(browser, page, p, image).catch(() => {});
+    else image?.close();
   }
 
   function show(browser, p) {
@@ -622,168 +509,22 @@
       videos.push(Cu.getWeakReference(video));
       sendAsyncMessage('PageHold:HasVideo');
     }, true);
-    addMessageListener('PageHold:Video?', () => {
-      const { innerWidth, innerHeight } = content;
-      sendAsyncMessage('PageHold:Video', videos.some(ref => {
+    addMessageListener('PageHold:Videos?', ({ data: id }) => {
+      const { x, y, scale } = view() ?? { x: 0, y: 0, scale: 1 }, { devicePixelRatio: dpr, innerWidth, innerHeight } = content;
+      const found = [];
+      for (const ref of videos) {
         const video = ref.get();
-        if (!video?.isConnected || video.readyState < 2) return false; // nothing to show yet
-        const r = video.getBoundingClientRect(), framed = video.ownerDocument !== content.document;
-        return r.width > 0 && r.height > 0 && (framed || (r.right > 0 && r.bottom > 0 && r.x < innerWidth && r.y < innerHeight));
-      }));
-    });
-
-    // Drawing the page again rounds the position of anything with a transform to whole pixels first, and
-    // places its images from there. On screen, every edge is rounded from where it really is in the page,
-    // and how far the page is scrolled is rounded separately.
-    addMessageListener('PageHold:Misdrawn?', ({ data: id }) => {
-      const { document: doc, innerWidth, innerHeight } = content, images = [], known = new Map();
-      const units = Math.round(60 / content.devicePixelRatio);
-      const px = v => Math.round(v * 60) / units; // in screen pixels, exactly as Firefox stores it
-      const inside = (a, b) => a.map((v, i) => i < 2 ? Math.max(v, b[i]) : Math.min(v, b[i]));
-      const edges = r => [r.left, r.top, r.right, r.bottom].map(px);
-      const shift = (box, { x, y }) => box.map((v, i) => v + (i % 2 ? y : x));
-
-      const extra = v => px(v) - Math.round(px(v)); // what rounding a scroll distance leaves out
-
-      // How far off everything in this element is when it's drawn again (x, y), what cuts it off on
-      // screen and when drawn again, the last thing around it with a transform, and what rounding the
-      // scroll distance adds (scrolled)
-      const about = el => {
-        if (!el?.localName) {
-          return { x: 0, y: 0, left: 0, top: 0, scrolled: { x: extra(content.scrollX), y: extra(content.scrollY) } };
+        if (!video?.isConnected || !video.ownerDocument.defaultView || video.readyState < 2) continue; // nothing to show yet
+        let { left, top, width, height } = video.getBoundingClientRect();
+        for (let frame = video; (frame = frame.ownerDocument.defaultView.frameElement);) { // the frames it's in
+          const r = frame.getBoundingClientRect();
+          left += r.left + frame.clientLeft;
+          top += r.top + frame.clientTop;
         }
-        if (known.has(el)) return known.get(el);
-        const a = { ...about(el.flattenedTreeParentNode) }, style = content.getComputedStyle(el);
-        const { transform, translate, scale, rotate, perspective, willChange } = style;
-        if (scale !== 'none' || rotate !== 'none' || perspective !== 'none' || translate !== 'none') a.odd = true;
-        else if (transform !== 'none' || /transform|translate|scale|rotate|perspective/.test(willChange)) {
-          const m = new content.DOMMatrixReadOnly(transform === 'none' ? '' : transform);
-          if (!m.is2D || m.a !== 1 || m.d !== 1 || m.b || m.c) a.odd = true;
-          else {
-            const [left, top] = edges(el.getBoundingClientRect());
-            const x = left - m.e * 60 / units - a.left, y = top - m.f * 60 / units - a.top;
-            Object.assign(a, { x: a.x + Math.round(x) - x, y: a.y + Math.round(y) - y, left, top, layer: el });
-          }
-        }
-        if (style.position === 'fixed') a.scrolled = { x: 0, y: 0 };
-        if (style.overflowX !== 'visible' && el !== doc.documentElement && el !== doc.body) {
-          const box = edges(el.getBoundingClientRect()), seen = shift(box, a.scrolled), drawn = shift(box, a);
-          // Whatever cuts it off closest, and whether drawing again puts that in the right place
-          a.frame = { exact: drawn.every((v, i) => Math.abs(v - seen[i]) < 0.02), layer: a.layer, el, style };
-          a.seen = a.seen ? inside(a.seen, seen) : seen;
-          a.drawn = a.drawn ? inside(a.drawn, drawn) : drawn;
-          a.scrolled = { x: a.scrolled.x + extra(el.scrollLeft), y: a.scrolled.y + extra(el.scrollTop) };
-        }
-        known.set(el, a);
-        return a;
-      };
-      // Something that stays put while the page scrolls, like YouTube's header, can be on top of it
-      const covered = (img, r) => [0.02, 0.98].some(h => [0.02, 0.98].some(v => {
-        let el = doc.elementFromPoint(r.left + r.width * h, r.top + r.height * v);
-        for (; el?.localName && !el.contains(img); el = el.flattenedTreeParentNode) {
-          if (/fixed|sticky/.test(content.getComputedStyle(el).position)) return true;
-        }
-        return false;
-      }));
-
-      // Where the whole image or video is: it can be larger or smaller than its box
-      const wholeOf = (el, r, natural) => {
-        const { objectFit, objectPosition } = content.getComputedStyle(el);
-        let { left, top, width, height } = r;
-        if (!natural.width || !natural.height) return null;
-        if (objectFit !== 'fill') {
-          const at = objectPosition.split(' ').map(v => v.endsWith('%') ? parseFloat(v) / 100 : NaN);
-          if (!/^(cover|contain)$/.test(objectFit) || at.some(isNaN)) return null;
-          const by = Math[objectFit === 'cover' ? 'max' : 'min'](width / natural.width, height / natural.height);
-          left += (width - natural.width * by) * at[0];
-          top += (height - natural.height * by) * at[1];
-          width = natural.width * by;
-          height = natural.height * by;
-        }
-        return [left, top, left + width, top + height].map(px);
-      };
-      const view = [0, 0, innerWidth, innerHeight].map(px);
-      const look = (el, natural) => {
-        const r = el.getBoundingClientRect();
-        if (r.width < 8 || r.height < 8 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) return null;
-        const a = about(el), whole = !a.odd && wholeOf(el, r, natural);
-        if (!whole) return null;
-        const box = inside(edges(r), whole);
-        const seen = inside(inside(shift(box, a.scrolled), a.seen ?? view), view).map(Math.round);
-        if (seen[2] <= seen[0] || seen[3] <= seen[1]) return null;
-        const drawn = inside(inside(shift(box, a), a.drawn ?? view), view).map(Math.round);
-        return { r, a, seen, drawn, from: shift(whole, a), to: shift(whole, a.scrolled) };
-      };
-
-      // What's on top of an image but not in a layer, so it isn't off: [where it is when drawn again, and on screen]
-      const othersOn = (img, r) => {
-        let card = img;
-        for (let up = img; (up = up.flattenedTreeParentNode)?.localName; card = up) {
-          const box = up.getBoundingClientRect();
-          if (box.width > r.width + 6 || box.height > r.height + 6) break;
-        }
-        const others = [];
-        for (const el of [...card.querySelectorAll('*')].slice(0, 80)) {
-          if (el === img || el.contains(img)) continue;
-          const box = el.getBoundingClientRect(), style = content.getComputedStyle(el);
-          if (!box.width || !box.height || box.width * box.height > r.width * r.height * 0.6) continue;
-          const paints = style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none' || el.localName === 'svg'
-            || [...el.childNodes].some(node => node.nodeType === 3 && node.data.trim());
-          if (!paints || style.visibility !== 'visible' || style.opacity === '0') continue;
-          const a = about(el);
-          if (a.odd || a.layer) continue;
-          const [x, y, x2, y2] = shift(edges(box), a).map(Math.round), [X, Y] = shift(edges(box), a.scrolled).map(Math.round);
-          others.push([x, y, x2 - x, y2 - y, X, Y]);
-        }
-        return others;
-      };
-
-      // The controls, texts and so on that show on top of a video. Only the video itself is larger
-      const controlsOn = (video, r) => {
-        let player = video;
-        for (let up = video; (up = up.flattenedTreeParentNode)?.localName; player = up) {
-          const box = up.getBoundingClientRect();
-          if (box.width > r.width + 6 || box.height > r.height + 6) break;
-        }
-        const controls = [];
-        for (const el of player.querySelectorAll('*')) {
-          if (controls.length === 60) break;
-          const icon = el.localName === 'svg';
-          if (!icon && ![...el.childNodes].some(node => node.nodeType === 3 && node.data.trim())) continue;
-          const box = el.getBoundingClientRect();
-          if (!box.width || !box.height || box.height > 150) continue;
-          if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-          const [x, y, x2, y2] = edges(box).map(Math.round);
-          controls.push([x, y, x2 - x, y2 - y, x, y]);
-        }
-        return controls;
-      };
-
-      const roundings = frame => frame?.exact
-        ? ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(c => px(parseFloat(frame.style['border' + c + 'Radius']) || 0))
-        : null;
-
-      const shown = [];
-      try {
-        for (const ref of videos) {
-          const video = ref.get();
-          if (!video?.isConnected || video.ownerDocument !== doc || video.readyState < 2) continue;
-          const v = look(video, { width: video.videoWidth, height: video.videoHeight });
-          if (v) shown.push({ own: [video.videoWidth, video.videoHeight], from: v.from, to: v.to, seen: v.seen, drawn: v.drawn, frame: roundings(v.a.frame), others: controlsOn(video, v.r) });
-        }
-        for (const img of doc.images) {
-          const v = look(img, { width: img.naturalWidth, height: img.naturalHeight });
-          if (!v?.a.layer || v.from.every((n, i) => Math.abs(n - v.to[i]) < 0.02) || covered(img, v.r)) continue;
-          const { a, from, to, seen, drawn } = v, { frame } = a;
-          images.push({
-            from, to, seen, drawn, alone: a.layer === img,
-            frame: frame?.layer !== a.layer ? roundings(frame) : null,
-            others: othersOn(img, v.r),
-          });
-          if (images.length === 40) break; // plenty
-        }
-      } catch (e) {}
-      sendAsyncMessage('PageHold:Misdrawn', { id, found: { images, videos: shown } });
+        const box = [left - x, top - y, left - x + width, top - y + height].map(v => v * scale * dpr);
+        if (width && height && box[2] > 0 && box[3] > 0 && box[0] < innerWidth * dpr && box[1] < innerHeight * dpr) found.push(box);
+      }
+      sendAsyncMessage('PageHold:Videos', { id, found });
     });
 
     let drawn = null; // the last page that said it has drawn
@@ -813,7 +554,6 @@
   function onHasVideo({ target: browser }) {
     const page = pageOf(browser);
     if (page) withVideo.add(page);
-    if (WINDOWS && !thread) startThread();
   }
 
   // A new page has drawn, so the picture of the one before it is done
@@ -839,9 +579,9 @@
   window.messageManager.addMessageListener('PageHold:Moved', onMoved);
   window.messageManager.addMessageListener('PageHold:Drawn', onDrawn);
   window.messageManager.addMessageListener('PageHold:HasVideo', onHasVideo);
-  window.messageManager.addMessageListener('PageHold:Misdrawn', ({ data }) => answers.get(data.id)?.(data.found));
-  window.messageManager.addMessageListener('PageHold:Video', ({ target, data }) => asked.get(target)?.(data));
+  window.messageManager.addMessageListener('PageHold:Videos', ({ data }) => answers.get(data.id)?.(data.found));
   window.messageManager.loadFrameScript(PAGE_SCRIPT, true);
+  if (WINDOWS) requestIdleCallback(() => { if (!thread) startThread(); });
   window.addEventListener('unload', () => {
     Services.obs.removeObserver(onRequest, 'http-on-modify-request');
     window.messageManager.removeDelayedFrameScript(PAGE_SCRIPT);
