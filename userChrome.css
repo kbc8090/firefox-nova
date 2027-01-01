@@ -2971,10 +2971,7 @@ toolbarbutton[part="scrollbutton-down"] {
 			fill-opacity: 1 !important;
 		}
 		treechildren::-moz-tree-twisty {
-			fill: color-mix(in srgb, var(--_text) 65%, transparent) !important;
-		}
-		treechildren::-moz-tree-twisty(hover) {
-			fill: var(--_text) !important;
+			fill: var(--_soft-accent) !important; /* like the selected folder's icon */
 		}
 		treechildren::-moz-tree-separator {
 			/* Solid: the line is drawn in two pieces that overlap, which shows when see-through */

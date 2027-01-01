@@ -499,7 +499,7 @@ The window with your bookmarks, history and downloads (Ctrl+Shift+O). Its colors
 | ![The Library window in Helium mode, in dark blue](screenshots/library-helium.png) | ![The Library window in Chrome mode, in teal](screenshots/library-chrome.png) |
 
 - **Search field:** matches the address bar in every mode: same height, corners, font, hover fade and focus ring.
-- **List on the left:** like the one in Settings, with a short accent bar beside the folder you're in.
+- **List on the left:** like the one in Settings, with a short accent bar beside the folder you're in, and its icon and all the arrows in a soft accent color.
 - **Boxes:** the left side, the bookmark list and its details sit in matching rounded boxes with a soft shadow. Drag the gap between the two sides to resize them.
 - **Rows:** compact, with faint stripes, and the icons line up under the column's name.
 - **Details:** the fields match the address bar too.
