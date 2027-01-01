@@ -905,6 +905,31 @@
 	addon-card:not([expanded]) > .addon.card:hover {
 		border-color: color-mix(in srgb, var(--uc-page-accent, var(--color-accent-primary)) 55%, transparent) !important;
 	}
+	/* Themes: Light/Dark/Device, in a box like the others. The picked one has the height and corners of
+	   the picked item in the list on the left, with the accent's tint instead of Firefox's solid
+	   accent, which was the loudest thing on the page. (A radio button here is always one of those.) */
+	moz-segmented-control {
+		--segmented-control-border-color: var(--card-border-color) !important;
+		background: var(--card-background-color) !important;
+		box-shadow: var(--uc-page-glow, none) !important;
+	}
+	button[role="radio"] > .button-background {
+		min-height: calc(36px * var(--uc-page-zoom)) !important;
+		border-color: transparent !important;
+		border-radius: var(--uc-page-radius, 8px) !important;
+		background: transparent !important;
+		color: var(--uc-page-text, var(--text-color)) !important;
+		font-weight: normal !important;
+	}
+	button[role="radio"]:hover > .button-background {
+		background: color-mix(in srgb, var(--uc-page-text, currentColor) 8%, transparent) !important;
+	}
+	button[role="radio"][aria-checked="true"] > .button-background {
+		background: color-mix(in srgb, var(--uc-page-accent, var(--color-accent-primary)) 24%, transparent) !important;
+		> img {
+			fill: var(--_soft-accent, currentColor) !important;
+		}
+	}
 	/* Themes: some room under the Light/Dark/Device bar, so the themes scroll
 	   out of sight before they reach it */
 	addon-page-header[type="theme"][current-view="list"] > .sticky-container {
