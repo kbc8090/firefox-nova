@@ -33,15 +33,22 @@
 // With a video on screen it's never taken early, and from a page that has had a video, links within
 // the same site get no picture at all: on YouTube it would sit under the next video while that plays.
 // Windows shows videos on a layer of their own, and if Firefox takes one off it, even briefly, the
-// video changes size and colour. Copying the screen does that. So does adding a normal canvas: Firefox
-// gives those layers of their own, which moves the page up a few, and it then takes the video for a
+// video changes size and colour. Firefox copying the screen does that. So does adding a normal canvas: it
+// gives those a layer of their own, which moves the page up a few, and it then takes the video for a
 // new one. A canvas that only shows a finished image ("bitmaprenderer") goes in as a plain picture and
 // leaves the layers alone.
+//
+// On Windows, a page with a video gets an exact picture anyway. Windows itself can copy the window
+// without Firefox noticing, so that replaces the redrawn one as soon as it's there. See realPicture.
 //
 // Links that open in a new tab are left alone too.
 
 (function () {
   'use strict';
+
+  if (typeof window === 'undefined') return copyWindows(); // in the thread, see realPicture
+
+  const SELF = Components.stack.filename.split(' -> ').pop().replace(/\?.*/, '');
 
   const AFTER_PRESS = 3000;  // ms: a press on a link that never led to a load
   const LOADING = 30000;     // ms: longest wait for a site to answer, then for its page to draw
@@ -59,6 +66,7 @@
   //             gone: true once that page has been swapped out }
   const pictures = new Map();
   const pinches = new WeakMap(); // page → the part of it on screen, while it's pinch zoomed
+  const real = new WeakSet();    // pictures that are an exact copy of the screen by now
   const answers = new Map(); // question → what to do with the page's answer about its images
   let lastId = 0;
   const withVideo = new WeakSet(); // pages that have had a video in them, on screen or not
@@ -261,11 +269,12 @@
     const area = areaOf(browser), canvas = newCanvas(area), shown = canvas.getContext('bitmaprenderer');
     shown.transferFromImageBitmap(await createImageBitmap(image, 0, 0, area.width, area.height));
     // The picture is ready to use now. Its images are put right behind the page, so nothing waits for that
+    const plain = WINDOWS && hasHadVideo(page) ? createImageBitmap(image, 0, 0, area.width, area.height) : null;
     mendImages(browser, page, scale, image, misdrawn)
-      .then(mended => { if (mended && page.isCurrentGlobal) shown.transferFromImageBitmap(mended); })
+      .then(mended => { if (mended && page.isCurrentGlobal && !real.has(canvas)) shown.transferFromImageBitmap(mended); })
       .catch(() => {}) // the page has gone
       .finally(() => image.close());
-    return canvas;
+    return { canvas, plain, videos: Promise.resolve(misdrawn).then(found => found?.videos ?? []) };
   }
 
   async function mendImages(browser, page, scale, image, asked) {
@@ -305,6 +314,170 @@
     image.close();
   }
 
+  // ── The real picture ────────────────────────────────────────────────────
+  // Windows can copy a window as it's showing it, video and all, without Firefox doing anything for it.
+  // That takes a moment, so a thread of its own does it, and then makes sure it looks like the page: one
+  // that came out blank, or still has the address bar's list on it, is no use.
+  let thread = null;
+  function startThread() {
+    thread = { worker: new ChromeWorker(SELF), asked: new Map(), last: 0 };
+    thread.worker.onmessage = ({ data: { id, copy } }) => {
+      thread.asked.get(id)?.(copy);
+      thread.asked.delete(id);
+    };
+    thread.worker.onerror = e => { // no pictures like this then
+      e.preventDefault();
+      for (const answer of thread.asked.values()) answer(null);
+      thread.asked = { set: (id, answer) => answer(null) };
+    };
+  }
+
+  function askThread(question, give) {
+    if (!thread) startThread();
+    return new Promise(resolve => {
+      const id = ++thread.last;
+      thread.asked.set(id, resolve);
+      thread.worker.postMessage({ id, ...question }, give);
+    });
+  }
+
+  const around = (a, b) => {
+    if (!a || !b) return a ?? b;
+    const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+    return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
+  };
+
+  // plain: the page as it drew itself again, without anything on top of it
+  async function realPicture(browser, page, p, { canvas, plain, videos }) {
+    const gone = () => p.canvas !== canvas || p.gone || visiblePage(browser) !== page;
+    const handle = window.docShell.treeOwner.QueryInterface(Ci.nsIInterfaceRequestor).getInterface(Ci.nsIBaseWindow).nativeHandle;
+    let label = null;
+    for (let tries = 0; tries < 8; tries++) {
+      // The address bar's list has to be off the screen first
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      if (gone()) break;
+      label = around(label, labelIn(browser));
+      const like = await createImageBitmap(await plain);
+      const copy = await askThread({ handle, area: areaOf(browser), like, videos: await videos, label }, [like]);
+      if (gone()) { copy?.close(); break; }
+      const now = around(label, labelIn(browser));
+      if (copy && JSON.stringify(now) === JSON.stringify(label)) {
+        canvas.getContext('bitmaprenderer').transferFromImageBitmap(copy);
+        real.add(canvas);
+        break;
+      }
+      copy?.close();
+      label = now; // it got wider in the meantime
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    (await plain).close();
+  }
+
+  // Runs in the thread
+  function copyWindows() {
+    const { voidptr_t: PTR, int32_t: INT, uint32_t: UINT, size_t: SIZE, void_t: NOTHING } = ctypes;
+    const use = (file, list) => {
+      const lib = ctypes.open(file);
+      return Object.fromEntries(Object.entries(list).map(([name, types]) => [name, lib.declare(name, ctypes.winapi_abi, ...types)]));
+    };
+    const { GetDC, ReleaseDC, GetClientRect, PrintWindow } = use('user32.dll', {
+      GetDC: [PTR, PTR], ReleaseDC: [INT, PTR, PTR], GetClientRect: [INT, PTR, PTR], PrintWindow: [INT, PTR, PTR, UINT],
+    });
+    const { CreateCompatibleDC, DeleteDC, SelectObject, DeleteObject, CreateDIBSection, BitBlt, GdiFlush } = use('gdi32.dll', {
+      CreateCompatibleDC: [PTR, PTR], DeleteDC: [INT, PTR], SelectObject: [PTR, PTR, PTR], DeleteObject: [INT, PTR],
+      CreateDIBSection: [PTR, PTR, PTR, UINT, PTR.ptr, PTR, UINT], BitBlt: [INT, PTR, INT, INT, INT, INT, PTR, INT, INT, UINT], GdiFlush: [INT],
+    });
+    const { RtlMoveMemory } = use('kernel32.dll', { RtlMoveMemory: [NOTHING, PTR, PTR, SIZE] });
+    const { DwmFlush } = use('dwmapi.dll', { DwmFlush: [INT] });
+    const SRCCOPY = 0x00CC0020, CLIENT_ONLY = 1, FULL_CONTENT = 2; // the last one is what includes videos
+
+    // An image in memory to draw on, with the colours in the order a canvas has them
+    function newImage(dc, width, height) {
+      const head = new DataView(new ArrayBuffer(108)); // a BITMAPV4HEADER
+      head.setUint32(0, 108, true);
+      head.setInt32(4, width, true);
+      head.setInt32(8, -height, true); // from top to bottom
+      head.setUint16(12, 1, true);
+      head.setUint16(14, 32, true);
+      head.setUint32(16, 3, true); // in the order of these four:
+      [0xff, 0xff00, 0xff0000, 0xff000000].forEach((mask, i) => head.setUint32(40 + i * 4, mask, true));
+      const bits = PTR(0), bitmap = CreateDIBSection(dc, new Uint8Array(head.buffer), 0, bits.address(), null, 0);
+      if (bitmap.isNull()) throw new Error('no memory');
+      const own = CreateCompatibleDC(dc), old = SelectObject(own, bitmap);
+      return { dc: own, bits, free() { SelectObject(own, old); DeleteObject(bitmap); DeleteDC(own); } };
+    }
+
+    function copyWindow(handle, { x, y, width, height }) {
+      const hwnd = PTR(ctypes.UInt64(handle)), rect = new Int32Array(4);
+      if (!GetClientRect(hwnd, rect) || rect[2] < x + width || rect[3] < y + height) return null;
+      const screen = GetDC(null), images = [];
+      try {
+        const all = newImage(screen, rect[2], rect[3]);
+        images.push(all);
+        const part = newImage(screen, width, height);
+        images.push(part);
+        DwmFlush(); // what Firefox drew last is on screen after this
+        if (!PrintWindow(hwnd, all.dc, CLIENT_ONLY | FULL_CONTENT)) return null;
+        BitBlt(part.dc, 0, 0, width, height, all.dc, x, y, SRCCOPY);
+        GdiFlush();
+        const pixels = new Uint8ClampedArray(width * height * 4);
+        RtlMoveMemory(pixels, part.bits, pixels.length);
+        return pixels;
+      } finally {
+        for (const image of images) image.free();
+        ReleaseDC(null, screen);
+      }
+    }
+
+    // Is this the page? It's compared in blocks, so text and edges that are drawn a little differently
+    // don't matter. Videos have moved on since, but they can't be missing.
+    function looksLike(a, b, width, height, videos) {
+      const SIZE = 32, across = Math.ceil(width / SIZE), blocks = new Int32Array(across * Math.ceil(height / SIZE));
+      const inVideo = (x, y) => videos.some(({ seen: [l, t, r, b] }) => x >= l && x < r && y >= t && y < b);
+      const one = { a: new Map(), b: new Map() }, count = (map, v) => map.set(v, (map.get(v) ?? 0) + 1);
+      let inside = 0, outside = 0;
+      for (let y = 0; y < height; y += 2) {
+        for (let x = 0; x < width; x += 2) {
+          const i = y * width + x, p = a[i], q = b[i];
+          if (videos.length && inVideo(x, y)) {
+            if (!(x & 7) && !(y & 7)) { inside++; count(one.a, p); count(one.b, q); }
+          } else {
+            outside++;
+            blocks[(y >> 5) * across + (x >> 5)] += (p & 255) - (q & 255) + (p >> 8 & 255) - (q >> 8 & 255) + (p >> 16 & 255) - (q >> 16 & 255);
+          }
+        }
+      }
+      const most = map => Math.max(0, ...map.values()) / inside;
+      if (inside && most(one.a) > 0.95 && most(one.b) < 0.9) return false; // all one colour where the video should be
+      const wrong = blocks.filter(sum => Math.abs(sum) > SIZE * SIZE / 4 * 3 * 24).length;
+      return wrong * SIZE * SIZE / 4 <= outside * 0.04;
+    }
+
+    onmessage = async ({ data: { id, handle, area, like, videos, label } }) => {
+      let copy = null;
+      try {
+        const { width, height } = area, pixels = copyWindow(handle, area);
+        if (pixels) {
+          const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(like, 0, 0);
+          const a = new Uint32Array(pixels.buffer), b = new Uint32Array(ctx.getImageData(0, 0, width, height).data.buffer);
+          for (let i = 0; i < a.length; i++) a[i] |= 0xff000000; // Windows leaves it see-through
+          // The link's address, or "Waiting for...", isn't part of the page
+          if (label) {
+            const right = Math.min(width, label.x + label.width), bottom = Math.min(height, label.y + label.height);
+            for (let y = Math.max(0, label.y); y < bottom; y++) {
+              const row = y * width;
+              a.set(b.subarray(row + Math.max(0, label.x), row + right), row + Math.max(0, label.x));
+            }
+          }
+          if (looksLike(a, b, width, height, videos)) copy = await createImageBitmap(new ImageData(pixels, width, height));
+        }
+      } catch (e) {}
+      like.close();
+      postMessage({ id, copy }, copy ? [copy] : []);
+    };
+  }
+
   // copy: there's time to copy the screen
   async function takePicture(browser, page, { copy = false, again = false } = {}) {
     let p = pictures.get(browser);
@@ -320,9 +493,10 @@
     p.copied = !!canvas;
     const label = canvas && labelIn(browser);
     if (label) eraseLabel(browser, page, canvas, label).catch(() => {});
-    canvas ??= await drawAgain(browser, page);
+    const redrawn = canvas ? null : await drawAgain(browser, page);
+    canvas ??= redrawn.canvas;
     // Too late if the page has already gone
-    if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) return discard(canvas);
+    if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) { redrawn?.plain?.then(image => image.close()); return discard(canvas); }
     // The size is fixed, and the margins cancel it out, so the picture neither stretches nor pushes
     // anything if the page area changes size
     const width = canvas.width / window.devicePixelRatio, height = canvas.height / window.devicePixelRatio;
@@ -330,6 +504,7 @@
     discard(p.canvas);
     p.canvas = canvas;
     show(browser, p);
+    if (redrawn?.plain) realPicture(browser, page, p, redrawn).catch(() => {});
   }
 
   function show(browser, p) {
@@ -631,6 +806,7 @@
   function onHasVideo({ target: browser }) {
     const page = pageOf(browser);
     if (page) withVideo.add(page);
+    if (WINDOWS && !thread) startThread();
   }
 
   // A new page has drawn, so the picture of the one before it is done
