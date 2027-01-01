@@ -37,7 +37,7 @@ const lessMotion = win => win.matchMedia('(prefers-reduced-motion: reduce)').mat
 const look = () => (isOn(HELIUM) ? HELIUM : isOn(CHROME) ? CHROME : '');
 const spinner = () => (isOn(EDGE_SPINNER) ? EDGE_SPINNER : isOn(CHROME_SPINNER) ? CHROME_SPINNER : '');
 
-// Chrome v2 only changes Nova's own themes, and there it has no use for the gradient switch
+// The alternate look only changes Nova's own themes
 const isNova = win => win.document.documentElement.matches('[theme-in-app], [theme-effective-id^="nova-"]');
 
 // One of several: switches its pref on and the others off
@@ -92,22 +92,21 @@ async function restart(win) {
   Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart);
 }
 
-// "shown": only when it does something. A switch sets a pref, unless it has an "isOn" and "set" of its own.
+// "shown": only when it does something. "unused": greyed out while another switch makes it do nothing. A switch sets a pref, unless it has an "isOn" and "set" of its own.
 // "opens": a second page of the panel.
 const PANEL = [
   { label: 'Look', current: look, choices: [['Normal', ''], ['Chrome', CHROME], ['Helium', HELIUM]] },
-  {
-    label: 'Chrome version', tooltip: "v2 is another look for Nova's own themes. The others look the same in both.",
-    current: () => (isOn(CHROME_V2) ? CHROME_V2 : ''), choices: [['Chrome v1', ''], ['Chrome v2', CHROME_V2]],
-    shown: () => look() === CHROME,
-  },
   {
     // The add-on uses the same two names
     label: () => (look() === CHROME ? 'ChromeFox Colors' : 'HeliumFox Colors'),
     shown: win => !!colorsSidebar(win),
     run: win => win.SidebarController.toggle(colorsSidebar(win)),
   },
-  { label: 'Gradient on selected tab', pref: BLEND, shown: win => look() === CHROME && !(isOn(CHROME_V2) && isNova(win)) },
+  { label: 'Gradient on selected tab', pref: BLEND, shown: () => look() === CHROME, unused: win => isOn(CHROME_V2) && isNova(win) },
+  {
+    label: 'Alternate Nova look', pref: CHROME_V2, tooltip: 'The selected tab and toolbars are lighter than the tab strip, with a soft shadow',
+    shown: win => look() === CHROME && isNova(win),
+  },
   { label: 'Vibrant colors', pref: VIBRANT, shown: () => look() === HELIUM },
   { label: 'Loading spinner', current: spinner, choices: [['Firefox', ''], ['Chrome', CHROME_SPINNER], ['Edge', EDGE_SPINNER]] },
   { label: 'Rounded frame', pref: FRAME },
@@ -155,6 +154,7 @@ const STYLE = `
     display: flex; align-items: center; justify-content: space-between; padding: 6px; text-align: start;
     &[hidden] { display: none; }
     &:hover { background: var(--_tint); }
+    &:disabled { background: none; opacity: .5; }
   }
   /* The same as Firefox's own switches in Settings */
   .uc-switch {
@@ -265,13 +265,14 @@ function buildView(doc) {
         row.append(el);
       }
       group.append(html('div', 'uc-heading', entry.label), row);
-      if (entry.tooltip) group.title = entry.tooltip;
-      if (entry.shown) updates.push(() => { group.hidden = !entry.shown(doc.defaultView); });
       body.append(group);
     } else if (entry.pref || entry.set) {
       const { pref, isOn: on = () => isOn(pref), set = value => setTo(pref, value) } = entry;
       const el = toggle(entry.label, entry.tooltip, () => on(doc.defaultView), () => set(!on(doc.defaultView)));
-      updates.push(() => { el.hidden = entry.shown ? !entry.shown(doc.defaultView) : false; });
+      updates.push(() => {
+        el.hidden = entry.shown ? !entry.shown(doc.defaultView) : false;
+        el.disabled = entry.unused?.(doc.defaultView) ?? false;
+      });
       addRow(el);
     } else if (entry.opens) {
       const el = button(entry.label, '', () => view.closest('panelmultiview').showSubView(entry.opens, el));

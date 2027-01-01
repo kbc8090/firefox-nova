@@ -3683,9 +3683,9 @@ toolbarbutton[part="scrollbutton-down"] {
    into the nav bar; the default theme and Nova colour themes get the same
    fade plus a soft accent glow behind the tab (and an optional outline,
    off by default).
-   Optional: userChrome.ui-chrome-mode-v2 = true is Chrome v2, a second look
+   Optional: userChrome.ui-chrome-mode-v2 = true is a second look
    for the default theme and the Nova colour themes. Its block is further
-   down ("CHROME V2"), with its own settings.
+   down ("ALTERNATE NOVA LOOK"), with its own settings.
    All the other values you'd tweak are in the settings panel at the top of this
    block.
    ========================================================================== */
@@ -4055,7 +4055,7 @@ toolbarbutton[part="scrollbutton-down"] {
 	   top edge. (Sized for the 10px curves and 8px top corners.) It's
 	   brightest along the top and fades down the sides into the nav bar.
 	   Settings: --uc-tab-stroke-* in the panel at the top of Chrome mode. */
-	@media -moz-pref("userChrome.ui-chrome-mode.tab-blend"), -moz-pref("userChrome.ui-chrome-mode-v2") { /* Chrome v2 uses the glow's shape for its shadow */
+	@media -moz-pref("userChrome.ui-chrome-mode.tab-blend"), -moz-pref("userChrome.ui-chrome-mode-v2") { /* the alternate Nova look uses the glow's shape for its shadow */
 		@media not ((prefers-contrast) or (-moz-native-theme)) {
 			:root:is([theme-in-app], [theme-effective-id^="nova-"]) #navigator-toolbox {
 				/* Nova colour themes: the theme's line colour, lifted toward white
@@ -4377,7 +4377,7 @@ toolbarbutton[part="scrollbutton-down"] {
 		}
 	}
 
-	/* ── CHROME V2 (userChrome.ui-chrome-mode-v2) ─────────────────
+	/* ── ALTERNATE NOVA LOOK (userChrome.ui-chrome-mode-v2) ───────
 	   Another look for the default theme and the Nova colour themes. In the look
 	   above, the selected tab is the darkest thing in the window. Here it's the
 	   other way round, like in Chrome: the selected tab and the toolbars are
