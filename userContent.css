@@ -726,6 +726,28 @@
 			width: calc(var(--size-sidebar) - 22px) !important;
 		}
 	}
+	/* The open page's icon, in front of its heading: on a soft tile with a thin outline, like the
+	   boxes. The -1px margins keep it from making the heading's row taller. */
+	:root {
+		--uc-page-tile: calc(32px * var(--uc-page-zoom));
+		--uc-page-tile-gap: calc(10px * var(--uc-page-zoom)); /* to the text */
+		--_tile: var(--uc-page-accent, var(--color-accent-primary));
+		--uc-page-tile-fill: linear-gradient(160deg, color-mix(in srgb, var(--_tile) 32%, transparent), color-mix(in srgb, var(--_tile) 9%, transparent));
+		--uc-page-tile-line: inset 0 0 0 1px color-mix(in srgb, var(--_tile) 35%, transparent);
+	}
+	.heading:has(> img.icon) {
+		gap: var(--uc-page-tile-gap) !important;
+	}
+	img.icon:has(~ #heading) {
+		box-sizing: border-box !important;
+		width: var(--uc-page-tile) !important;
+		height: var(--uc-page-tile) !important;
+		margin-block: -1px !important;
+		padding: calc(6px * var(--uc-page-zoom)) !important;
+		border-radius: var(--uc-page-radius, 8px) !important;
+		background: var(--uc-page-tile-fill) !important;
+		box-shadow: var(--uc-page-tile-line) !important;
+	}
 	#sidebar { /* add-ons: around the list, would cut off the box's shadow */
 		overflow: visible !important;
 	}
@@ -835,7 +857,7 @@
 	#input[type="search"]:dir(rtl) {
 		background-position-x: right var(--space-medium) !important;
 	}
-	/* The open page's icon in front of its heading, the same one as in the list. Same size and gap as
+	/* The open page's icon in front of its heading, the same one as in the list. On the same tile as
 	   on Settings. :not([hidden]): an add-on's own page has no heading */
 	addon-page-header {
 		&[type="discover"] { --uc-heading-icon: url("chrome://global/skin/icons/trophy.svg"); }
@@ -851,14 +873,18 @@
 		&:not([type="shortcuts"], [type="detail"]) h1.header-name:not([hidden]) {
 			display: flex !important;
 			align-items: center !important;
-			gap: var(--space-small) !important;
+			gap: var(--uc-page-tile-gap) !important;
 			&::before {
 				content: "" !important;
 				flex: none !important;
-				width: calc(20px * var(--uc-page-zoom)) !important;
-				height: calc(20px * var(--uc-page-zoom)) !important;
-				background: var(--_soft-accent, currentColor) !important;
-				mask: var(--uc-heading-icon, none) center / contain no-repeat !important;
+				width: var(--uc-page-tile) !important;
+				height: var(--uc-page-tile) !important;
+				margin-block: -1px !important;
+				border-radius: var(--uc-page-radius, 8px) !important;
+				-moz-context-properties: fill !important;
+				fill: var(--_soft-accent, currentColor) !important;
+				background: var(--uc-heading-icon, none) center / calc(20px * var(--uc-page-zoom)) no-repeat, var(--uc-page-tile-fill) !important;
+				box-shadow: var(--uc-page-tile-line) !important;
 			}
 		}
 	}
