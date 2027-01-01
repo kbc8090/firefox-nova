@@ -336,7 +336,7 @@ Based on Betterfox's four sections (Fastfox, Securefox, Peskyfox, Smoothfox), ad
 - **Caching:** bigger image cache, immediate image decoding (no flash between pictures in galleries), and longer media read-ahead.
 - **Networking:** more connections per server, larger DNS cache, faster TLS session reuse, HTTP/3, and speculative loading (DNS prefetch, preconnect on hover, and speculation rules, which let a site load its next page in advance).
 - **Media and formats:** JPEG XL, WebCodecs H.265 and WebGPU enabled.
-- **Processes:** 4 content processes. Windows "efficiency mode" throttling is disabled for background tabs, and the foreground tab's main thread is raised in priority.
+- **Processes:** 8 content processes. Windows "efficiency mode" throttling is disabled for background tabs, and the foreground tab's main thread is raised in priority.
 - **Frame rate:** follows the monitor's refresh rate (`layout.frame_rate = -1`).
 
 ### Privacy and security (Securefox)
@@ -360,7 +360,11 @@ Based on Betterfox's four sections (Fastfox, Securefox, Peskyfox, Smoothfox), ad
 Nova enabled, compact density available, 15px GTK-style scrollbars with arrow buttons (also on sites that ask for thin ones), no sidebar slide animation, a minimum tab width of 57px, a 600ms delay for tooltips and tab previews, and the Alt key no longer focusing the menu bar.
 
 ### Smooth scrolling (Smoothfox)
-Physics-based ("MSD") smooth scrolling with custom spring constants and a faster mouse-wheel multiplier, tuned for a snappy but smooth feel on a high refresh rate monitor.
+Tuned to scroll like Chrome, Edge and Helium.
+
+- **Same distance:** one click of the mouse wheel moves the page as far as it does there, about 33px for each line in Windows' mouse settings (`mousewheel.default.delta_multiplier_y` at `196`). That's at 100% zoom with Windows' default font. Firefox goes by the height of a line of text, so the distance changes with zoom and font. Chrome's doesn't.
+- **Same feel:** Firefox's physics-based scrolling ("MSD") is off. Its simpler curve is set to speed up and slow down nearly like Chrome's, and a click takes 100 to 162ms, shorter when you scroll fast.
+- **Keyboard:** the arrow keys, Page Up, Page Down, Space, Home and End take 150ms.
 
 ### Things to be aware of
 - **Strict encrypted DNS:** with `network.trr.mode = 3`, sites won't load at all if the DNS-over-HTTPS provider is unreachable, for example on some captive-portal Wi-Fi. Set it to `2` to allow a fallback.
