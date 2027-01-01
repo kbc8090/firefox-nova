@@ -660,6 +660,7 @@ All in one `:root` rule at the top of the Helium mode block, in this order.
 - **Colors:** Settings, add-ons, `about:config`, `about:support` and the other `about:` pages take the theme's background, text and accent colors, and so do the dialogs that open inside them. This needs [Theme Everywhere](#theme-everywhere).
 - **Shape:** 8px corners instead of Nova's big pills, less padding, and a soft shadow round each box. The general idea comes from Edge's settings page.
 - **List on the left:** in a box of its own on Settings and add-ons. A short accent bar marks the open page, and slides to the next one you pick.
+- **Icons on the add-ons page:** the heading has the icon of the open page in front of it, like on Settings. The title on the left has three tiles and a plus instead of a third puzzle piece.
 - **Search fields:** match the address bar, and change shape with Helium and Chrome mode. On Settings and Add-ons the field is taller (36px), has the same outline and shadow as the boxes, and lines up with the top of the left one.
 - **Checkboxes and radio buttons:** bigger, with a bolder tick.
 - **Tables:** one line between cells instead of two, on pages like `about:support`.

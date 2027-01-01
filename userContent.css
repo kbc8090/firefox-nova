@@ -690,7 +690,7 @@
 		box-shadow: var(--uc-page-glow, none) !important;
 		&:not(:focus) { border-color: var(--card-border-color) !important; }
 	}
-	/* The icon: a gear for Settings, a puzzle piece for add-ons, in the accent */
+	/* The icon: a gear for Settings, tiles with a plus for add-ons, in the accent */
 	.page-nav-heading-wrapper > .logo {
 		width: calc(22px * var(--uc-page-zoom, 1)) !important;
 		height: calc(22px * var(--uc-page-zoom, 1)) !important;
@@ -772,7 +772,6 @@
 /* ── Add-ons: laid out like Settings ── */
 @-moz-document url-prefix("about:addons") {
 	:root {
-		--uc-page-icon: url("chrome://mozapps/skin/extensions/extension.svg");
 		--page-main-content-width: calc(720px * var(--uc-page-zoom)) !important;
 		--card-padding: calc(14px * var(--uc-page-zoom)) !important;
 		/* The column starts and ends where the one on Settings does */
@@ -783,6 +782,18 @@
 			--main-margin-start: calc(var(--space-medium) + 1px) !important;
 			--main-margin-end: calc(var(--space-medium) + 7px) !important;
 		}
+	}
+	/* The icon at the top: three tiles and a plus. The puzzle piece is already on Extensions. It's
+	   Firefox's tiles icon with its fourth corner, a sparkle, cut out and two bars there instead.
+	   (This page doesn't load pictures written into the CSS.) */
+	.page-nav-heading-wrapper > .logo {
+		--_px: calc(1px * var(--uc-page-zoom, 1));
+		mask:
+			linear-gradient(#000 0 0) calc(12 * var(--_px)) calc(15 * var(--_px)) / calc(8 * var(--_px)) calc(2 * var(--_px)) no-repeat,
+			linear-gradient(#000 0 0) calc(15 * var(--_px)) calc(12 * var(--_px)) / calc(2 * var(--_px)) calc(8 * var(--_px)) no-repeat,
+			conic-gradient(#000 25%, #0000 0 50%, #000 0) center / 100% 100% no-repeat,
+			url("chrome://browser/skin/grid-sparkle.svg") center / contain no-repeat !important;
+		mask-composite: add, add, intersect !important;
 	}
 	/* Search field across the whole column, with the
 	   magnifying glass inside it on the left. Firefox's own search button is
@@ -819,6 +830,33 @@
 	}
 	#input[type="search"]:dir(rtl) {
 		background-position-x: right var(--space-medium) !important;
+	}
+	/* The open page's icon in front of its heading, the same one as in the list. Same size and gap as
+	   on Settings. :not([hidden]): an add-on's own page has no heading */
+	addon-page-header {
+		&[type="discover"] { --uc-heading-icon: url("chrome://global/skin/icons/trophy.svg"); }
+		&[type="extension"] { --uc-heading-icon: url("chrome://mozapps/skin/extensions/category-extensions.svg"); }
+		&[type="theme"] { --uc-heading-icon: url("chrome://mozapps/skin/extensions/category-themes.svg"); }
+		&[type="plugin"] { --uc-heading-icon: url("chrome://mozapps/skin/extensions/category-plugins.svg"); }
+		&[type="dictionary"] { --uc-heading-icon: url("chrome://mozapps/skin/extensions/category-dictionaries.svg"); }
+		&[type="locale"] { --uc-heading-icon: url("chrome://mozapps/skin/extensions/category-languages.svg"); }
+		&[type="sitepermission"] { --uc-heading-icon: url("chrome://mozapps/skin/extensions/category-sitepermission.svg"); }
+		&[type="mlmodel"] { --uc-heading-icon: url("chrome://global/skin/icons/highlights.svg"); }
+		&[current-param="available"] { --uc-heading-icon: url("chrome://mozapps/skin/extensions/category-available.svg"); }
+		&[current-param="recent"] { --uc-heading-icon: url("chrome://mozapps/skin/extensions/category-recent.svg"); }
+		&:not([type="shortcuts"], [type="detail"]) h1.header-name:not([hidden]) {
+			display: flex !important;
+			align-items: center !important;
+			gap: var(--space-small) !important;
+			&::before {
+				content: "" !important;
+				flex: none !important;
+				width: calc(20px * var(--uc-page-zoom)) !important;
+				height: calc(20px * var(--uc-page-zoom)) !important;
+				background: currentColor !important;
+				mask: var(--uc-heading-icon, none) center / contain no-repeat !important;
+			}
+		}
 	}
 	/* A smaller glow than the other boxes', so it ends before the next card.
 	   (Themes have none.) The gear button at the top right gets it too. */
