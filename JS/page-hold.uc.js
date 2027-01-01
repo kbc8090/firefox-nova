@@ -391,16 +391,14 @@
     const { DwmFlush } = use('dwmapi.dll', { DwmFlush: [INT] });
     const SRCCOPY = 0x00CC0020, CLIENT_ONLY = 1, FULL_CONTENT = 2; // the last one is what includes videos
 
-    // An image in memory to draw on, with the colours in the order a canvas has them
+    // An image in memory to draw on, with the colours in the order Windows has them: it ignores any other
     function newImage(dc, width, height) {
-      const head = new DataView(new ArrayBuffer(108)); // a BITMAPV4HEADER
-      head.setUint32(0, 108, true);
+      const head = new DataView(new ArrayBuffer(40)); // a BITMAPINFOHEADER
+      head.setUint32(0, 40, true);
       head.setInt32(4, width, true);
       head.setInt32(8, -height, true); // from top to bottom
       head.setUint16(12, 1, true);
       head.setUint16(14, 32, true);
-      head.setUint32(16, 3, true); // in the order of these four:
-      [0xff, 0xff00, 0xff0000, 0xff000000].forEach((mask, i) => head.setUint32(40 + i * 4, mask, true));
       const bits = PTR(0), bitmap = CreateDIBSection(dc, new Uint8Array(head.buffer), 0, bits.address(), null, 0);
       if (bitmap.isNull()) throw new Error('no memory');
       const own = CreateCompatibleDC(dc), old = SelectObject(own, bitmap);
@@ -432,7 +430,8 @@
     // Is this the page? It's compared in blocks, so text and edges that are drawn a little differently
     // don't matter. Videos have moved on since, but they can't be missing.
     function looksLike(a, b, width, height, videos) {
-      const SIZE = 32, across = Math.ceil(width / SIZE), blocks = new Int32Array(across * Math.ceil(height / SIZE));
+      const SIZE = 32, across = Math.ceil(width / SIZE), total = across * Math.ceil(height / SIZE);
+      const red = new Int32Array(total), green = new Int32Array(total), blue = new Int32Array(total);
       const inVideo = (x, y) => videos.some(({ seen: [l, t, r, b] }) => x >= l && x < r && y >= t && y < b);
       const one = { a: new Map(), b: new Map() }, count = (map, v) => map.set(v, (map.get(v) ?? 0) + 1);
       let inside = 0, outside = 0;
@@ -443,13 +442,17 @@
             if (!(x & 7) && !(y & 7)) { inside++; count(one.a, p); count(one.b, q); }
           } else {
             outside++;
-            blocks[(y >> 5) * across + (x >> 5)] += (p & 255) - (q & 255) + (p >> 8 & 255) - (q >> 8 & 255) + (p >> 16 & 255) - (q >> 16 & 255);
+            const block = (y >> 5) * across + (x >> 5);
+            red[block] += (p & 255) - (q & 255);
+            green[block] += (p >> 8 & 255) - (q >> 8 & 255);
+            blue[block] += (p >> 16 & 255) - (q >> 16 & 255);
           }
         }
       }
       const most = map => Math.max(0, ...map.values()) / inside;
       if (inside && most(one.a) > 0.95 && most(one.b) < 0.9) return false; // all one colour where the video should be
-      const wrong = blocks.filter(sum => Math.abs(sum) > SIZE * SIZE / 4 * 3 * 24).length;
+      const off = sum => Math.abs(sum) > SIZE * SIZE / 4 * 24;
+      const wrong = red.filter((sum, i) => off(sum) || off(green[i]) || off(blue[i])).length;
       return wrong * SIZE * SIZE / 4 <= outside * 0.04;
     }
 
@@ -461,7 +464,11 @@
           const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
           ctx.drawImage(like, 0, 0);
           const a = new Uint32Array(pixels.buffer), b = new Uint32Array(ctx.getImageData(0, 0, width, height).data.buffer);
-          for (let i = 0; i < a.length; i++) a[i] |= 0xff000000; // Windows leaves it see-through
+          // A canvas has red and blue the other way around, and Windows leaves it see-through
+          for (let i = 0; i < a.length; i++) {
+            const v = a[i];
+            a[i] = 0xff000000 | (v & 0xff) << 16 | v & 0xff00 | v >> 16 & 0xff;
+          }
           // The link's address, or "Waiting for...", isn't part of the page
           if (label) {
             const right = Math.min(width, label.x + label.width), bottom = Math.min(height, label.y + label.height);
