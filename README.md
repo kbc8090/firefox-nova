@@ -575,6 +575,11 @@ The tab joins the nav bar at once, with no animation. The old one (the hover bac
 ### Alternate Nova look
 A second look for the default theme and the Nova color themes, turned on with `userChrome.ui-chrome-mode-v2` or with **Alternate Nova look** in the [Options Menu](#options-menu). Shape and sizes stay the same. Classic and add-on themes don't change.
 
+| | Chrome mode | Alternate Nova look |
+|---|---|---|
+| **Dark** | ![Chrome mode with the Dark theme: the selected tab is darker than the tab strip, with a purple and orange glow](screenshots/chrome-nova-dark.png) | ![The alternate look with the Dark theme: the selected tab and toolbars are a lighter purple than the tab strip](screenshots/chrome-nova-dark-alternate.png) |
+| **Light** | ![Chrome mode with the Light theme: a white selected tab on a nearly white tab strip, with a soft glow](screenshots/chrome-nova-light.png) | ![The alternate look with the Light theme: a white selected tab and toolbars under a light purple tab strip](screenshots/chrome-nova-light-alternate.png) |
+
 - **Lighter tab and toolbars:** the selected tab and the toolbars are lighter than the tab strip, like in Chrome, with a tint of the theme's accent. In the first look, the selected tab is the darkest thing in the window. The tab strip is a bit darker than usual.
 - **Shadow:** a soft shadow around the selected tab instead of the glow. Tab-blend has no effect here.
 - **Hovered tabs:** the same color as in the first look.
