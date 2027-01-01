@@ -923,6 +923,15 @@
 	button[role="radio"]:not([aria-checked="true"]):hover > .button-background {
 		background: color-mix(in srgb, var(--uc-page-text, currentColor) 8%, transparent) !important;
 	}
+	/* Themes: the headings that fold, "Saved Themes" and "Recommended Themes", look like the "Classic
+	   themes" one above them, and their arrow has the tint of the page's other icons */
+	summary > #heading-wrapper > #heading {
+		font-size: var(--font-size-large) !important;
+		font-weight: var(--font-weight-bold) !important;
+	}
+	summary > #heading-wrapper > .chevron-icon {
+		fill: var(--_soft-accent, currentColor) !important;
+	}
 	/* Themes: some room under the Light/Dark/Device bar, so the themes scroll
 	   out of sight before they reach it */
 	addon-page-header[type="theme"][current-view="list"] > .sticky-container {
