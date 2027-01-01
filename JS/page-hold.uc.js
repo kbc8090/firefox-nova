@@ -43,7 +43,7 @@
 (function () {
   'use strict';
 
-  if (typeof window === 'undefined') return copyWindows(); // in the thread, see startThread
+  if (typeof window === 'undefined') return runThread(); // in the thread, see startThread
 
   const SELF = Components.stack.filename.split(' -> ').pop().replace(/\?.*/, '');
 
@@ -195,13 +195,15 @@
 
   // ── The real picture ────────────────────────────────────────────────────
   // Windows can copy a window as it's showing it, video and all, without Firefox doing anything for it.
-  // That takes a moment, so a thread of its own does it, and then makes sure it looks like the page: one
-  // that came out blank, or still has the address bar's list on it, is no use.
+  // That takes a moment, so a thread of its own does it. It starts while the page is still drawing itself
+  // again, because until the copy is in, leaving the page shows the redrawn one. Then the thread makes
+  // sure the copy looks like that: one that came out blank, or still has the address bar's list on it, is
+  // no use.
   let thread = null;
   function startThread() {
     thread = { worker: new ChromeWorker(SELF), asked: new Map(), last: 0, failed: false };
-    thread.worker.onmessage = ({ data: { id, copy } }) => {
-      thread.asked.get(id)(copy);
+    thread.worker.onmessage = ({ data: { id, answer } }) => {
+      thread.asked.get(id)(answer);
       thread.asked.delete(id);
     };
     thread.worker.onerror = e => { // it can't be done here, so the pictures stay as they are
@@ -211,7 +213,7 @@
     };
   }
 
-  function askThread(question, give) {
+  function askThread(question, give = []) {
     return new Promise(resolve => {
       const id = ++thread.last;
       thread.asked.set(id, resolve);
@@ -225,31 +227,30 @@
     return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
   };
 
+  // → the copy's number (0: it failed), the area it's of, and where the corner's text was while it was taken
+  async function copyWindow(browser) {
+    if (!thread) startThread();
+    const handle = window.docShell.treeOwner.QueryInterface(Ci.nsIInterfaceRequestor).getInterface(Ci.nsIBaseWindow).nativeHandle;
+    let label = labelIn(browser);
+    // The address bar's list has to be off the screen first
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    label = around(label, labelIn(browser));
+    const area = areaOf(browser), copy = await askThread({ handle, area });
+    return { copy, area, label: around(label, labelIn(browser)) };
+  }
+
   // image: the page as it drew itself again, without anything on top of it
-  async function realPicture(browser, page, p, image) {
+  async function realPicture(browser, page, p, image, copying, videos) {
     const { canvas } = p, { width, height } = canvas;
     const over = () => p.canvas !== canvas || p.gone || visiblePage(browser) !== page;
-    const handle = window.docShell.treeOwner.QueryInterface(Ci.nsIInterfaceRequestor).getInterface(Ci.nsIBaseWindow).nativeHandle;
-    const videos = hasHadVideo(page) ? videosIn(browser) : [];
-    let label = null;
     try {
-      if (!thread) startThread();
-      for (let tries = 0; tries < 8 && !thread.failed; tries++) {
-        // The address bar's list has to be off the screen first
-        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-        const like = await createImageBitmap(image, 0, 0, width, height), places = await videos ?? [];
-        const area = areaOf(browser), same = area.width === width && area.height === height;
-        if (!same || over()) return like.close();
-        label = around(label, labelIn(browser));
-        const copy = await askThread({ handle, area, like, videos: places, label }, [like]);
-        const now = around(label, labelIn(browser));
-        if (over()) return copy?.close();
-        if (copy && JSON.stringify(now) === JSON.stringify(label)) {
-          canvas.getContext('bitmaprenderer').transferFromImageBitmap(copy);
-          return;
-        }
-        copy?.close();
-        label = now; // it got wider in the meantime
+      for (let tries = 0; tries < 8; tries++) {
+        const { copy, area, label } = await (tries ? copyWindow(browser) : copying), places = await videos ?? [];
+        if (over() || thread.failed || area.width !== width || area.height !== height) return;
+        const like = await createImageBitmap(image, 0, 0, width, height);
+        const real = await askThread({ copy, like, videos: places, label }, [like]);
+        if (over()) return real?.close();
+        if (real) return canvas.getContext('bitmaprenderer').transferFromImageBitmap(real);
         await new Promise(resolve => setTimeout(resolve, 30));
       }
     } finally {
@@ -258,7 +259,8 @@
   }
 
   // Runs in the thread
-  function copyWindows() {
+  function runThread() {
+    let last = null, count = 0, timer = 0; // last: the latest copy, until it's been checked
     const { voidptr_t: PTR, int32_t: INT, uint32_t: UINT, size_t: SIZE, void_t: NOTHING } = ctypes;
     const use = (file, list) => {
       const lib = ctypes.open(file);
@@ -289,7 +291,7 @@
       return { dc: own, bits, free() { SelectObject(own, old); DeleteObject(bitmap); DeleteDC(own); } };
     }
 
-    function copyWindow(handle, { x, y, width, height }) {
+    function copy(handle, { x, y, width, height }) {
       const hwnd = PTR(ctypes.UInt64(handle)), rect = new Int32Array(4);
       if (!GetClientRect(hwnd, rect) || rect[2] < x + width || rect[3] < y + height) return null;
       const screen = GetDC(null), images = [];
@@ -304,7 +306,13 @@
         GdiFlush();
         const pixels = new Uint8ClampedArray(width * height * 4);
         RtlMoveMemory(pixels, part.bits, pixels.length);
-        return pixels;
+        // A canvas has red and blue the other way around, and Windows leaves it see-through
+        const a = new Uint32Array(pixels.buffer);
+        for (let i = 0; i < a.length; i++) {
+          const v = a[i];
+          a[i] = 0xff000000 | (v & 0xff) << 16 | v & 0xff00 | v >> 16 & 0xff;
+        }
+        return { number: ++count, pixels, width, height };
       } finally {
         for (const image of images) image.free();
         ReleaseDC(null, screen);
@@ -314,16 +322,18 @@
     // Is this the page? It's compared in blocks, so text and edges that are drawn a little differently
     // don't matter. Videos have moved on since, but they can't be missing.
     function looksLike(a, b, width, height, videos) {
-      const SIZE = 32, across = Math.ceil(width / SIZE), total = across * Math.ceil(height / SIZE);
+      const SIZE = 32, STEP = 4, across = Math.ceil(width / SIZE), total = across * Math.ceil(height / SIZE);
       const red = new Int32Array(total), green = new Int32Array(total), blue = new Int32Array(total);
       const inVideo = (x, y) => videos.some(([l, t, r, b]) => x >= l && x < r && y >= t && y < b);
       const one = { a: new Map(), b: new Map() }, count = (map, v) => map.set(v, (map.get(v) ?? 0) + 1);
       let inside = 0, outside = 0;
-      for (let y = 0; y < height; y += 2) {
-        for (let x = 0; x < width; x += 2) {
+      for (let y = 0; y < height; y += STEP) {
+        for (let x = 0; x < width; x += STEP) {
           const i = y * width + x, p = a[i], q = b[i];
           if (videos.length && inVideo(x, y)) {
-            if (!(x & 7) && !(y & 7)) { inside++; count(one.a, p); count(one.b, q); }
+            inside++;
+            count(one.a, p);
+            count(one.b, q);
           } else {
             outside++;
             const block = (y >> 5) * across + (x >> 5);
@@ -335,37 +345,41 @@
       }
       const most = map => Math.max(0, ...map.values()) / inside;
       if (inside && most(one.a) > 0.95 && most(one.b) < 0.9) return false; // all one colour where the video should be
-      const off = sum => Math.abs(sum) > SIZE * SIZE / 4 * 24;
+      const samples = (SIZE / STEP) ** 2, off = sum => Math.abs(sum) > samples * 24;
       const wrong = red.filter((sum, i) => off(sum) || off(green[i]) || off(blue[i])).length;
-      return wrong * SIZE * SIZE / 4 <= outside * 0.04;
+      return wrong * samples <= outside * 0.04;
     }
 
-    onmessage = async ({ data: { id, handle, area, like, videos, label } }) => {
-      let copy = null;
+    // like: the page as it drew itself again → an image of the copy, or null if that's not what it shows
+    async function check({ pixels, width, height }, { like, videos, label }) {
+      const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(like, 0, 0);
+      const a = new Uint32Array(pixels.buffer), b = new Uint32Array(ctx.getImageData(0, 0, width, height).data.buffer);
+      // The link's address, or "Waiting for...", isn't part of the page
+      if (label) {
+        const left = Math.max(0, label.x), right = Math.min(width, label.x + label.width);
+        const bottom = Math.min(height, label.y + label.height);
+        for (let y = Math.max(0, label.y); y < bottom; y++) a.set(b.subarray(y * width + left, y * width + right), y * width + left);
+      }
+      return looksLike(a, b, width, height, videos) ? createImageBitmap(new ImageData(pixels, width, height)) : null;
+    }
+
+    onmessage = async ({ data: { id, ...question } }) => {
+      let answer = null;
       try {
-        const { width, height } = area, pixels = copyWindow(handle, area);
-        if (pixels) {
-          const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
-          ctx.drawImage(like, 0, 0);
-          const a = new Uint32Array(pixels.buffer), b = new Uint32Array(ctx.getImageData(0, 0, width, height).data.buffer);
-          // A canvas has red and blue the other way around, and Windows leaves it see-through
-          for (let i = 0; i < a.length; i++) {
-            const v = a[i];
-            a[i] = 0xff000000 | (v & 0xff) << 16 | v & 0xff00 | v >> 16 & 0xff;
-          }
-          // The link's address, or "Waiting for...", isn't part of the page
-          if (label) {
-            const right = Math.min(width, label.x + label.width), bottom = Math.min(height, label.y + label.height);
-            for (let y = Math.max(0, label.y); y < bottom; y++) {
-              const row = y * width;
-              a.set(b.subarray(row + Math.max(0, label.x), row + right), row + Math.max(0, label.x));
-            }
-          }
-          if (looksLike(a, b, width, height, videos)) copy = await createImageBitmap(new ImageData(pixels, width, height));
+        if (question.handle) {
+          last = copy(question.handle, question.area);
+          answer = last?.number ?? 0;
+          clearTimeout(timer);
+          timer = setTimeout(() => { last = null; }, 2000); // in case nobody asks for it any more
+        } else if (question.copy && question.copy === last?.number) {
+          const copied = last;
+          last = null;
+          answer = await check(copied, question);
         }
       } catch (e) {}
-      like.close();
-      postMessage({ id, copy }, copy ? [copy] : []);
+      question.like?.close();
+      postMessage({ id, answer }, answer instanceof ImageBitmap ? [answer] : []);
     };
   }
 
@@ -384,6 +398,9 @@
     p.copied = !!canvas;
     const label = canvas && labelIn(browser);
     if (label) eraseLabel(browser, page, canvas, label).catch(() => {});
+    const videos = !canvas && hasHadVideo(page) ? videosIn(browser) : [];
+    const copying = !canvas && WINDOWS ? copyWindow(browser) : null;
+    copying?.catch(() => {}); // realPicture finds out
     if (!canvas) ({ canvas, image } = await drawAgain(browser, page));
     // Too late if the page has already gone
     if (pictures.get(browser) !== p || p.gone || pageOf(browser) !== page) {
@@ -397,7 +414,7 @@
     discard(p.canvas);
     p.canvas = canvas;
     show(browser, p);
-    if (image && WINDOWS) realPicture(browser, page, p, image).catch(() => {});
+    if (copying) realPicture(browser, page, p, image, copying, videos).catch(() => {});
     else image?.close();
   }
 
@@ -515,12 +532,13 @@
       for (const ref of videos) {
         const video = ref.get();
         if (!video?.isConnected || !video.ownerDocument.defaultView || video.readyState < 2) continue; // nothing to show yet
-        let { left, top, width, height } = video.getBoundingClientRect();
-        for (let frame = video; (frame = frame.ownerDocument.defaultView.frameElement);) { // the frames it's in
+        let { left, top, width, height } = video.getBoundingClientRect(), doc = video.ownerDocument;
+        for (let frame; (frame = doc.defaultView?.frameElement); doc = frame.ownerDocument) { // the frames it's in
           const r = frame.getBoundingClientRect();
           left += r.left + frame.clientLeft;
           top += r.top + frame.clientTop;
         }
+        if (doc !== content.document) continue; // the page before this one
         const box = [left - x, top - y, left - x + width, top - y + height].map(v => v * scale * dpr);
         if (width && height && box[2] > 0 && box[3] > 0 && box[0] < innerWidth * dpr && box[1] < innerHeight * dpr) found.push(box);
       }
