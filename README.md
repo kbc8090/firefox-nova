@@ -227,7 +227,7 @@ Firefox animates its main menu, but right-click menus just pop up. This script g
 
 ### Margin Scrollbar
 
-<img src="screenshots/margin-scrollbar.gif" width="380" alt="The mouse pointer in the thin gap to the right of the scrollbar, dragging the page up and down">
+<img src="screenshots/margin-scrollbar.webp" width="380" alt="The mouse pointer in the thin gap to the right of the scrollbar, dragging the page up and down">
 
 With the [rounded page frame](#rounded-page-frame) on, there's a thin gap between the scrollbar and the edge of the window. Throw the mouse to the edge, and you miss the scrollbar. This script makes the gap part of the scrollbar, like in Edge: drag it, click it, click the arrows or use the mouse wheel there. The scrollbar also lights up as you come near.
 
@@ -418,11 +418,15 @@ Three styles, picked with prefs (see [Options](#options)). Both custom spinners 
 
 | Chrome / Helium | Edge |
 |---|---|
-| <img src="screenshots/spinner-chrome.gif" width="306" alt="A tab with a growing and shrinking arc turning around the site's icon"> | <img src="screenshots/spinner-edge.gif" width="345" alt="A tab with five dots orbiting"> |
+| <img src="screenshots/spinner-chrome.webp" width="306" alt="A tab with a growing and shrinking arc turning around the site's icon"> | <img src="screenshots/spinner-edge.webp" width="345" alt="A tab with five dots orbiting"> |
 
 - **Firefox's own** (no pref set).
 - **Chrome / Helium** (`userChrome.ui-chrome-throbber`): taken from Chromium's source. The arc keeps growing to 270° and shrinking to a dot as it turns, with Material easing, which gives it a "weighted" feel. It's a 16px ring with a 2px stroke. The site's icon shows inside it as a 10px circle. When the page finishes, the circle opens out into the full square icon, like Chrome.
 - **Edge** (`userChrome.ui-edge-throbber`): five dots orbiting like the Windows progress ring, which Edge uses for its tabs. The timing was matched to frame-by-frame recordings of Edge to within about 2°, then sped up from Edge's 4.32s loop to 3.8s. Like Edge, no icon shows inside while loading.
+
+**The reload/stop button** has an animation too. It's always on, whichever spinner you use. Press it and the reload icon curls up into the X, then unwinds again when the page is done. How it works is under [Everything else](#everything-else).
+
+<img src="screenshots/reload-stop.webp" width="340" alt="The reload button is pressed, its icon curls up into an X while the page loads, and unwinds into the reload icon again">
 
 ### URL bar and dropdown
 
