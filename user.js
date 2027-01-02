@@ -306,7 +306,7 @@ user_pref("browser.tabs.groups.enabled", false);
 user_pref("browser.tabs.groups.smart.enabled", false);
 user_pref("browser.tabs.hoverPreview.enabled", true);
 user_pref("browser.tabs.hoverPreview.showThumbnails", false);
-user_pref("browser.tabs.tabMinWidth", 57);
+user_pref("browser.tabs.tabMinWidth", 55);
 user_pref("browser.tabs.tabClipWidth", 36);
 user_pref("browser.tabs.dragDrop.pinInteractionCue.delayMS", 50000);
 user_pref("browser.aboutConfig.showWarning", false);

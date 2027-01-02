@@ -363,7 +363,7 @@ Based on Betterfox's four sections (Fastfox, Securefox, Peskyfox, Smoothfox), ad
 - **Fullscreen:** no transition animation and no warning popup.
 
 ### Interface prefs
-Nova enabled, compact density available, 15px GTK-style scrollbars with arrow buttons (also on sites that ask for thin ones), no sidebar slide animation, a minimum tab width of 57px, a 600ms delay for tooltips and tab previews, and the Alt key no longer focusing the menu bar.
+Nova enabled, compact density available, 15px GTK-style scrollbars with arrow buttons (also on sites that ask for thin ones), no sidebar slide animation, a minimum tab width of 55px, a 600ms delay for tooltips and tab previews, and the Alt key no longer focusing the menu bar.
 
 ### Smooth scrolling (Smoothfox)
 Tuned to scroll like Chrome, Edge and Helium.
