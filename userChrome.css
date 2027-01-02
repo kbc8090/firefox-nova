@@ -1411,7 +1411,8 @@ findbar checkbox .checkbox-check {
 	--uc-tab-slide-overflow: visible;
 }
 
-/* Without pinned tabs there's no line in front of the first tab */
+/* There's no line in front of the very first tab: the first pinned one, or the first normal one without pinned tabs */
+#pinned-tabs-container:where([orient="horizontal"]) > [dragtarget] ~ .tabbrowser-tab[style*="translateX("]:not(:not([dragtarget]) ~ *)::before,
 #pinned-tabs-container:where([orient="horizontal"]):empty ~ #tabbrowser-arrowscrollbox > [dragtarget]:first-child + .tabbrowser-tab[style*="translateX("]::before,
 #pinned-tabs-container:where([orient="horizontal"]):empty ~ #tabbrowser-arrowscrollbox > [dragtarget]:first-child + tab-split-view-wrapper[style*="translateX("] > .tabbrowser-tab:first-child::before,
 /* A full strip cuts the line off, or the tabs scrolled off its ends would show... */
