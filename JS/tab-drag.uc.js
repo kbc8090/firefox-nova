@@ -26,7 +26,6 @@
 //
 // One thing about closing: when you close a tab with the mouse, Firefox keeps every tab as wide as the one
 // you closed until the mouse leaves. Half of a split view is half a tab, so all your tabs would shrink. Not then.
-// And with userChrome.css's small tabs the selected tab is the widest, so there they keep the width of the others.
 //
 // Firefox also hands every dragged tab to Windows' drag and drop, which takes a moment to get going. In a
 // quick drag the tab stood still for that long and then jumped. Here the tab follows the mouse itself for as
@@ -55,25 +54,10 @@
   const end = document.getElementById('tabbrowser-arrowscrollbox-periphery'); // holds the + button
   const plus = document.getElementById('tabs-newtab-button');
 
-  // With userChrome.css's small tabs, the selected tab is wider than the others. Firefox would let them all
-  // grow to the width of the one you closed, and the next close button would move away from the mouse. This
-  // gives the width of the others, or nothing when all tabs are equally wide.
-  function smallTabWidth(closed) {
-    const width = tab => window.windowUtils.getBoundsWithoutFlushing(tab).width;
-    const normal = strip.visibleTabs.filter(tab => !tab.pinned && !tab.closing && tab !== closed && !tab.closest('tab-split-view-wrapper'));
-    const others = normal.filter(tab => !tab.selected);
-    const other = Math.max(0, ...others.map(width));
-    if (!other || width(closed) - other < 1) return undefined;
-    // After the last tab, Firefox shares out the room it leaves as if all tabs were equally wide
-    const last = !normal.some(tab => tab.compareDocumentPosition(closed) & Node.DOCUMENT_POSITION_PRECEDING);
-    return last ? (other * (others.length + 1) / others.length) * normal.length / (normal.length + 1) : other;
-  }
-
   const lock = strip?._lockTabSizing;
   if (typeof lock === 'function') {
-    strip._lockTabSizing = function (tab, width, ...rest) {
-      if (tab?.closest('tab-split-view-wrapper')) return undefined;
-      return lock.call(this, tab, smallTabWidth(tab) ?? width, ...rest);
+    strip._lockTabSizing = function (tab, ...rest) {
+      return tab?.closest('tab-split-view-wrapper') ? undefined : lock.call(this, tab, ...rest);
     };
   }
 
