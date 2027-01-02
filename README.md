@@ -74,6 +74,7 @@ user_pref("userChrome.ui-chrome-mode-v2", true);         // Chrome mode: another
 user_pref("userChrome.ui-helium-mode", true);            // Helium-style toolbar area (wins over Chrome mode if both are on)
 user_pref("userChrome.ui-helium-mode-vibrant", true);    // Helium mode: selected tab and address bar take the theme's selected-tab color
 user_pref("userChrome.ui-rounded-corners", true);        // rounded frame around the page, like Edge
+user_pref("userChrome.ui-small-tabs", true);             // with many tabs open, they shrink down to just their icons, like in Chrome
 user_pref("userChrome.ui-menu-icons", true);             // icons in the right-click menus, the main menu and panels
 user_pref("userChrome.ui-chrome-throbber", true);        // Chrome / Helium loading spinner
 user_pref("userChrome.ui-edge-throbber", true);          // Edge loading spinner (wins if both are on)
@@ -87,6 +88,7 @@ user_pref("userChrome.ui-edge-throbber", true);          // Edge loading spinner
 | `userChrome.ui-helium-mode` | Helium-style toolbar area: one color from the tab strip to the bookmarks bar, with floating tab pills. See [Helium mode](#helium-mode). If Chrome mode is also on, Helium mode takes over and Chrome mode switches itself off. |
 | `userChrome.ui-helium-mode-vibrant` | Only with Helium mode on. On Nova's Classic themes and add-on themes, the selected tab and the address bar (and their hovers) are mixed 40% toward the theme's own selected-tab color instead of a plain grey lift, and the toolbar background is blended 35% toward the nav bar color, so the theme's hue comes back. On Nova's Classic themes the address bar text is whitened 55% instead of 60%. The default theme and Nova color themes have no colored tabs to mix in, so there it leaves the gradient at full brightness instead of darkening it. |
 | `userChrome.ui-rounded-corners` | A rounded frame around the page. Works with every mode. See [Rounded page frame](#rounded-page-frame). |
+| `userChrome.ui-small-tabs` | With many tabs open, they keep shrinking down to just their icons, like in Chrome, and the tab strip scrolls much later. Works with every mode. See [Small tabs](#small-tabs). |
 | `userChrome.ui-menu-icons` | Icons in the right-click menus, the main menu and panels. See [Menu icons](#menu-icons). |
 | `userChrome.ui-chrome-throbber` | Chrome's loading spinner. See [Loading spinner](#loading-spinner). |
 | `userChrome.ui-edge-throbber` | Edge's loading spinner. Takes priority if both spinner prefs are on. |
@@ -163,7 +165,7 @@ Adds a paintbrush button to the toolbar. It opens a small panel with all the the
 - **Look:** normal, Chrome mode or Helium mode, each with its own extra color option. With Chrome mode and one of Nova's own themes, there's also **Alternate Nova look** (see [Alternate Nova look](#alternate-nova-look)).
 - **HeliumFox Colors:** opens or closes the [add-on](#heliumfox-colors)'s sidebar. It only shows if you have the add-on, and says ChromeFox Colors in Chrome mode.
 - **Loading spinner:** Firefox's, Chrome's or Edge's.
-- **Rounded frame, [Menu icons](#menu-icons) and Reduce motion** switches. Reduce motion also tells websites you want less movement.
+- **Rounded frame, [Small tabs](#small-tabs), [Menu icons](#menu-icons) and Reduce motion** switches. Reduce motion also tells websites you want less movement.
 - **Scripts:** a second page with a switch for each script. Switching one needs a restart, and **Restart to apply** lights up when it does. **Open folder** shows your scripts, and **Check for updates** looks for a new fx-autoconfig (you only hear back if there is one).
 - **Clear startup cache & Restart:** makes Firefox pick up scripts and CSS you changed. It asks first.
 
@@ -308,6 +310,7 @@ Firefox stops a dragged tab at the + button, and in a quick drag the tab lags be
 - **In Chrome mode,** the nav bar's rounded corner goes square when you drag the selected tab over the first pinned tab's icon, so the tab's curve meets it cleanly. This needs the `userChrome.css`.
 - **With reduced motion on,** the tab you drop still slides into place, like in Chrome and Helium. This needs the `userChrome.css`.
 - **Closing half of a split view** no longer shrinks all the other tabs until the mouse leaves the strip.
+- **Closing [small tabs](#small-tabs) one after the other:** the next close button stays right under the mouse.
 - **Works without this `userChrome.css`,** and the CSS works without the script: you then get the same animations with Firefox's own dragging.
 
 **What stays Firefox's own:** pinned tabs, vertical tabs, right-to-left layouts and a tab strip that's full enough to scroll keep Firefox's limits. Tab groups, several tabs at once and dragging with Ctrl held down still go through Windows' drag and drop, so those can start a little later.
@@ -363,7 +366,7 @@ Based on Betterfox's four sections (Fastfox, Securefox, Peskyfox, Smoothfox), ad
 - **Fullscreen:** no transition animation and no warning popup.
 
 ### Interface prefs
-Nova enabled, compact density available, 15px GTK-style scrollbars with arrow buttons (also on sites that ask for thin ones), no sidebar slide animation, a minimum tab width of 57px, a 600ms delay for tooltips and tab previews, and the Alt key no longer focusing the menu bar.
+Nova enabled, compact density available, 15px GTK-style scrollbars with arrow buttons (also on sites that ask for thin ones), no sidebar slide animation, a minimum tab width of 57px (not used with [Small tabs](#small-tabs) on), a 600ms delay for tooltips and tab previews, and the Alt key no longer focusing the menu bar.
 
 ### Smooth scrolling (Smoothfox)
 Tuned to scroll like Chrome, Edge and Helium.
@@ -403,6 +406,29 @@ The goal is that any theme looks intentional, with no stray Windows accent color
 - **Tab label:** the "Playing" / "Muted" text is hidden, and unselected tabs have slightly dimmer text.
 - **Loading:** see [Loading spinner](#loading-spinner). When a page finishes, its icon pops in with a small bounce.
 - **Tooltips:** tab tooltips and hover previews are hidden.
+
+### Small tabs
+Turned on with `userChrome.ui-small-tabs` (see [Options](#options)), or the **Small tabs** switch in the [Options Menu](#options-menu). Off by default.
+
+Firefox makes your tabs narrower with each one you open, but stops early and then starts to scroll. With this on they go on shrinking, like in Chrome, down to just the site's icon. In a 1920px wide window about 67 tabs fit, instead of about 30. It works in the default look, Chrome mode and Helium mode.
+
+![Chrome mode and Helium mode with 12, 20 and 30 tabs: first the titles get shorter, then only the icons are left and the separators are gone](screenshots/small-tabs.png)
+
+As you open more tabs (the sizes are those of the tab's background):
+
+- **Wide tabs** look the same as without it.
+- **Under 56px:** the icon glides to the middle and squeezes the title out. Pointing at a tab you haven't selected no longer shows a close button, so you can't close it by accident.
+- **Under 48px:** the title and the separators are gone, and the gaps between the tabs close to 2px.
+- **At 24px** they stop, and from there the tab strip scrolls as usual.
+- **The selected tab** shrinks along, but stops at 32px. Under 48px it only has its close button, like in Chrome.
+
+**Good to know:**
+
+- **To change the smallest sizes,** edit the two settings at the top of the Small tabs block in `userChrome.css`. With `--uc-tab-smallest-selected` at `52px`, the selected tab always keeps its icon next to the close button.
+- **Sound:** a small tab that plays sound shows the speaker in place of its icon, and the selected one the speaker and the close button for as long as both fit. To mute a tab that's too small for that, right-click it.
+- **Double clicks are safe:** selecting a small tab puts its close button right under the mouse. So the button takes no clicks for the first 0.35 seconds.
+- **Closing several in a row** works best with the [Tab Drag](#tab-drag) script, which keeps the next close button under the mouse.
+- **Split views** don't shrink to icons.
 
 ### Tab separators
 Thin 1px separators drawn with pseudo-elements, built to behave like part of the tabs rather than fixed lines:
@@ -560,7 +586,7 @@ Turned on with `userChrome.ui-chrome-mode` (see [Options](#options)). It reshape
 - **Selected tab:** joins the nav bar, with 8px top corners and 10px curves at the bottom corners that flow into the bar. (Chrome's are 11.5px; the size is `--uc-tab-flare`.) The nav bar's top-left corner squares off when the first tab is selected, so the curve meets it cleanly.
 - **Spacing:** a 38px strip: 5px above the tabs, 33px selected tab, and even 5px gaps between tabs and before the + button.
 - **Hover:** a 28px rounded background with 8px corners, 5px above and below it.
-- **Widths:** 218px tabs with 213px backgrounds, and 45px pinned tabs with 40px backgrounds. The minimum tab width is your `browser.tabs.tabMinWidth` plus 6px, so the close button always fits.
+- **Widths:** 218px tabs with 213px backgrounds, and 45px pinned tabs with 40px backgrounds. The minimum tab width is your `browser.tabs.tabMinWidth` plus 6px, so the close button always fits. With [Small tabs](#small-tabs) on they get much narrower.
 - **Separators:** 1px × 16px, centered in the gaps. All the normal separator behavior still applies, including hover, closing, the pinned divider and dragging.
 - **Address bar:** 30px tall with fully round ends and no border, and 5px of room above and below. Open, it has 12px corners, like in Helium mode (Chrome's are 16px).
 - **Buttons:** the + button is 28px with 8px corners to match the hover background. The close and audio buttons are both 18px with a 12px icon, so they line up.

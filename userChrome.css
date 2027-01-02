@@ -5055,9 +5055,10 @@ toolbarbutton[part="scrollbutton-down"] {
      - under 48px the title and the separators are gone, and the gap between
        the tabs closes to 2px
      - at 24px they stop, and from there the tab strip scrolls as before
-   The selected tab stops earlier, so its icon and close button always fit.
+   The selected tab shrinks along, but stops at 32px. Under 48px it only has
+   its close button, like in Chrome.
    A small tab that plays sound shows the speaker in place of its icon, and the
-   selected one the speaker and the close button.
+   selected one the speaker and the close button, for as long as both fit.
    Wider tabs look the same as without this. All sizes are those of the tab's
    background, without the gap. browser.tabs.tabMinWidth isn't used here:
    Firefox doesn't let that go under 50.
@@ -5070,8 +5071,8 @@ toolbarbutton[part="scrollbutton-down"] {
 	#tabbrowser-tabs[orient="horizontal"] {
 		/* Settings */
 		--uc-tab-smallest: 24px;           /* narrowest tab: 16px is the icon */
-		--uc-tab-smallest-selected: 52px;  /* narrowest selected tab. 52px is the icon and the close
-		                                      button, 32px just the close button (like Chrome), and
+		--uc-tab-smallest-selected: 32px;  /* narrowest selected tab. 32px is just the close button, like
+		                                      in Chrome. 52px keeps the icon (or the speaker) too, and
 		                                      from about 90px on there's room for some of the title */
 
 		/* How each look lays out its tabs: the gap before and after the background, the room
@@ -5125,6 +5126,7 @@ toolbarbutton[part="scrollbutton-down"] {
 			&:is([soundplaying], [muted], [activemedia-blocked]) {
 				&[selected] .tab-icon-stack { display: none !important; }
 				&[selected] .tab-content { padding-inline-start: calc(var(--_pad) - (var(--_button) - 16px) / 2) !important; }
+				&[selected] .tab-audio-button { margin-inline-end: -1px !important; } /* or it pushes the close button */
 				&:not([selected]) .tab-close-button { display: none !important; }
 			}
 			/* Too little room for a title next to the close button */
@@ -5160,7 +5162,7 @@ toolbarbutton[part="scrollbutton-down"] {
 			/* A page without an icon shows nothing but its title, so here it gets Firefox's globe */
 			.tab-icon-image:not([src], [busy], [pending]) { display: revert !important; }
 
-			/* Only when the selected tab is set this narrow: just the close button, in the middle */
+			/* The selected tab: just the close button, in the middle */
 			&[selected]:is(*, #_) {
 				.tab-icon-stack, .tab-audio-button, .tab-label-container { display: none !important; }
 				.tab-content { padding-inline: 0 !important; justify-content: center !important; }

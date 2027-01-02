@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name           Options Menu
-// @description    A toolbar button with a small panel to switch this userChrome.css's options: Chrome or Helium mode, the rounded page frame, icons in menus, the loading spinner and reduced motion, switch your scripts on and off, open HeliumFox Colors, and restart Firefox
+// @description    A toolbar button with a small panel to switch this userChrome.css's options: Chrome or Helium mode, the rounded page frame, small tabs, icons in menus, the loading spinner and reduced motion, switch your scripts on and off, open HeliumFox Colors, and restart Firefox
 // ==/UserScript==
 //
 // For fx-autoconfig. The .sys.mjs ending matters: it makes the loader run this once for all windows.
@@ -22,6 +22,7 @@ const CHROME_V2 = 'userChrome.ui-chrome-mode-v2';
 const BLEND = 'userChrome.ui-chrome-mode.tab-blend';
 const VIBRANT = 'userChrome.ui-helium-mode-vibrant';
 const FRAME = 'userChrome.ui-rounded-corners';
+const SMALL_TABS = 'userChrome.ui-small-tabs';
 const MENU_ICONS = 'userChrome.ui-menu-icons';
 const CHROME_SPINNER = 'userChrome.ui-chrome-throbber';
 const EDGE_SPINNER = 'userChrome.ui-edge-throbber';
@@ -110,6 +111,7 @@ const PANEL = [
   { label: 'Vibrant colors', pref: VIBRANT, shown: () => look() === HELIUM },
   { label: 'Loading spinner', current: spinner, choices: [['Firefox', ''], ['Chrome', CHROME_SPINNER], ['Edge', EDGE_SPINNER]] },
   { label: 'Rounded frame', pref: FRAME },
+  { label: 'Small tabs', pref: SMALL_TABS, tooltip: 'With many tabs open, they shrink down to just their icons before the tab strip starts to scroll' },
   { label: 'Menu icons', pref: MENU_ICONS, tooltip: 'Icons in the right-click menus, the main menu and panels' },
   {
     label: 'Reduce motion',
